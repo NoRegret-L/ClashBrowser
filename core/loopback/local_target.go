@@ -45,7 +45,7 @@ func (p *localTargetPolicy)setProxyPort(port uint16)bool{
 // Only exact approved addresses may have DIRECT rules in this isolated mode.
 // Do not overwrite existing custom rules or silently change smart/global.
 func(p *localTargetPolicy)matchesStrictProjection(data []byte)bool{
- var cfg struct{Rules []string; RuleProviders map[string]any}
+ var cfg struct{Rules []string `json:"rules"`; RuleProviders map[string]any `json:"rule-providers"`}
  if json.Unmarshal(data,&cfg)!=nil || len(cfg.RuleProviders)!=0 || len(cfg.Rules)==0 || cfg.Rules[len(cfg.Rules)-1]!="MATCH,REJECT"{return false}
  expected:=map[string]bool{}
  for target:=range p.targets{
