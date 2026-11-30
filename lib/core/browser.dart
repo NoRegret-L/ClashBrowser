@@ -134,6 +134,7 @@ class _BrowserScreenState extends State<BrowserScreen> {
   bool _allowPop = false;
   late final String _params = jsonEncode({
     'port': widget.endpoint.port,
+    'localOnly': widget.endpoint.localOnly,
     'username': widget.endpoint.username,
     'password': widget.endpoint.password,
     'experimentalJavaScript': _isOhos && ohosExperimentalJavaScript,

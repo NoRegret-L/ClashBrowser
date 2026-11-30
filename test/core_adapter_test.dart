@@ -82,6 +82,31 @@ void main() {
     expect(calls, ['startLoopback', 'stopLoopback']);
   });
 
+  test('local grant is restricted to its exact origin', () {
+    final grant = LocalAccessGrant.parse('http://localhost:8080/path')!;
+    expect(grant.permits('http://localhost:8080/next', proxyPort: 12345), isTrue);
+    for (final input in ['https://localhost:8080', 'http://127.0.0.1:8080',
+      'http://localhost:8081', 'http://example.com', 'localhost:8080',
+      'http://user@localhost:8080', 'http://localhost.:8080']) {
+      expect(grant.permits(input, proxyPort: 12345), isFalse, reason: input);
+    }
+    expect(grant.permits('http://localhost:8080', proxyPort: 8080), isFalse);
+  });
+
+  test('public session rejects unexpected local-only acknowledgement', () async {
+    final calls = <String>[];
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      calls.add(call.method);
+      if (call.method != 'startLoopback') return null;
+      return {'host': '127.0.0.1', 'port': 12345, 'ready': true,
+        'tunEnabled': false, 'localOnly': true};
+    });
+    final adapter = ChannelCoreAdapter(channel: channel);
+    await expectLater(adapter.start(profile, selectedNode: 'test'), throwsStateError);
+    expect(adapter.state, CoreState.failed);
+    expect(calls, ['startLoopback', 'stopLoopback']);
+  });
+
   test('missing local-only native acknowledgement rolls back', () async {
     final calls = <String>[];
     messenger.setMockMethodCallHandler(channel, (call) async {

@@ -106,10 +106,12 @@ class ChannelCoreAdapter implements CoreAdapter {
     try {
       final response = await _start(config, routingMode, grant: grant);
       final port = response?['port'];
+      final localAcknowledged = response?['localOnly'] == true;
+      final localRequested = grant != null;
       if (response?['host'] != '127.0.0.1' ||
           response?['ready'] != true ||
           response?['tunEnabled'] != false ||
-          (grant != null ? response?['localOnly'] != true : response?['localOnly'] == true) ||
+          localRequested != localAcknowledged ||
           port is! int || port < 1 || port > 65535 ||
           (_native && (response?['username'] != 'browser' ||
             response?['password'] is! String || (response!['password'] as String).isEmpty))) {

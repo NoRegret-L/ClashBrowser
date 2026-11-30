@@ -82,6 +82,18 @@ class LocalAccessGrant {
       ? 'IP-CIDR6,$address/128,DIRECT'
       : 'IP-CIDR,$address/32,DIRECT';
 
+  /// The renderer must not broaden an explicit grant to another origin.
+  /// The original hostname (including localhost vs a numeric alias), scheme
+  /// and effective port are distinct, even if they pin to the same address.
+  bool permits(String input, {required int proxyPort}) {
+    if (!RegExp(r'^https?://', caseSensitive: false).hasMatch(input)) return false;
+    final next = classifyAccessCandidate(input, proxyPort: proxyPort);
+    if (next == null || next.scope == CandidateScope.publicDomain) return false;
+    return next.uri.scheme == origin.scheme &&
+        next.uri.host.toLowerCase() == origin.host.toLowerCase() &&
+        next.uri.port == port;
+  }
+
   static LocalAccessGrant? parse(String input) {
     final candidate = classifyAccessCandidate(input);
     if (candidate == null || candidate.scope == CandidateScope.publicDomain) return null;

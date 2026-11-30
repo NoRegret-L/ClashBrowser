@@ -97,6 +97,8 @@ private class BrowserView(context: Context, messenger: BinaryMessenger, id: Int,
         }
         try {
             val args = JSONObject(input)
+            // A local session is not a validated renderer capability.
+            require(!args.has("localOnly") || args.get("localOnly") == false)
             val port = args.getInt("port")
             val user = args.getString("username")
             val pass = args.getString("password")
