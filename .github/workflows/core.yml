@@ -389,7 +389,6 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 0
           persist-credentials: false
       - uses: actions/download-artifact@v4
         with:
@@ -416,7 +415,12 @@ jobs:
           cache-read-only: false
       - name: Provision Flutter Android native build dependencies before emulator
         run: |
-          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;27.0.12077973" "cmake;3.22.1"
+          if ! test -f "$ANDROID_HOME/ndk/27.0.12077973/source.properties" || ! test -x "$ANDROID_HOME/ndk/27.0.12077973/toolchains/llvm/prebuilt/linux-x86_64/bin/clang"; then
+            "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;27.0.12077973"
+          fi
+          if ! test -x "$ANDROID_HOME/cmake/3.22.1/bin/cmake"; then
+            "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "cmake;3.22.1"
+          fi
           test -f "$ANDROID_HOME/ndk/27.0.12077973/source.properties"
           test -x "$ANDROID_HOME/cmake/3.22.1/bin/cmake"
       - name: Enable KVM
