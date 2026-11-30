@@ -174,13 +174,21 @@ jobs:
           retention-days: 7
           if-no-files-found: error
   ios:
-    runs-on: macos-15
+    runs-on: macos-26
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
           fetch-depth: 0
+      - name: Verify allocated Apple runner and SDKs
+        run: |
+          set -euo pipefail
+          test "$(uname -m)" = arm64
+          sw_vers
+          xcodebuild -version
+          xcrun --sdk iphoneos --show-sdk-version
+          xcrun --sdk iphonesimulator --show-sdk-version
       - name: Fingerprint SDK build inputs
         id: sdk-inputs
         run: python3 ci/sdk-cache-key.py ios
@@ -295,6 +303,15 @@ jobs:
           cd dist/ios
           shasum -a 256 -c SHA256SUMS
           test -s clashbrowser-loopback-source.tar.gz
+      - name: Verify all packaged iOS architectures
+        run: |
+          set -euo pipefail
+          extracted="$(mktemp -d "$RUNNER_TEMP/ios-verify.XXXXXX")"
+          trap 'rm -rf "$extracted"' EXIT
+          ditto -x -k dist/ios/Clash.xcframework.zip "$extracted"
+          root="$extracted/Clash.xcframework"
+          xcrun lipo -verify_arch arm64 "$root/ios-arm64/Clash.framework/Versions/A/Clash"
+          xcrun lipo -verify_arch arm64 x86_64 "$root/ios-arm64_x86_64-simulator/Clash.framework/Versions/A/Clash"
       - uses: actions/upload-artifact@v4
         with:
           name: mihomo-ios-sdk-experimental
@@ -403,7 +420,7 @@ jobs:
     uses: ./.github/workflows/native-app.yml
     with:
       platform: ios
-      os: macos-15
+      os: macos-26
       artifact: mihomo-ios-sdk-experimental
 
   native-app-harmonyos:
