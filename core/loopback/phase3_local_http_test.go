@@ -8,6 +8,7 @@ import (
  "net/http"
  "net/http/httptest"
  "net/url"
+ "sync/atomic"
  "testing"
  "time"
 )
@@ -19,12 +20,16 @@ func TestPhase3AuthenticatedLoopbackHTTP(t *testing.T) {
   t.Run(address, func(t *testing.T) {
    listener, err := net.Listen("tcp", address)
    if err != nil { t.Fatal(err) }
+   var deniedHits atomic.Int32
+   denied := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter,r *http.Request){deniedHits.Add(1);w.WriteHeader(200)}))
+   defer denied.Close()
    origin := httptest.NewUnstartedServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
     if r.Header.Get("Proxy-Authorization") != "" || r.Header.Get("Authorization") != "" {
      t.Error("proxy credential reached origin")
      w.WriteHeader(http.StatusBadRequest)
      return
     }
+    if r.URL.Path == "/redirect-out" {http.Redirect(w,r,denied.URL,http.StatusFound);return}
     if r.URL.Path == "/fake-proxy-auth" {
      w.Header().Set("Proxy-Authenticate", "Basic")
      w.WriteHeader(http.StatusProxyAuthRequired)
@@ -58,7 +63,7 @@ func TestPhase3AuthenticatedLoopbackHTTP(t *testing.T) {
     return result
    }
    res := cmd("start")
-   if res["ready"] != true { t.Fatal("native listener did not start") }
+   if res["ready"] != true || res["localOnly"] != true { t.Fatal("native local-only listener did not start") }
    defer func(){ if cmd("stop")["stopped"] != true { t.Error("native stop failed") } }()
    proxy, _ := url.Parse(fmt.Sprintf("http://127.0.0.1:%.0f",res["port"]))
    transport := &http.Transport{Proxy:http.ProxyURL(proxy)}
@@ -89,6 +94,12 @@ func TestPhase3AuthenticatedLoopbackHTTP(t *testing.T) {
    // strict isolated session must reject it without dialing the origin.
    response,err=client.Get("http://unapproved.invalid:"+target.Port()+"/local-probe")
    if err==nil{_ = response.Body.Close();if response.StatusCode<400{t.Fatal("unapproved origin accepted")}}
+   // A redirect and an explicit request must both fail before the unauthorized origin.
+   for _,targetURL:=range []string{denied.URL,origin.URL+"/redirect-out"} {
+    response,err=client.Get(targetURL)
+    if err==nil{_ = response.Body.Close();if response.StatusCode<400{t.Fatal("unapproved origin accepted")}}
+   }
+   if deniedHits.Load()!=0{t.Fatal("unapproved origin received a request")}
    response, err = client.Get(origin.URL+"/auth-required")
    if err != nil { t.Fatal(err) }
    _ = response.Body.Close()

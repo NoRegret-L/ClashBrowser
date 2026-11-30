@@ -12,8 +12,8 @@ class LocalAccessCandidate {
 
 /// Accept canonical IP literals and ordinary DNS names without DNS lookups.
 /// A candidate must still pass native authentication, routing and origin policy.
-LocalAccessCandidate? classifyAccessCandidate(String input, {required int proxyPort}) {
-  if (proxyPort < 1 || proxyPort > 65535) return null;
+LocalAccessCandidate? classifyAccessCandidate(String input, {int? proxyPort}) {
+  if (proxyPort != null && (proxyPort < 1 || proxyPort > 65535)) return null;
   var text = input.trim();
   if (text.isEmpty || RegExp(r'[\s\\\x00-\x1f\x7f]').hasMatch(text)) return null;
   if (!text.contains('://')) text = 'https://$text';
@@ -67,4 +67,31 @@ LocalAccessCandidate? classifyAccessCandidate(String input, {required int proxyP
   }
   if (scope == null || (scope == CandidateScope.loopback && port == proxyPort)) return null;
   return LocalAccessCandidate(uri, scope);
+}
+
+/// Exact, session-scoped authorization candidate. Creating this object is not
+/// user consent and does not enable any WebView navigation.
+class LocalAccessGrant {
+  const LocalAccessGrant._(this.origin, this.address, this.port);
+  final Uri origin;
+  final String address;
+  final int port;
+
+  String get target => address.contains(':') ? '[$address]:$port' : '$address:$port';
+  String get rule => address.contains(':')
+      ? 'IP-CIDR6,$address/128,DIRECT'
+      : 'IP-CIDR,$address/32,DIRECT';
+
+  static LocalAccessGrant? parse(String input) {
+    final candidate = classifyAccessCandidate(input);
+    if (candidate == null || candidate.scope == CandidateScope.publicDomain) return null;
+    final uri = candidate.uri;
+    final host = uri.host.toLowerCase();
+    final ip = InternetAddress.tryParse(host == 'localhost' ? '127.0.0.1' : host);
+    if (ip == null) return null;
+    return LocalAccessGrant._(
+      Uri(scheme: uri.scheme, host: uri.host, port: uri.port),
+      ip.address, uri.port,
+    );
+  }
 }

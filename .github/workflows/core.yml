@@ -225,7 +225,40 @@ jobs:
         if: steps.sdk-cache.outputs.cache-hit != 'true' && steps.seed-verify.outcome != 'success'
         with:
           go-version: '1.26.11'
-          cache-dependency-path: vendor/apple/bind/clash/go.sum
+          cache: false
+      - name: Fingerprint iOS compiler environment
+        id: ios-compiler
+        if: steps.sdk-cache.outputs.cache-hit != 'true' && steps.seed-verify.outcome != 'success'
+        working-directory: vendor/apple
+        run: |
+          set -euo pipefail
+          {
+            go version
+            xcodebuild -version
+            for sdk in iphoneos iphonesimulator; do
+              xcrun --sdk "$sdk" --show-sdk-path
+              xcrun --sdk "$sdk" --show-sdk-version
+              xcrun --sdk "$sdk" --show-sdk-build-version
+            done
+            printf '%s\n' "${ImageVersion:-unknown}"
+            git rev-parse HEAD
+            shasum -a 256 go.sum bind/clash/go.sum
+          } > "$RUNNER_TEMP/ios-toolchain.txt"
+          echo "fingerprint=$(shasum -a 256 "$RUNNER_TEMP/ios-toolchain.txt" | cut -d ' ' -f1)" >> "$GITHUB_OUTPUT"
+          echo "build-cache=$(go env GOCACHE)" >> "$GITHUB_OUTPUT"
+          echo "module-cache=$(go env GOMODCACHE)" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@v4
+        if: steps.sdk-cache.outputs.cache-hit != 'true' && steps.seed-verify.outcome != 'success'
+        with:
+          path: ${{ steps.ios-compiler.outputs.module-cache }}
+          key: ios-modules-v1-${{ runner.arch }}-${{ steps.ios-compiler.outputs.fingerprint }}
+      - uses: actions/cache@v4
+        if: steps.sdk-cache.outputs.cache-hit != 'true' && steps.seed-verify.outcome != 'success'
+        with:
+          path: ${{ steps.ios-compiler.outputs.build-cache }}
+          key: ios-compile-v1-${{ runner.arch }}-${{ steps.ios-compiler.outputs.fingerprint }}-${{ steps.sdk-inputs.outputs.digest }}
+          restore-keys: |
+            ios-compile-v1-${{ runner.arch }}-${{ steps.ios-compiler.outputs.fingerprint }}-
       - name: Verify standalone Apple Go toolchain
         if: steps.sdk-cache.outputs.cache-hit != 'true' && steps.seed-verify.outcome != 'success'
         working-directory: vendor/apple/bind/clash

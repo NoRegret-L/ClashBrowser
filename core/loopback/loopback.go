@@ -205,7 +205,7 @@ func Command(input string)(out string) {
   tunnel.SetClashBrowserRouteObserver(func(m *C.Metadata,p C.Proxy,r C.Rule){observedSession.routes.observe(observedSession.inboundName,m,p,r)})
   active=pending;pending=nil
   go active.serve(store)
-  return reply(map[string]any{"ready":true,"host":"127.0.0.1","port":port,"tunEnabled":false,"username":"browser","password":password})
+  return reply(map[string]any{"ready":true,"host":"127.0.0.1","port":port,"tunEnabled":false,"username":"browser","password":password,"localOnly":localPolicy!=nil})
  default:return failure()
  }
 }
