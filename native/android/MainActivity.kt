@@ -112,7 +112,7 @@ private class BrowserView(context: Context, messenger: BinaryMessenger, id: Int,
                 override fun onReceivedHttpAuthRequest(view: WebView, handler: HttpAuthHandler, host: String, realm: String) {
                     if (closed || state != "ready" || authAttempted ||
                         (host != "127.0.0.1" && host != "127.0.0.1:$port") || realm.isNotEmpty()) {
-                        handler.cancel(); mainFrameFailed = true; emit("authError"); return
+                        mainFrameFailed = true; emit("authError"); handler.cancel(); return
                     }
                     authAttempted = true
                     handler.proceed(user, pass)
@@ -127,8 +127,9 @@ private class BrowserView(context: Context, messenger: BinaryMessenger, id: Int,
                     if (request.isForMainFrame) navigationError()
                 }
                 override fun onPageStarted(view: WebView, url: String, favicon: android.graphics.Bitmap?) {
-                    if (!closed && safe(url)) {
-                        mainFrameFailed = false
+                    // Chromium may start an error document after a rejected challenge.
+                    // Only explicit navigation commands reset a recorded failure.
+                    if (!closed && !mainFrameFailed && safe(url)) {
                         channel.invokeMethod("state", "loading")
                     }
                 }

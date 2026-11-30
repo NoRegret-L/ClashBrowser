@@ -52,7 +52,7 @@ func TestPhase3AuthenticatedLoopbackHTTP(t *testing.T) {
     "rules": []string{rule,"MATCH,REJECT"},
    })
    cmd := func(action string) map[string]any {
-    b,_ := json.Marshal(map[string]string{"action":action,"configJson":string(cfg),"homeDir":t.TempDir()})
+    b,_ := json.Marshal(map[string]any{"action":action,"configJson":string(cfg),"homeDir":t.TempDir(),"localTargets":[]string{target.Host}})
     var result map[string]any
     if err := json.Unmarshal([]byte(Command(string(b))), &result); err != nil { t.Fatal(err) }
     return result
@@ -79,6 +79,16 @@ func TestPhase3AuthenticatedLoopbackHTTP(t *testing.T) {
    if err != nil || response.StatusCode != http.StatusOK || string(body) != "local-ok" {
     t.Fatal("authenticated loopback HTTP failed")
    }
+   if target.Hostname()=="127.0.0.1" {
+    response,err=client.Get("http://localhost:"+target.Port()+"/local-probe")
+    if err!=nil{t.Fatal(err)}
+    _=response.Body.Close()
+    if response.StatusCode!=http.StatusOK{t.Fatal("localhost pin failed")}
+   }
+   // An unapproved hostname cannot be authorized by a DNS answer. The
+   // strict isolated session must reject it without dialing the origin.
+   response,err=client.Get("http://unapproved.invalid:"+target.Port()+"/local-probe")
+   if err==nil{_ = response.Body.Close();if response.StatusCode<400{t.Fatal("unapproved origin accepted")}}
    response, err = client.Get(origin.URL+"/auth-required")
    if err != nil { t.Fatal(err) }
    _ = response.Body.Close()
