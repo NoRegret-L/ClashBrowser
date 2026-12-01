@@ -39,6 +39,18 @@ if [[ "${CLASHBROWSER_EMBED_OHOS:-0}" == 1 ]]; then
   # Official HAP packer compression, not a binary transform or protocol cut.
   # Opt-in for the phone-download candidate; default remains uncompressed.
   if [[ "${CLASHBROWSER_OHOS_COMPRESS_NATIVE:-0}" == 1 ]]; then
+    # The frozen Go SDK is already stripped by its own build. Do not
+    # let Hvigor rewrite its bytes; HAP compression must be lossless.
+    # Huawei module-level nativeLib.debugSymbol.exclude takes regexes.
+    entry_profile=ohos/entry/build-profile.json5
+    if grep -Eq '"nativeLib"[[:space:]]*:' "$entry_profile"; then
+      echo "Unexpected nativeLib configuration; inspect before merging strip exclusion" >&2
+      exit 1
+    fi
+    grep -Eq '"buildOption"[[:space:]]*:[[:space:]]*\{' "$entry_profile"
+    perl -0pi -e 's{("buildOption"\s*:\s*\{)}{$1\n    "nativeLib": {"debugSymbol": {"strip": true, "exclude": ["(^|/)libclash[.]so\$"]}},}' "$entry_profile"
+    grep -F '"exclude": ["(^|/)libclash[.]so$"]' "$entry_profile"
+    cmp sdk-input/libclash.so ohos/entry/libs/arm64-v8a/libclash.so
     for key in compressNativeLibs extractNativeLibs; do
       if grep -Eq "\"$key\"[[:space:]]*:" "$module"; then
         KEY="$key" perl -0pi -e 's/("\Q$ENV{KEY}\E"\s*:\s*)(?:true|false)/${1}true/g' "$module"
@@ -79,6 +91,13 @@ build_variant() {
   test -s "${haps[0]}"
   unzip -tq "${haps[0]}"
   ls -lh "${haps[0]}"
+  # Print exact size and digests for diagnostics; the independent
+  # workflow integrity gate must still pass before any upload.
+  if [[ "${CLASHBROWSER_OHOS_COMPRESS_NATIVE:-0}" == 1 ]]; then
+    stat -c 'HAP bytes: %s' "${haps[0]}"
+    sha256sum "${haps[0]}" sdk-input/libclash.so
+    unzip -p "${haps[0]}" libs/arm64-v8a/libclash.so | sha256sum
+  fi
 }
 if [[ "$experimental_js" == auto && "${CLASHBROWSER_EMBED_OHOS:-0}" == 1 ]]; then
   build_variant false
