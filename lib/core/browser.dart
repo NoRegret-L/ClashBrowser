@@ -30,32 +30,40 @@ class BrowserBridge {
       throw StateError('Proxy authentication unavailable');
     }
     var modernRequested = false;
+    var chromeCompatibility = false;
     if (ohosExperimentalJavaScript &&
         (Platform.operatingSystem == 'ohos' || Platform.operatingSystem == 'harmonyos')) {
-      final choice = await showDialog<bool>(context: context, builder: (context) => AlertDialog(
+      final choice = await showDialog<String>(context: context, builder: (context) => SimpleDialog(
         title: const Text('选择网页模式'),
-        content: const Text('现代模式仅在 M144 安全门禁满足时启用 JavaScript 和站点存储。尚未通过真机流量隔离验证，仅用于非敏感测试；静态模式保持原有设置。'),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('静态模式')),
-          FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('现代模式（测试）')),
+        children: [
+          const Padding(padding: EdgeInsets.symmetric(horizontal: 24, vertical: 8),
+            child: Text('现代模式需要 M144 安全门禁。流量隔离尚未通过真机验证，仅用于非敏感网页测试。兼容 UA 不代表实际运行 Android 或 Chrome。')),
+          SimpleDialogOption(onPressed: () => Navigator.pop(context, 'native'),
+            child: const Text('现代模式 · 鸿蒙原生 UA')),
+          SimpleDialogOption(onPressed: () => Navigator.pop(context, 'compat'),
+            child: const Text('现代模式 · Chrome 移动兼容 UA')),
+          SimpleDialogOption(onPressed: () => Navigator.pop(context, 'static'),
+            child: const Text('静态模式')),
         ],
       ));
       if (!context.mounted || choice == null) return false;
-      modernRequested = choice;
+      modernRequested = choice == 'native' || choice == 'compat';
+      chromeCompatibility = choice == 'compat';
     }
     final library = await BrowserLibrary.open();
     if (!context.mounted) return false;
     return await Navigator.of(context).push<bool>(MaterialPageRoute(
       builder: (_) => BrowserScreen(endpoint: endpoint, library: library, policyLabel: policyLabel,
-          modernRequested: modernRequested),
+          modernRequested: modernRequested, chromeCompatibility: chromeCompatibility),
     )) ?? false;
   }
 }
 
 class BrowserScreen extends StatefulWidget {
   const BrowserScreen({super.key, required this.endpoint, this.library, this.policyLabel,
-      this.modernRequested = false});
+      this.modernRequested = false, this.chromeCompatibility = false});
   final bool modernRequested;
+  final bool chromeCompatibility;
   final String? policyLabel;
   final BrowserLibrary? library;
   final CoreEndpoint endpoint;
@@ -182,6 +190,7 @@ class _BrowserScreenState extends State<BrowserScreen> {
     'username': widget.endpoint.username,
     'password': widget.endpoint.password,
     'experimentalJavaScript': _isOhos && ohosExperimentalJavaScript && widget.modernRequested,
+    'chromeCompatibility': _isOhos && ohosExperimentalJavaScript && widget.modernRequested && widget.chromeCompatibility,
   });
 
   void _update(String? state) {
@@ -502,7 +511,9 @@ class _BrowserScreenState extends State<BrowserScreen> {
             ]),
             if (_isOhos && ohosExperimentalJavaScript)
               Text(switch (_nativeSecurityMode) {
-                  'modern-m144' => 'M144 · JavaScript / DOM Storage · 隔离待验证',
+                  'modern-m144' => 'M144 · JavaScript / DOM Storage · 原生 UA · 隔离待验证',
+                  'modern-m144:chrome-ua' => 'M144 · Chrome 兼容 UA · JS / DOM Storage · 隔离待验证',
+                  'modern-m144:ua-unconfirmed' => 'M144 · UA 设置未确认 [OH43] · 隔离待验证',
                   'static:engine' => '静态模式 · 非 M144 常青内核 [OH41]',
                   'static:setup-unavailable' => '静态模式 · 高级安全门禁不可用 [OH42]',
                   'static:requested' => '静态模式 · JavaScript / DOM Storage 已关闭',

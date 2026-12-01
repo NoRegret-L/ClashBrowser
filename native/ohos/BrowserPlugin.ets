@@ -98,6 +98,7 @@ class BrowserArgs {
   username: string = '';
   password: string = '';
   experimentalJavaScript: boolean = false;
+  chromeCompatibility: boolean = false;
   localOnly?: boolean;
 }
 
@@ -189,6 +190,8 @@ class BrowserView extends PlatformView {
   private componentMounted: boolean = false;
   private onDispose: () => void;
   javaScriptAllowed: boolean = false;
+  private uaAttempted: boolean = false;
+  private uaApplied: boolean = false;
   // The initial document is exclusively about:blank; no remote navigation
   // or intercepted network resource is allowed until the proxy ACK.
   modernRequested(): boolean { return this.args.experimentalJavaScript === true; }
@@ -253,6 +256,26 @@ class BrowserView extends PlatformView {
         this.report('failed:controller-id'); return;
       }
     } catch (_) { this.report('failed:controller-id'); return; }
+    // Use the documented controller-attached stage, before the proxy ACK
+    // and before any external navigation. Never alter static/native UA mode.
+    if (this.javaScriptAllowed && this.args.chromeCompatibility === true && !this.uaAttempted) {
+      this.uaAttempted = true;
+      try {
+        const original = controller.getUserAgent();
+        const version = /(?:^|\s)Chrome\/(144)\.[0-9]+\.[0-9]+\.[0-9]+(?:\s|$)/.exec(original);
+        if (version && /(?:^|\s)Mobile(?:\s|$)/.test(original)) {
+          // Chromium's documented reduced Android mobile UA shape. The
+          // engine major comes from the actual M144 UA, not a newer version.
+          const compatible = 'Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/' +
+            version[1] + '.0.0.0 Mobile Safari/537.36';
+          controller.setCustomUserAgent(compatible);
+          this.uaApplied = controller.getCustomUserAgent() === compatible;
+          if (!this.uaApplied) controller.setCustomUserAgent(original);
+        }
+      } catch (_) {
+        this.uaApplied = false;
+      }
+    }
     this.componentMounted = true;
     this.controllerAttached = true;
     this.maybeConfigure();
@@ -313,6 +336,9 @@ class BrowserView extends PlatformView {
     if (method === 'securityMode') {
       if (!this.modernRequested()) { result.success('static:requested'); return; }
       if (this.closed || this.state !== 'ready') { result.success('static:not-ready'); return; }
+      if (this.javaScriptAllowed && this.args.chromeCompatibility === true) {
+        result.success(this.uaApplied ? 'modern-m144:chrome-ua' : 'modern-m144:ua-unconfirmed'); return;
+      }
       result.success(this.javaScriptAllowed ? 'modern-m144' : securityDiagnostic); return;
     }
     if (method === 'close') { this.close(); result.success(true); return; }
