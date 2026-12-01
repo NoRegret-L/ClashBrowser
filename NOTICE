@@ -1,0 +1,19 @@
+# ClashBrowser — notices and third-party licensing
+
+Project-owned code is licensed under the GNU General Public License, version 3 only (SPDX: GPL-3.0-only), following the owner's selection. See LICENSE. Third-party works retain their own licenses and copyright notices; this notice does not relicense them.
+
+## Principal upstreams
+
+- oviron/libmihomo-android @ 1fc10afa1fcd545ee8ddcfbd82b8dbdc7f34e0e6 — GPLv3; original text in release/licenses/libmihomo-android.txt.
+- ProjectClash/Clash @ 58cf851790d43c2a14398e0ff0122f56b2299709 — GPLv3; original text in release/licenses/projectclash.txt.
+- VOD-Studio/ArkClash @ db87381185aa1e49c7913a1f62171ed3ea61a662 — GPLv3; original text in release/licenses/arkclash.txt.
+- MetaCubeX/mihomo @ v1.19.34 — GPLv3; original text in release/licenses/mihomo.txt.
+- Loyalsoldier/clash-rules @ a3e81203072fad94597cae674260f3f19d55ee10 — GPLv3; original text in release/licenses/loyalsoldier.txt.
+- flutter/flutter @ 3.35.7 — BSD-style; original text in release/licenses/flutter.txt.
+- sagernet/gomobile @ v0.1.13 — BSD-style; original text in release/licenses/gomobile.txt.
+- Loyalsoldier rules data revision 12554b18317457aa28eb49c6a80c1a3875aaa6ba, generated MRS; original rule source and license retained.
+- AndroidX WebKit 1.14.0: Apache-2.0; collect original notices from resolved artifacts.
+- Dart yaml 3.1.3, ffi 2.1.4: exact published source packages and notices collected by the audit.
+- HarmonyOS Flutter/engine, Go, transitive Go/Dart/Gradle/OHPM/C/C++ dependencies and platform SDK components: exact terms require review. Build tools are not automatically licensed for redistribution.
+
+This is an initial inventory, not an exhaustive dependency notice or a completed legal review. See release/README.md.
