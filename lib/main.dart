@@ -5,6 +5,7 @@ import 'core/native_probe.dart';
 import 'core/core_adapter.dart';
 import 'core/subscription_link.dart';
 import 'core/saved_subscription.dart';
+import 'core/saved_node.dart';
 import 'core/browser.dart';
 import 'core/update_link.dart';
 import 'core/routing_policy.dart';
@@ -24,7 +25,10 @@ class ClashBrowser extends StatelessWidget {
 }
 
 class SubscriptionScreen extends StatefulWidget {
-  const SubscriptionScreen({super.key});
+  const SubscriptionScreen({super.key, this.savedNode, this.core, this.policyStore});
+  final SavedNode? savedNode;
+  final CoreAdapter? core;
+  final RoutingPolicyStore? policyStore;
 
   @override
   State<SubscriptionScreen> createState() => _SubscriptionScreenState();
@@ -33,7 +37,12 @@ class SubscriptionScreen extends StatefulWidget {
 class _SubscriptionScreenState extends State<SubscriptionScreen> {
   final _yaml = TextEditingController();
   final _url = TextEditingController();
-  final _core = ChannelCoreAdapter();
+  late final CoreAdapter _core = widget.core ?? ChannelCoreAdapter();
+  late final SavedNode _savedNode = widget.savedNode ?? SavedNode();
+  bool get _nodeStorageSupported => widget.savedNode != null || SavedNode.supported;
+  bool _restoringNode = false;
+  String? _savedNodeSnapshot;
+  String? _nodeNotice;
   RoutingPolicy _policy = RoutingPolicy();
   RoutingPolicyStore? _policyStore;
   bool _editingPolicy = false;
@@ -45,10 +54,84 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
   @override
   void initState() {
     super.initState();
-    _restorePolicy();
-    if (SavedSubscriptionLink.supported) {
-      _restoringLink = true;
-      _restoreSubscription();
+    if (_nodeStorageSupported) {
+      _restoringNode = true;
+      if (SavedSubscriptionLink.supported) _restoringLink = true;
+      _restoreStartup();
+    } else {
+      _restorePolicy();
+    }
+  }
+
+  Future<void> _restoreStartup() async {
+    try {
+      // Policy must be restored before any listener can be started.
+      await _restorePolicy();
+      if (!mounted) return;
+      if (SavedSubscriptionLink.supported) await _restoreSubscription();
+      if (!mounted) return;
+      final saved = await _savedNode.read();
+      if (!mounted || saved == null) return;
+      final profile = SubscriptionProfile.restoreStartupSnapshot(saved);
+      setState(() {
+        _savedNodeSnapshot = saved;
+        _profiles.add(profile);
+        _active = _profiles.length - 1;
+        _selected = profile.nodeNames.single;
+      });
+      if (_policyStore == null || !_policyStore!.persistent || _policyStore!.corrupt) {
+        setState(() => _nodeNotice = '策略存储不可用，未自动启动；请检查代理策略。');
+        return;
+      }
+      _endpoint = await _startCore();
+      if (mounted) setState(() => _nodeNotice = '已自动启动上次使用的节点');
+    } catch (_) {
+      if (mounted) setState(() {
+        _endpoint = null;
+        _nodeNotice = '上次节点恢复失败，请检查节点或手动重试；未开启直连回退。';
+      });
+    } finally {
+      if (mounted) setState(() => _restoringNode = false);
+    }
+  }
+
+  Future<void> _rememberStartedNode() async {
+    if (!_nodeStorageSupported) return;
+    final snapshot = _profiles[_active!].startupSnapshot(_selected!);
+    try {
+      await _savedNode.save(snapshot);
+      if (mounted) setState(() {
+        _savedNodeSnapshot = snapshot;
+        _nodeNotice = '已记住此节点，下次打开自动启动。';
+      });
+    } catch (_) {
+      // Never silently retain a different old node after a failed replacement.
+      try {
+        await _savedNode.delete();
+        if (mounted) setState(() {
+          _savedNodeSnapshot = null;
+          _nodeNotice = '节点已启动，但无法安全保存；下次需手动启动。';
+        });
+      } catch (_) {
+        if (mounted) setState(() => _nodeNotice =
+            '节点已启动，但无法更新或清除旧记录；下次可能恢复旧节点，请检查安全存储。');
+      }
+    }
+  }
+
+  Future<void> _forgetSavedNode() async {
+    if (_restoringNode || _changingCore || _editingPolicy || _openingBrowser) return;
+    setState(() => _restoringNode = true);
+    try {
+      await _savedNode.delete();
+      if (mounted) setState(() {
+        _savedNodeSnapshot = null;
+        _nodeNotice = '已取消下次自动启动；当前连接不受影响。';
+      });
+    } catch (_) {
+      if (mounted) setState(() => _nodeNotice = '清除自动启动记录失败，请重试。');
+    } finally {
+      if (mounted) setState(() => _restoringNode = false);
     }
   }
 
@@ -79,14 +162,14 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
   }
 
   Future<void> _restorePolicy() async {
-    final store = await RoutingPolicyStore.open();
+    final store = widget.policyStore ?? await RoutingPolicyStore.open();
     final policy = await store.restore();
     if (mounted) setState(() { _policy = policy; _policyStore = store; });
   }
 
   Future<void> _editPolicy() async {
     final store = _policyStore;
-    if (store == null || _editingPolicy || _changingCore || _openingBrowser || _downloading) return;
+    if (store == null || _restoringNode || _editingPolicy || _changingCore || _openingBrowser || _downloading) return;
     setState(() => _editingPolicy = true);
     try {
       final next = await Navigator.push<RoutingPolicy>(context, MaterialPageRoute(
@@ -115,7 +198,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
 
   Future<void> _openBrowser() async {
     final endpoint = _endpoint;
-    if (endpoint == null || _core.state != CoreState.listenerReady || _openingBrowser) return;
+    if (endpoint == null || _core.state != CoreState.listenerReady || _openingBrowser || _restoringNode) return;
     setState(() { _openingBrowser = true; _error = null; });
     var editRequested = false;
     try {
@@ -127,7 +210,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
     }
     if (mounted && editRequested) await _editPolicy();
   }
-  bool get _locked => _changingCore || _editingPolicy || _core.state != CoreState.offline;
+  bool get _locked => _restoringNode || _changingCore || _editingPolicy || _core.state != CoreState.offline;
 
   Future<void> _download() async {
     setState(() { _downloading = true; _error = null; });
@@ -162,10 +245,12 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
   }
 
   Future<void> _toggleCore() async {
+    if (_restoringNode || _changingCore || _editingPolicy || _openingBrowser || _downloading) return;
     setState(() { _changingCore = true; _error = null; });
     try {
       if (_core.state == CoreState.offline) {
         _endpoint = await _startCore();
+        if (mounted) await _rememberStartedNode();
       } else {
         _endpoint = null;
         await _core.stop();
@@ -213,9 +298,15 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
     }
   }
 
-  void _remove() {
+  Future<void> _remove() async {
     final active = _active;
-    if (active == null) return;
+    if (active == null || _locked) return;
+    final saved = _savedNodeSnapshot;
+    if (saved != null && _profiles[active].nodeNames.any((name) =>
+        _profiles[active].startupSnapshot(name) == saved)) {
+      await _forgetSavedNode();
+      if (!mounted || _savedNodeSnapshot != null) return;
+    }
     setState(() {
       _profiles.removeAt(active);
       _active = _profiles.isEmpty ? null : 0;
@@ -233,20 +324,25 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
           IconButton(tooltip: '应用更新', icon: const Icon(Icons.system_update_alt),
             onPressed: () => showHarmonyUpdate(context)),
         IconButton(tooltip: '代理策略', icon: const Icon(Icons.tune),
-          onPressed: _policyStore == null || _editingPolicy || _changingCore || _openingBrowser || _downloading ? null : _editPolicy),
+          onPressed: _policyStore == null || _restoringNode || _editingPolicy || _changingCore || _openingBrowser || _downloading ? null : _editPolicy),
       ]),
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.all(16),
           children: [
             Text('当前策略：${_policy.mode.label}'),
+            if (_restoringNode) const Text('正在恢复上次节点…'),
+            if (_nodeNotice != null) Text(_nodeNotice!),
+            if (_savedNodeSnapshot != null)
+              TextButton(onPressed: _restoringNode || _changingCore || _editingPolicy || _openingBrowser ? null : _forgetSavedNode,
+                child: const Text('取消下次自动启动')),
             if (_policyStore?.corrupt == true) const Text('策略文件损坏，已回退严格模式，请检查配置。'),
             if (_core.state != CoreState.listenerReady || _endpoint == null)
               const Text('代理未就绪 · 浏览器网络已禁用')
             else ...[
               const Text('本地代理已启动 · 浏览器实验模式（仅 HTTPS）'),
               const Text('需真机验证代理认证及流量隔离；不要用于敏感会话。'),
-              FilledButton(onPressed: _openingBrowser || _changingCore || _editingPolicy ? null : _openBrowser,
+              FilledButton(onPressed: _restoringNode || _openingBrowser || _changingCore || _editingPolicy ? null : _openBrowser,
                 child: const Text('打开实验浏览器')),
             ],
             OutlinedButton(
@@ -257,7 +353,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
             const SizedBox(height: 16),
             const Text('仅导入 Clash YAML 中的节点，不应用原订阅规则或网络设置。'),
             Text(SavedSubscriptionLink.supported
-                ? '成功导入后在本机加密保存最近的链接。节点仍仅保存在当前会话；重启后点击从链接导入。'
+                ? '在本机加密保存最近的订阅链接和最近成功启动的单个节点；重启自动恢复该节点，不自动下载订阅。手动停止仅结束当前会话。'
                 : '仅保存在当前会话。'),
             const Text('订阅下载由你主动触发，使用直连 HTTPS，不经过浏览器代理。'),
             if (_storageNotice != null) Text(_storageNotice!),
@@ -312,7 +408,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
                 onChanged: _locked || _downloading ? null : (name) => setState(() => _selected = name),
               ),
               OutlinedButton(onPressed: _locked || _downloading ? null : _remove, child: const Text('删除配置')),
-              FilledButton(onPressed: _policyStore == null || _editingPolicy || _changingCore || _downloading || _openingBrowser ? null : _toggleCore,
+              FilledButton(onPressed: _policyStore == null || _restoringNode || _editingPolicy || _changingCore || _downloading || _openingBrowser ? null : _toggleCore,
                 child: Text(_core.state == CoreState.offline ? '启动本地代理' : '停止本地代理')),
             ],
           ],

@@ -72,7 +72,7 @@ class BrowserScreen extends StatefulWidget {
   State<BrowserScreen> createState() => _BrowserScreenState();
 }
 
-class _BrowserScreenState extends State<BrowserScreen> {
+class _BrowserScreenState extends State<BrowserScreen> with WidgetsBindingObserver {
   final _address = TextEditingController();
   final _addressFocus = FocusNode();
   bool _addressEdited = false;
@@ -97,7 +97,25 @@ class _BrowserScreenState extends State<BrowserScreen> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _armOhosDeadline();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (_isOhos && (state == AppLifecycleState.paused ||
+        state == AppLifecycleState.inactive)) {
+      unawaited(_persistSession());
+    }
+  }
+
+  Future<void> _persistSession() async {
+    if (!_ready || _closing || _switching) return;
+    try {
+      await _channel?.invokeMethod<bool>('persistSession');
+    } catch (_) {
+      // No cookie extraction or relaxed security fallback.
+    }
   }
 
   void _armOhosDeadline() {
@@ -436,6 +454,7 @@ class _BrowserScreenState extends State<BrowserScreen> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _proxyDeadline?.cancel();
     _channel?.setMethodCallHandler(null);
     _addressFocus.dispose();

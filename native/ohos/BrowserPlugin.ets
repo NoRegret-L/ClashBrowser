@@ -9,20 +9,23 @@ import { asset } from '@kit.AssetStoreKit';
 import { util } from '@kit.ArkTS';
 import { BusinessError } from '@kit.BasicServicesKit';
 
-// Store the URL only as the encrypted secret; the alias is a fixed,
-// non-sensitive identifier. Never sync or persist after app uninstall.
+// Store subscription URL and last-node snapshot as separate encrypted assets.
+// Fixed aliases, no cloud synchronization or persistence after uninstall.
 async function handleSubscriptionAsset(call: MethodCall, result: MethodResult): Promise<void> {
   const query: asset.AssetMap = new Map();
   const encoder = new util.TextEncoder();
-  query.set(asset.Tag.ALIAS, encoder.encodeInto('clashbrowser.last-subscription.v1'));
+  const nodeAsset = call.method === 'lastNodeRead' || call.method === 'lastNodeSave' ||
+    call.method === 'lastNodeDelete';
+  query.set(asset.Tag.ALIAS, encoder.encodeInto(nodeAsset ?
+    'clashbrowser.last-node.v1' : 'clashbrowser.last-subscription.v1'));
   try {
-    if (call.method === 'subscriptionRead') {
+    if ((call.method === 'subscriptionRead' || call.method === 'lastNodeRead')) {
       query.set(asset.Tag.RETURN_TYPE, asset.ReturnType.ALL);
       const rows = await asset.query(query);
       if (rows.length !== 1) { result.error('SUB_STORAGE', 'Secure storage unavailable', null); return; }
       const secret = rows[0].get(asset.Tag.SECRET) as Uint8Array;
       result.success(util.TextDecoder.create('utf-8').decodeToString(secret, { stream: false }));
-    } else if (call.method === 'subscriptionSave') {
+    } else if ((call.method === 'subscriptionSave' || call.method === 'lastNodeSave')) {
       if (typeof call.args !== 'string') { result.error('SUB_STORAGE', 'Invalid secret', null); return; }
       const secret = encoder.encodeInto(call.args as string);
       // Asset Store Kit has a documented 1024-byte secret limit.
@@ -35,7 +38,7 @@ async function handleSubscriptionAsset(call: MethodCall, result: MethodResult): 
       query.set(asset.Tag.CONFLICT_RESOLUTION, asset.ConflictResolution.OVERWRITE);
       await asset.add(query);
       result.success(true);
-    } else if (call.method === 'subscriptionDelete') {
+    } else if ((call.method === 'subscriptionDelete' || call.method === 'lastNodeDelete')) {
       await asset.remove(query);
       result.success(true);
     } else {
@@ -43,8 +46,8 @@ async function handleSubscriptionAsset(call: MethodCall, result: MethodResult): 
     }
   } catch (error) {
     if ((error as BusinessError).code === 24000002) {
-      if (call.method === 'subscriptionRead') { result.success(null); return; }
-      if (call.method === 'subscriptionDelete') { result.success(true); return; }
+      if ((call.method === 'subscriptionRead' || call.method === 'lastNodeRead')) { result.success(null); return; }
+      if ((call.method === 'subscriptionDelete' || call.method === 'lastNodeDelete')) { result.success(true); return; }
     }
     result.error('SUB_STORAGE', 'Secure storage unavailable', null);
   }
@@ -358,6 +361,7 @@ class BrowserView extends PlatformView {
       result.success(this.javaScriptAllowed ? 'modern-m144' : securityDiagnostic); return;
     }
     if (method === 'close') { this.close(); result.success(true); return; }
+    if (method === 'persistSession') { result.success(this.persistCookies()); return; }
     if (this.closed || this.state !== 'ready') { result.success(false); return; }
     try {
       switch (method) {
@@ -401,8 +405,23 @@ class BrowserView extends PlatformView {
     if (!accepted) this.loadError('authError');
     return accepted;
   }
+  private persistCookies(): boolean {
+    if (this.closed || this.state !== 'ready') return false;
+    try {
+      webview.WebCookieManager.saveCookieSync();
+      return true;
+    } catch (_) { return false; }
+  }
   loaded(url: string): void {
-    if (!this.closed && !this.navigationFailed && this.safe(url)) this.channel.invokeMethod('url', url);
+    if (!this.closed && !this.navigationFailed && this.safe(url)) {
+      // Let ArkWeb persist its own origin-scoped cookie jar. Never export values.
+      try {
+        webview.WebCookieManager.saveCookieAsync((error: BusinessError) => {
+          if (error) return;
+        });
+      } catch (_) {}
+      this.channel.invokeMethod('url', url);
+    }
   }
   // Keep the first error of a navigation: a generic Chromium failure can
   // arrive after an authentication or certificate rejection.
@@ -413,6 +432,7 @@ class BrowserView extends PlatformView {
   }
   private close(): void {
     if (this.closed) return;
+    this.persistCookies();
     this.closed = true; this.state = 'failed'; this.detail = 'failed:closed';
     // Do not cancel a process-global in-flight operation or allow overlap.
     // Its callback or deadline will resolve the process guard.
@@ -447,7 +467,7 @@ struct BrowserContent {
     // The official OHOS webview_flutter uses SYNC_RENDER for the embedded
     // Web component. Keep this texture composition path and do not use
     // the pinned engine's stub hybrid composition branch.
-    Web({ src: 'about:blank', controller: this.controller, renderMode: RenderMode.SYNC_RENDER })
+    Web({ src: 'about:blank', controller: this.controller, renderMode: RenderMode.SYNC_RENDER, incognitoMode: false })
       .javaScriptAccess(this.browser.javaScriptAllowed)
       .fileAccess(false)
       .domStorageAccess(this.browser.javaScriptAllowed)

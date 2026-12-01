@@ -16,6 +16,22 @@ class SubscriptionProfile {
 
   List<String> get nodeNames => List.unmodifiable(_nodes.keys);
 
+  /// Only the selected, already validated node; never the full subscription.
+  String startupSnapshot(String selectedNode) {
+    final node = _nodes[selectedNode];
+    if (node == null) throw const FormatException('Unknown selected node');
+    return '{"proxies":[$node]}';
+  }
+
+  static SubscriptionProfile restoreStartupSnapshot(String value) {
+    // JSON is also valid YAML; reuse the same full validation path.
+    final profile = SubscriptionProfile.parse(value);
+    if (profile.nodeNames.length != 1) {
+      throw const FormatException('Expected exactly one saved node');
+    }
+    return profile;
+  }
+
   static const _common = {
     'name', 'type', 'server', 'port', 'udp', 'tls', 'servername',
     'sni', 'skip-cert-verify', 'client-fingerprint',
