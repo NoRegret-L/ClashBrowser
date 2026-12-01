@@ -7,6 +7,12 @@ import common from '@ohos.app.ability.common';
 import { webview } from '@kit.ArkWeb';
 
 const VIEW_TYPE: string = 'clashbrowser/webview/v2';
+const CONTROL_CHANNEL: string = 'clashbrowser/ohos-control/v1';
+
+class BrowserControlRequest {
+  id: number = -1;
+  value?: string;
+}
 
 // App-process global, before any Web component is created. Never retry a late
 // configuration call; the API is void and cannot attest packet-level isolation.
@@ -50,6 +56,8 @@ class BrowserArgs {
 
 export class BrowserPlugin implements FlutterPlugin {
   private storage: MethodChannel | undefined;
+  private control: MethodChannel | undefined;
+  private factory: BrowserFactory | undefined;
   getUniqueClassName(): string { return 'ClashBrowserPlugin'; }
   onAttachedToEngine(binding: FlutterPluginBinding): void {
     configureAdvancedSecurity();
@@ -62,23 +70,58 @@ export class BrowserPlugin implements FlutterPlugin {
         else result.notImplemented();
       }
     });
-    binding.getPlatformViewRegistry().registerViewFactory(VIEW_TYPE,
-      new BrowserFactory(binding.getBinaryMessenger()));
+    const factory = new BrowserFactory(binding.getBinaryMessenger());
+    this.factory = factory;
+    binding.getPlatformViewRegistry().registerViewFactory(VIEW_TYPE, factory);
+    this.control = new MethodChannel(binding.getBinaryMessenger(), CONTROL_CHANNEL);
+    this.control.setMethodCallHandler({
+      onMethodCall: (call: MethodCall, result: MethodResult): void => {
+        if (call.method === 'ping') { result.success('ohos-control-v1'); return; }
+        let request: BrowserControlRequest;
+        try {
+          request = JSON.parse(call.args as string) as BrowserControlRequest;
+          if (!Number.isInteger(request.id) || request.id < 0) {
+            result.error('OH21', 'Invalid view id', null); return;
+          }
+        } catch (_) { result.error('OH21', 'Invalid control request', null); return; }
+        const view = factory.find(request.id);
+        if (!view) {
+          if (call.method === 'status') result.success('pending:registry');
+          else result.error('OH24', 'Native view not registered', null);
+          return;
+        }
+        view.handle(call.method, request.value ?? '', result);
+      }
+    });
   }
   onDetachedFromEngine(binding: FlutterPluginBinding): void {
     this.storage?.setMethodCallHandler(null);
     this.storage = undefined;
+    this.control?.setMethodCallHandler(null);
+    this.control = undefined;
+    this.factory?.closeAll();
+    this.factory = undefined;
   }
 }
 
 class BrowserFactory extends PlatformViewFactory {
   private messenger: BinaryMessenger;
+  private views: Map<number, BrowserView> = new Map<number, BrowserView>();
   constructor(messenger: BinaryMessenger) {
     super(StandardMessageCodec.INSTANCE);
     this.messenger = messenger;
   }
   create(context: common.Context, viewId: number, args: ESObject): PlatformView {
-    return new BrowserView(viewId, args as string, this.messenger);
+    const view = new BrowserView(viewId, args as string, this.messenger, () => {
+      this.views.delete(viewId);
+    });
+    this.views.set(viewId, view);
+    return view;
+  }
+  find(id: number): BrowserView | undefined { return this.views.get(id); }
+  closeAll(): void {
+    this.views.forEach((view: BrowserView) => { view.dispose(); });
+    this.views.clear();
   }
 }
 
@@ -96,9 +139,11 @@ class BrowserView extends PlatformView {
   private applyStarted: boolean = false;
   private applyTimer: number = -1;
   private detail: string = 'pending:controller';
+  private onDispose: () => void;
   javaScriptAllowed: boolean = false;
-  constructor(id: number, args: string, messenger: BinaryMessenger) {
+  constructor(id: number, args: string, messenger: BinaryMessenger, onDispose: () => void) {
     super();
+    this.onDispose = onDispose;
     this.channel = new MethodChannel(messenger, VIEW_TYPE + '/' + id);
     try {
       this.args = JSON.parse(args) as BrowserArgs;
@@ -111,7 +156,7 @@ class BrowserView extends PlatformView {
     } catch (_) { this.state = 'failed'; this.detail = 'failed:arguments'; }
     this.channel.setMethodCallHandler({
       onMethodCall: (call: MethodCall, result: MethodResult): void => {
-        this.handle(call, result);
+        this.handle(call.method, call.args as string, result);
       }
     });
   }
@@ -122,12 +167,12 @@ class BrowserView extends PlatformView {
   }
   private emit(value: string): void {
     if (value === 'ready' || value === 'pending' || value === 'failed') this.state = value;
-    if (!this.closed) this.channel.invokeMethod('state', value);
+    if (!this.closed) { try { this.channel.invokeMethod('state', value); } catch (_) {} }
   }
   private report(detail: string): void {
     this.detail = detail;
     if (detail.startsWith('failed:')) this.state = 'failed';
-    if (!this.closed) this.channel.invokeMethod('state', detail);
+    if (!this.closed) { try { this.channel.invokeMethod('state', detail); } catch (_) {} }
   }
   private clearApplyTimer(): void {
     if (this.applyTimer !== -1) {
@@ -186,21 +231,21 @@ class BrowserView extends PlatformView {
       }
     }, 0);
   }
-  private handle(call: MethodCall, result: MethodResult): void {
-    if (call.method === 'status') {
+  handle(method: string, value: string, result: MethodResult): void {
+    if (method === 'status') {
       this.dartAttached = true;
       this.maybeConfigure();
       result.success(this.detail); return;
     }
-    if (call.method === 'securityMode') {
+    if (method === 'securityMode') {
       result.success(this.javaScriptAllowed && !this.closed ? 'experimental-js' : 'static'); return;
     }
-    if (call.method === 'close') { this.close(); result.success(true); return; }
+    if (method === 'close') { this.close(); result.success(true); return; }
     if (this.closed || this.state !== 'ready') { result.success(false); return; }
     try {
-      switch (call.method) {
+      switch (method) {
         case 'load':
-          const url = call.args as string;
+          const url = value;
           if (!this.safe(url)) { result.success(false); return; }
           this.authAttempted = false;
           this.navigationFailed = false;
@@ -252,7 +297,7 @@ class BrowserView extends PlatformView {
     // Retain the proxy override while the renderer drains.
   }
   getView(): WrappedBuilder<[Params]> { return wrapBuilder(BrowserBuilder); }
-  dispose(): void { this.close(); this.channel.setMethodCallHandler(null); }
+  dispose(): void { this.close(); this.channel.setMethodCallHandler(null); this.onDispose(); }
 }
 
 @Component

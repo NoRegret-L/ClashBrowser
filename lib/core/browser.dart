@@ -8,6 +8,7 @@ import 'package:flutter/services.dart';
 import 'core_adapter.dart';
 import 'native_loopback.dart';
 import 'ohos_view.dart';
+import 'ohos_control.dart';
 import 'browser_address.dart';
 import 'browser_library.dart';
 import 'browser_tabs.dart';
@@ -57,6 +58,7 @@ class _BrowserScreenState extends State<BrowserScreen> {
   int _generation = 0;
   Timer? _proxyDeadline;
   bool _proxyTerminal = false;
+  String? _ohosLastState;
   // UI watchdog includes platform-view creation and native's 15s ACK deadline.
   static const _ohosStartupDeadline = Duration(seconds: 20);
 
@@ -69,11 +71,12 @@ class _BrowserScreenState extends State<BrowserScreen> {
   void _armOhosDeadline() {
     _proxyDeadline?.cancel();
     _proxyTerminal = false;
+    _ohosLastState = null;
     if (!_isOhos) return;
     final generation = _generation;
     _proxyDeadline = Timer(_ohosStartupDeadline, () {
       if (!mounted || _closing || generation != _generation || _ready || _proxyTerminal) return;
-      _update(_channel == null ? 'failed:view-timeout' : 'failed:bridge-timeout');
+      _update(ohosStartupFailure(_ohosLastState, viewCreated: _channel != null));
     });
   }
   bool _switching = false;
@@ -165,6 +168,7 @@ class _BrowserScreenState extends State<BrowserScreen> {
 
   void _update(String? state) {
     if (!mounted || _closing || _switching || (_isOhos && _proxyTerminal)) return;
+    if (_isOhos && (state?.startsWith('pending') ?? false) && !_ready) _ohosLastState = state;
     if (_isOhos && (state == 'failed' || (state?.startsWith('failed:') ?? false))) {
       _proxyTerminal = true;
       _proxyDeadline?.cancel();
@@ -182,6 +186,7 @@ class _BrowserScreenState extends State<BrowserScreen> {
           'pending:controller' => '等待 ArkWeb 控制器 [OH01]',
           'pending:bridge' => '等待 Flutter 桥接 [OH02]',
           'pending:apply' => '等待系统代理确认 [OH03]',
+          'pending:registry' => '等待原生视图注册 [OH04]',
           _ => '正在配置应用内代理…',
         };
       } else if (state == 'failed' || (state?.startsWith('failed:') ?? false)) {
@@ -193,6 +198,11 @@ class _BrowserScreenState extends State<BrowserScreen> {
           'failed:view-timeout' => 'ArkWeb 视图创建超时 [OH14]',
           'failed:bridge-timeout' => 'ArkWeb 桥接超时 [OH15]',
           'failed:restart' => '上次代理状态未确认 [OH16]，请重启应用',
+          'failed:control-missing' => '鸿蒙插件通信通道未注册 [OH21]',
+          'failed:control-error' => '鸿蒙原生方法调用失败 [OH22]',
+          'failed:control-timeout' => '鸿蒙插件响应超时 [OH23]',
+          'failed:registry' => '原生视图未进入注册表 [OH24]',
+          'failed:controller' => 'ArkWeb 控制器未完成挂载 [OH25]',
           _ => '代理不可用，禁止导航',
         };
       } else if (state == 'loading') {
@@ -214,7 +224,8 @@ class _BrowserScreenState extends State<BrowserScreen> {
   }
 
   Future<void> _created(int id, int generation) async {
-    final channel = MethodChannel('$browserViewType/$id');
+    final eventName = '$browserViewType/$id';
+    final channel = _isOhos ? OhosControlChannel(eventName, id) : MethodChannel(eventName);
     if (!mounted || generation != _generation || _closing || _switching || (_isOhos && _proxyTerminal)) {
       try { await channel.invokeMethod<bool>('close').timeout(const Duration(seconds: 3)); } catch (_) {}
       return;
@@ -238,19 +249,36 @@ class _BrowserScreenState extends State<BrowserScreen> {
       }
     });
     try {
-      if (_isOhos) {
-        final mode = await channel.invokeMethod<String>('securityMode').timeout(_ohosStartupDeadline);
-        if (mounted && generation == _generation && _channel == channel) {
-          setState(() => _nativeExperimentalJavaScript = mode == 'experimental-js');
+      if (channel is OhosControlChannel) {
+        bool active() => mounted && generation == _generation && _channel == channel &&
+            !_closing && !_switching && !_proxyTerminal;
+        final ping = await channel.ping().timeout(_ohosStartupDeadline);
+        if (!active()) return;
+        if (ping != 'ohos-control-v1') {
+          _update('failed:control-error'); return;
         }
+        // Static builds do not require securityMode before proxy startup.
+        // Poll the native snapshot until actual apply ACK; never infer ready
+        // from a successful method transport or missing asynchronous event.
+        while (active() && !_ready) {
+          final state = await channel.invokeMethod<String>('status').timeout(_ohosStartupDeadline);
+          if (!active()) return;
+          if (state == null) { _update('failed:control-error'); return; }
+          _update(state);
+          if (!active() || _ready) break;
+          await Future<void>.delayed(const Duration(milliseconds: 250));
+        }
+        if (active() && _ready && ohosExperimentalJavaScript) {
+          final mode = await channel.invokeMethod<String>('securityMode').timeout(_ohosStartupDeadline);
+          if (active()) setState(() => _nativeExperimentalJavaScript = mode == 'experimental-js');
+        }
+      } else {
+        final state = await channel.invokeMethod<String>('status');
+        if (mounted && generation == _generation && _channel == channel) _update(state);
       }
-      final state = _isOhos
-          ? await channel.invokeMethod<String>('status').timeout(_ohosStartupDeadline)
-          : await channel.invokeMethod<String>('status');
-      if (mounted && generation == _generation && _channel == channel) _update(state);
-    } catch (_) {
+    } catch (error) {
       if (mounted && generation == _generation && _channel == channel) {
-        _update(_isOhos ? 'failed:bridge-timeout' : 'failed');
+        _update(_isOhos ? ohosBridgeFailure(error) : 'failed');
       }
     }
   }
@@ -308,7 +336,7 @@ class _BrowserScreenState extends State<BrowserScreen> {
     setState(() { _closing = true; _ready = false; });
     try {
       final channel = _channel;
-      if (channel != null && await channel.invokeMethod<bool>('close') != true) {
+      if (channel != null && await channel.invokeMethod<bool>('close').timeout(const Duration(seconds: 5)) != true) {
         throw StateError('Native close not acknowledged');
       }
       await _library.flush();

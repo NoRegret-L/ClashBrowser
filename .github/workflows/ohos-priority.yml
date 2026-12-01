@@ -38,6 +38,7 @@ jobs:
           tags: clashbrowser-ohos-ci
           load: true
           cache-from: type=gha,scope=ohos-sdk-5479a5b
+          cache-to: type=gha,mode=min,scope=ohos-sdk-5479a5b,ignore-error=true
       - name: Analyze, test and build unsigned static Release HAP
         run: |
           set -o pipefail
