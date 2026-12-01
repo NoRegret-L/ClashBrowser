@@ -1,7 +1,6 @@
 #!/usr/bin/env python3
 """Review already archived Alpha evidence; no rebuild or publication."""
 import hashlib
-import io
 import json
 import os
 from pathlib import Path, PurePosixPath
@@ -77,7 +76,9 @@ def download(root, folder, item):
 
 def notice_name(path):
     name = PurePosixPath(path).name.lower()
-    return bool(re.match(r"^(?:licen[cs]e|copying|notice|copyright|unlicen[cs]e|third[-_]?party[-_]?notices?|mit[-_]license)(?:$|[._-])", name) or name in {"notices", "notices.z"})
+    if name.endswith((".go", ".py", ".c", ".cc", ".cpp", ".h", ".hpp", ".rs", ".js", ".ts", ".dart", ".java", ".kt", ".swift", ".m", ".mm")):
+        return False
+    return bool(re.match(r"^(?:licen[cs]es?|copying|notices?|copyrights?|unlicen[cs]e|third[-_]?party[-_]?notices?|mit[-_]licen[cs]e)(?:$|[._-])", name))
 
 class Inventory:
     def __init__(self, root):
@@ -114,7 +115,6 @@ class Inventory:
                 with archive.extractfile(member) as src, tmp.open("wb") as dst:
                     shutil.copyfileobj(src, dst)
                 with zipfile.ZipFile(tmp) as module:
-                    roots = {n.split("/", 1)[0] for n in module.namelist() if "/" in n}
                     # Go module paths contain slashes: find actual root using
                     # the version separator rather than the first path segment.
                     candidates = set()
@@ -235,9 +235,10 @@ class Tests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 safe_path(name)
     def test_notices(self):
-        for name in ["LICENSE", "a/COPYING.LESSER", "NOTICE.txt", "assets/flutter_assets/NOTICES.Z", "MIT-LICENSE"]:
+        for name in ["LICENSE", "a/COPYING.LESSER", "NOTICE.txt", "assets/flutter_assets/NOTICES.Z", "MIT-LICENSE", "LICENSE-APACHE", "COPYRIGHTS", "THIRD_PARTY_NOTICES.txt", "LICENSE.MIT"]:
             self.assertTrue(notice_name(name))
-        self.assertFalse(notice_name("license_parser.go"))
+        for name in ["license_parser.go", "license_helper.py", "notice_generator.dart", "copyright.c", "readme.md"]:
+            self.assertFalse(notice_name(name))
 
 if __name__ == "__main__":
     if sys.argv[1:] == ["--self-test"]:
