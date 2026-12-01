@@ -318,7 +318,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
           _active = _savedProfileIndex;
           _selected = profile.nodeNames.first;
         }
-        _url.text = input;
+        _url.text = input!;
         _hasSavedLink = linkSaved || (refresh && _hasSavedLink);
         _hasSavedFile = fileSaved || (refresh && _hasSavedFile);
         if (SavedSubscriptionFile.supported && !fileSaved) {
