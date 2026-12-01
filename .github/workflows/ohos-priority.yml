@@ -164,6 +164,7 @@ jobs:
             exit 1
           fi
 
+          verify_current_digest=true
           existing="$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$tag" 2>/dev/null || true)"
           if [[ -z "$existing" ]]; then
             files=(./*)
@@ -179,17 +180,19 @@ jobs:
             else
               jq -e '.draft == false and .prerelease == false' <<< "$existing"
               test "$tag_commit" = "$GITHUB_SHA"
+              verify_current_digest=false
               echo "Official release already exists for this exact source commit; preserving published assets."
             fi
           fi
 
           release="$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$tag")"
+          tag_commit="$(resolve_tag_commit)"
+          test "$tag_commit" = "$GITHUB_SHA"
           jq -e --arg tag "$tag" '.tag_name == $tag and .draft == false and .prerelease == false' <<< "$release"
           asset="$(jq -cer '.assets[] | select(.name == "clashbrowser-unsigned.hap")' <<< "$release")"
           test "$(jq -er '.state' <<< "$asset")" = uploaded
-          if [[ "$(jq -er '.digest' <<< "$asset")" != "$expected" && "$(jq -er '.created_at' <<< "$asset")" == "$(date -u +%Y-%m-%dT%H:%M:%SZ)" ]]; then
-            echo "Published HAP digest does not match this build" >&2
-            exit 1
+          if [[ "$verify_current_digest" == true ]]; then
+            test "$(jq -er '.digest' <<< "$asset")" = "$expected"
           fi
           latest="$(gh api "repos/$GITHUB_REPOSITORY/releases/latest")"
           jq -e --arg tag "$tag" '.tag_name == $tag and .draft == false and .prerelease == false' <<< "$latest"
