@@ -36,13 +36,17 @@ jobs:
           persist-credentials: false
       - name: Run offline isolation evidence verifier tests before SDK setup
         run: python3 ci/test-ohos-isolation-verifier.py
+      - name: Prepare persistent cache directories
+        run: mkdir -p "$RUNNER_TEMP/ohos-frozen-cache" "$RUNNER_TEMP/ohos-pub-cache"
       - name: Restore immutable HarmonyOS input archives
-        uses: actions/cache@v6
+        id: frozen-cache
+        uses: actions/cache/restore@v6
         with:
           path: ${{ runner.temp }}/ohos-frozen-cache
           key: ohos-frozen-v1-${{ runner.os }}-sdk-a885689575ff31be773b98cecb36f193f24d5d36800905911523d13409fdc613-rules-87785232d4735b47dfdf4f8f9fd8deddacc394746842157e352eb0a407c762bd-baseline-660b6d5510bf33fd4b4e64c4ffd75207d7186099521df6a18109fd00844a0322
       - name: Restore Flutter Pub package cache
-        uses: actions/cache@v6
+        id: pub-cache
+        uses: actions/cache/restore@v6
         with:
           path: ${{ runner.temp }}/ohos-pub-cache
           key: ${{ runner.os }}-ohos-pub-v1-flutter-3.41.10-ohos-sdk-26-${{ hashFiles('pubspec.lock') }}
@@ -91,6 +95,20 @@ jobs:
           jq -n --arg version "$version" --arg sha "$GITHUB_SHA" \
             --arg tag "v$version_name" --argjson code "$version_code" \
             '{version:$version,tag:$tag,versionCode:$code,commit:$sha}' > dist/ohos-priority/version.json
+      - name: Save immutable input cache for retry
+        if: always() && steps.frozen-cache.outputs.cache-hit != 'true'
+        continue-on-error: true
+        uses: actions/cache/save@v6
+        with:
+          path: ${{ runner.temp }}/ohos-frozen-cache
+          key: ohos-frozen-v1-${{ runner.os }}-sdk-a885689575ff31be773b98cecb36f193f24d5d36800905911523d13409fdc613-rules-87785232d4735b47dfdf4f8f9fd8deddacc394746842157e352eb0a407c762bd-baseline-660b6d5510bf33fd4b4e64c4ffd75207d7186099521df6a18109fd00844a0322
+      - name: Save Flutter Pub cache for retry
+        if: always() && steps.pub-cache.outputs.cache-hit != 'true'
+        continue-on-error: true
+        uses: actions/cache/save@v6
+        with:
+          path: ${{ runner.temp }}/ohos-pub-cache
+          key: ${{ runner.os }}-ohos-pub-v1-flutter-3.41.10-ohos-sdk-26-${{ hashFiles('pubspec.lock') }}
       - name: Attach build source and dependency evidence
         run: |
           set -euo pipefail
