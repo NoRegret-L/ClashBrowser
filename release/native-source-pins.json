@@ -1,0 +1,62 @@
+{
+  "status": "source-license evidence; not full engine dependency attestation",
+  "native_ci": 46556719280,
+  "flutter_android_ios": {
+    "framework": "3.35.7",
+    "engine": "035316565ad77281a75305515e4682e6c4c6f7ca"
+  },
+  "flutter_harmonyos": {
+    "framework": "adaf911c35c9136a7d18fc424d714c9ec7724e60",
+    "engine": "42d3d75a56efe1a2e9902f52dc8006099c45d937",
+    "engine_build_hash": "9161402dc0e134b3fb5adee5046b6e84b1a5e1c1",
+    "har": "3fb08d34b6f96a15fbb219b903c9d0ab37b6c2e0"
+  },
+  "android_webkit": {
+    "coordinate": "androidx.webkit:webkit:1.14.0",
+    "source": "https://dl.google.com/dl/android/maven2/androidx/webkit/webkit/1.14.0/",
+    "license": "Apache-2.0"
+  },
+  "quickjs": {
+    "crate": "rquickjs-sys",
+    "version": "0.12.2",
+    "sha256": "a13ac243b86a74120814ef7e9e30ad5a2c1199b7b9963b1cf7c84e4cdc1cad99",
+    "patch": "ArkClash scripts/prepare-quickjs.sh (visibility hidden)"
+  },
+  "licenses": [
+    {
+      "label": "flutter-engine",
+      "repository": "flutter/flutter",
+      "revision": "035316565ad77281a75305515e4682e6c4c6f7ca",
+      "original_path": "engine/src/flutter/LICENSE",
+      "local_path": "release/licenses/native/flutter-engine.txt"
+    },
+    {
+      "label": "ohos-flutter",
+      "repository": "zhongdaiqi/flutter_flutter",
+      "revision": "adaf911c35c9136a7d18fc424d714c9ec7724e60",
+      "original_path": "LICENSE",
+      "local_path": "release/licenses/native/ohos-flutter.txt"
+    },
+    {
+      "label": "ohos-engine",
+      "repository": "zhongdaiqi/flutter_flutter",
+      "revision": "42d3d75a56efe1a2e9902f52dc8006099c45d937",
+      "original_path": "engine/src/flutter/LICENSE",
+      "local_path": "release/licenses/native/ohos-engine.txt"
+    },
+    {
+      "label": "go-runtime-1.27.4",
+      "repository": "golang/go",
+      "revision": "go1.27.4",
+      "original_path": "LICENSE",
+      "local_path": "release/licenses/native/go-runtime-1.27.4.txt"
+    },
+    {
+      "label": "go-runtime-1.26.11",
+      "repository": "golang/go",
+      "revision": "go1.26.11",
+      "original_path": "LICENSE",
+      "local_path": "release/licenses/native/go-runtime-1.26.11.txt"
+    }
+  ]
+}

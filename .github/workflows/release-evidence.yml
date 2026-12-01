@@ -70,7 +70,7 @@ jobs:
           compression-level: 0
           if-no-files-found: error
   supplement-existing:
-    if: github.event_name == 'push'
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
@@ -89,6 +89,29 @@ jobs:
         with:
           name: alpha-linked-source-evidence
           path: ${{ runner.temp }}/alpha-supplement/report/
+          retention-days: 30
+          compression-level: 0
+          if-no-files-found: error
+  assemble-review-candidate:
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.27.4'
+          cache: false
+      - name: Replay pinned local replacements and assemble review candidate
+        run: python3 release/build-review-candidate.py "$RUNNER_TEMP/alpha-candidate"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: alpha-review-candidate-PUBLICATION-HOLD
+          path: ${{ runner.temp }}/alpha-candidate/candidate/
           retention-days: 30
           compression-level: 0
           if-no-files-found: error

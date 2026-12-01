@@ -25,3 +25,7 @@ This is an initial inventory, not an exhaustive dependency notice or a completed
 - RyuaNerin/testingutil v0.1.0: no LICENSE at exact tag, absent from all seven linked Go dependency records. Later MIT grant f857d1e840479b33b1af7d39eed771d12a1e3737 includes code changes. Do not claim older revision is MIT or distribute its archive without resolving rights/scope.
 
 See release/license-clarifications.json and release/licenses/evidence/. These are evidence, not a full license compatibility attestation. MPL-2.0/LGPL-3.0 and native/engine dependencies remain subject to their own terms.
+
+## Native and engine evidence
+
+Original Flutter 3.35.7 engine 035316565ad77281a75305515e4682e6c4c6f7ca and OHOS engine 42d3d75a56efe1a2e9902f52dc8006099c45d937 have BSD-style engine LICENSE. OHOS framework adaf911c35c9136a7d18fc424d714c9ec7724e60 specifies HAR 3fb08d34b6f96a15fbb219b903c9d0ab37b6c2e0. Go runtime licenses for 1.27.4 and 1.26.11 retained. See release/native-source-pins.json and release/licenses/native/. These do not cover all embedded engine dependencies. Preserve application-embedded notices from original binaries, exact published WebKit source/POM and QuickJS source pin/patch. No broad permission inferred for proprietary SDK or OS components.
