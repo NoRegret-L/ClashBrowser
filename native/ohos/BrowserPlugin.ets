@@ -12,6 +12,10 @@ const VIEW_TYPE: string = 'clashbrowser/webview/v2';
 // configuration call; the API is void and cannot attest packet-level isolation.
 let securityAttempted: boolean = false;
 let securityConfigured: boolean = false;
+// Proxy override is process-global. Never overlap an unacknowledged apply.
+let proxyApplyInFlight: boolean = false;
+let proxyApplyUncertain: boolean = false;
+const PROXY_ACK_TIMEOUT_MS: number = 15000;
 function configureAdvancedSecurity(): void {
   if (securityAttempted) return;
   securityAttempted = true;
@@ -87,6 +91,11 @@ class BrowserView extends PlatformView {
   private args: BrowserArgs = new BrowserArgs();
   private authAttempted: boolean = false;
   private navigationFailed: boolean = false;
+  private controllerAttached: boolean = false;
+  private dartAttached: boolean = false;
+  private applyStarted: boolean = false;
+  private applyTimer: number = -1;
+  private detail: string = 'pending:controller';
   javaScriptAllowed: boolean = false;
   constructor(id: number, args: string, messenger: BinaryMessenger) {
     super();
@@ -95,11 +104,11 @@ class BrowserView extends PlatformView {
       this.args = JSON.parse(args) as BrowserArgs;
       if ((this.args.localOnly !== undefined && this.args.localOnly !== false) || !Number.isInteger(this.args.port) || this.args.port < 1 || this.args.port > 65535 ||
           this.args.username !== 'browser' || !/^[a-f0-9]{64}$/.test(this.args.password)) {
-        this.state = 'failed';
+        this.state = 'failed'; this.detail = 'failed:arguments';
       } else {
         this.javaScriptAllowed = securityConfigured && this.args.experimentalJavaScript === true;
       }
-    } catch (_) { this.state = 'failed'; }
+    } catch (_) { this.state = 'failed'; this.detail = 'failed:arguments'; }
     this.channel.setMethodCallHandler({
       onMethodCall: (call: MethodCall, result: MethodResult): void => {
         this.handle(call, result);
@@ -115,19 +124,74 @@ class BrowserView extends PlatformView {
     if (value === 'ready' || value === 'pending' || value === 'failed') this.state = value;
     if (!this.closed) this.channel.invokeMethod('state', value);
   }
-  configure(): void {
+  private report(detail: string): void {
+    this.detail = detail;
+    if (detail.startsWith('failed:')) this.state = 'failed';
+    if (!this.closed) this.channel.invokeMethod('state', detail);
+  }
+  private clearApplyTimer(): void {
+    if (this.applyTimer !== -1) {
+      clearTimeout(this.applyTimer);
+      this.applyTimer = -1;
+    }
+  }
+  attached(): void {
     if (this.closed || this.state !== 'pending') return;
-    try {
-      const config = new webview.ProxyConfig();
-      config.insertProxyRule('http://127.0.0.1:' + this.args.port, webview.ProxySchemeFilter.MATCH_ALL_SCHEMES);
-      config.clearImplicitRules();
-      webview.ProxyController.applyProxyOverride(config, () => {
-        if (!this.closed) this.emit('ready');
-      });
-    } catch (_) { this.emit('failed'); }
+    this.controllerAttached = true;
+    this.maybeConfigure();
+  }
+  private maybeConfigure(): void {
+    if (this.closed || this.state !== 'pending' || this.applyStarted) return;
+    if (!this.controllerAttached || !this.dartAttached) {
+      this.report(this.controllerAttached ? 'pending:bridge' : 'pending:controller');
+      return;
+    }
+    if (proxyApplyInFlight || proxyApplyUncertain) {
+      this.report('failed:restart');
+      return;
+    }
+    this.applyStarted = true;
+    this.report('pending:apply');
+    // Both endpoints are attached; schedule after the ArkUI attach callback.
+    // Do not load any external URL until the documented success callback.
+    setTimeout(() => {
+      if (this.closed || this.state !== 'pending') return;
+      if (proxyApplyInFlight || proxyApplyUncertain) {
+        this.report('failed:restart'); return;
+      }
+      try {
+        const config = new webview.ProxyConfig();
+        config.insertProxyRule('http://127.0.0.1:' + this.args.port, webview.ProxySchemeFilter.MATCH_ALL_SCHEMES);
+        config.clearImplicitRules();
+        proxyApplyInFlight = true;
+        this.applyTimer = setTimeout(() => {
+          this.applyTimer = -1;
+          proxyApplyInFlight = false;
+          proxyApplyUncertain = true;
+          if (!this.closed && this.state === 'pending') this.report('failed:proxy-timeout');
+        }, PROXY_ACK_TIMEOUT_MS);
+        webview.ProxyController.applyProxyOverride(config, () => {
+          this.clearApplyTimer();
+          proxyApplyInFlight = false;
+          if (!this.closed && this.state === 'pending' && !proxyApplyUncertain) {
+            this.detail = 'ready';
+            this.emit('ready');
+          }
+        });
+      } catch (_) {
+        this.clearApplyTimer();
+        proxyApplyInFlight = false;
+        proxyApplyUncertain = true;
+        this.report('failed:proxy-api');
+      }
+    }, 0);
   }
   private handle(call: MethodCall, result: MethodResult): void {
-    if (call.method === 'status') { result.success(this.state); return; }
+    if (call.method === 'status') {
+      this.dartAttached = true;
+      this.maybeConfigure();
+      result.success(this.detail); return;
+    }
     if (call.method === 'securityMode') {
       result.success(this.javaScriptAllowed && !this.closed ? 'experimental-js' : 'static'); return;
     }
@@ -179,7 +243,9 @@ class BrowserView extends PlatformView {
   loadError(): void { this.navigationFailed = true; this.emit('loadError'); }
   private close(): void {
     if (this.closed) return;
-    this.closed = true; this.state = 'failed';
+    this.closed = true; this.state = 'failed'; this.detail = 'failed:closed';
+    // Do not cancel a process-global in-flight operation or allow overlap.
+    // Its callback or deadline will resolve the process guard.
     this.javaScriptAllowed = false;
     try { this.controller.stop(); } catch (_) {}
     this.args.password = ''; this.args.username = '';
@@ -200,7 +266,11 @@ struct BrowserContent {
       .fileAccess(false)
       .domStorageAccess(false)
       .mixedMode(MixedMode.None)
-      .onControllerAttached(() => { this.browser.configure(); })
+      .onControllerAttached(() => { this.browser.attached(); })
+      .onPageEnd((event) => { if (event) {
+        if (event.url === 'about:blank') this.browser.attached();
+        else this.browser.loaded(event.url);
+      } })
       .onLoadIntercept((event) => {
         if (!event) return true;
         const url = event.data.getRequestUrl();
@@ -216,7 +286,6 @@ struct BrowserContent {
         event?.handler.handleCancel();
         this.browser.loadError();
       })
-      .onPageEnd((event) => { if (event) this.browser.loaded(event.url); })
       .onErrorReceive((event) => {
         if (event?.request.isMainFrame()) this.browser.loadError();
       })

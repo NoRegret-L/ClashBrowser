@@ -53,12 +53,14 @@ flutter test --no-pub
 # When embedded CI has no explicit override, compile both variants in the
 # same generated project/container and reuse the native library and Pub graph.
 # Explicit true/false remains a single-variant local build.
+build_mode="${CLASHBROWSER_OHOS_BUILD_MODE:-debug}"
+case "$build_mode" in debug|release) ;; *) echo "Invalid OHOS build mode" >&2; exit 2 ;; esac
 experimental_js="${CLASHBROWSER_OHOS_EXPERIMENTAL_JS:-auto}"
 case "$experimental_js" in auto|true|false) ;; *) echo "Invalid experimental JS flag" >&2; exit 2 ;; esac
 shopt -s nullglob
 build_variant() {
   local flag="$1"
-  flutter build hap --no-pub --debug --no-codesign --target-platform=ohos-arm64 \
+  flutter build hap --no-pub "--$build_mode" --no-codesign --target-platform=ohos-arm64 \
     --dart-define="CLASHBROWSER_OHOS_EXPERIMENTAL_JS=$flag"
   haps=(build/ohos/hap/*-unsigned.hap)
   [[ "${#haps[@]}" -eq 1 ]]

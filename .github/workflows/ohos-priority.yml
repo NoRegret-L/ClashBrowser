@@ -1,0 +1,69 @@
+name: HarmonyOS priority build
+on:
+  push:
+    branches: ['fix/ohos-startup-release']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: ohos-priority-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  harmonyos:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Reuse unchanged verified native SDK and rule bundle
+        run: |
+          python3 ci/ohos-frozen-inputs.py
+          (cd sdk-input && sha256sum -c SHA256SUMS)
+          test -s rule-input/assets/rules/manifest.json
+          cp -R rule-input/assets/rules/. assets/rules/
+      - name: Fetch pinned HarmonyOS SDK builder
+        run: |
+          git init "$RUNNER_TEMP/ohos-builder"
+          git -C "$RUNNER_TEMP/ohos-builder" fetch --depth=1 https://github.com/zhongdaiqi/flutter-ohos-builder.git 5479a5b90e78794a2d04294ca0f14788911678e0
+          git -C "$RUNNER_TEMP/ohos-builder" checkout --detach FETCH_HEAD
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/build-push-action@v6
+        with:
+          context: ${{ runner.temp }}/ohos-builder
+          tags: clashbrowser-ohos-ci
+          load: true
+          cache-from: type=gha,scope=ohos-sdk-5479a5b
+      - name: Analyze, test and build unsigned static Release HAP
+        run: |
+          set -o pipefail
+          docker run --rm --entrypoint /bin/bash \
+            -e CLASHBROWSER_EMBED_OHOS=1 \
+            -e CLASHBROWSER_OHOS_EXPERIMENTAL_JS=false \
+            -e CLASHBROWSER_OHOS_BUILD_MODE=release \
+            -v "$GITHUB_WORKSPACE:/workspace" -w /workspace \
+            clashbrowser-ohos-ci /workspace/ci/build-ohos.sh 2>&1 | tee ohos-native.log
+          mkdir -p dist/ohos-priority
+          cp build/ohos/hap/*-unsigned.hap dist/ohos-priority/clashbrowser-unsigned.hap
+          python3 ci/ohos-hap-size.py baseline-input/entry-default-unsigned.hap dist/ohos-priority/clashbrowser-unsigned.hap dist/ohos-priority/size-report.json
+          (cd dist/ohos-priority && sha256sum clashbrowser-unsigned.hap > SHA256SUMS)
+      - name: Attach build source and dependency evidence
+        run: |
+          git archive --format=tar.gz -o dist/ohos-priority/build-source.tar.gz HEAD
+          cp sdk-input/LICENSE sdk-input/upstreams.json sdk-input/upstream-source.tar.gz sdk-input/clashbrowser-loopback-source.tar.gz dist/ohos-priority/
+          cp rule-input/loyalsoldier-source.tar.gz rule-input/snapshot.json dist/ohos-priority/
+          cp pubspec.lock dist/ohos-priority/
+          find ohos -name oh-package-lock.json5 -not -path '*/oh_modules/*' -not -path '*/build/*' -print > "$RUNNER_TEMP/ohos-lock-files"
+          tar -czf dist/ohos-priority/ohos-lockfiles.tar.gz -T "$RUNNER_TEMP/ohos-lock-files"
+          printf '%s\n' 'Unsigned static device-test candidate. Publication HOLD: device safety and complete license review pending.' > dist/ohos-priority/PUBLICATION-HOLD.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: clashbrowser-ohos-unsigned-release-test
+          path: dist/ohos-priority/
+          compression-level: 0
+          retention-days: 7
+          if-no-files-found: error

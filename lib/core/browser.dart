@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -54,11 +55,32 @@ class _BrowserScreenState extends State<BrowserScreen> {
   final _tabs = BrowserTabs();
   late final _library = widget.library ?? BrowserLibrary();
   int _generation = 0;
+  Timer? _proxyDeadline;
+  bool _proxyTerminal = false;
+  // UI watchdog includes platform-view creation and native's 15s ACK deadline.
+  static const _ohosStartupDeadline = Duration(seconds: 20);
+
+  @override
+  void initState() {
+    super.initState();
+    _armOhosDeadline();
+  }
+
+  void _armOhosDeadline() {
+    _proxyDeadline?.cancel();
+    _proxyTerminal = false;
+    if (!_isOhos) return;
+    final generation = _generation;
+    _proxyDeadline = Timer(_ohosStartupDeadline, () {
+      if (!mounted || _closing || generation != _generation || _ready || _proxyTerminal) return;
+      _update(_channel == null ? 'failed:view-timeout' : 'failed:bridge-timeout');
+    });
+  }
   bool _switching = false;
   bool _navigationFailed = false;
   String? _restoreUrl;
   String? _lastRouteTarget;
-  bool get _canSwitch => !_closing && !_switching && _channel != null && (_ready || _status == '代理不可用，禁止导航');
+  bool get _canSwitch => !_closing && !_switching && _channel != null && (_ready || (!_isOhos && _status == '代理不可用，禁止导航'));
 
   Future<void> _switch(void Function() change) async {
     if (!_canSwitch) return;
@@ -81,6 +103,7 @@ class _BrowserScreenState extends State<BrowserScreen> {
         _switching = false;
         _navigationFailed = false;
       });
+      _armOhosDeadline();
     } catch (_) {
       if (mounted) setState(() {
         _switching = false;
@@ -141,17 +164,37 @@ class _BrowserScreenState extends State<BrowserScreen> {
   });
 
   void _update(String? state) {
-    if (!mounted || _closing || _switching) return;
+    if (!mounted || _closing || _switching || (_isOhos && _proxyTerminal)) return;
+    if (_isOhos && (state == 'failed' || (state?.startsWith('failed:') ?? false))) {
+      _proxyTerminal = true;
+      _proxyDeadline?.cancel();
+    }
+    if (_isOhos && state == 'ready') _proxyDeadline?.cancel();
+    // An older status reply must not regress a callback-confirmed session.
+    if (_isOhos && _ready && (state?.startsWith('pending') ?? false)) return;
     setState(() {
       if (state == 'ready') {
         _ready = true;
         _status = '应用内代理 · 实验模式';
-      } else if (state == 'pending') {
+      } else if (state == 'pending' || (state?.startsWith('pending:') ?? false)) {
         _ready = false;
-        _status = '正在配置应用内代理…';
-      } else if (state == 'failed') {
+        _status = switch (state) {
+          'pending:controller' => '等待 ArkWeb 控制器 [OH01]',
+          'pending:bridge' => '等待 Flutter 桥接 [OH02]',
+          'pending:apply' => '等待系统代理确认 [OH03]',
+          _ => '正在配置应用内代理…',
+        };
+      } else if (state == 'failed' || (state?.startsWith('failed:') ?? false)) {
         _ready = false;
-        _status = '代理不可用，禁止导航';
+        _status = switch (state) {
+          'failed:arguments' => '代理参数无效 [OH11]',
+          'failed:proxy-api' => '系统代理 API 调用失败 [OH12]，请重启应用',
+          'failed:proxy-timeout' => '系统代理未确认 [OH13]，请重启应用',
+          'failed:view-timeout' => 'ArkWeb 视图创建超时 [OH14]',
+          'failed:bridge-timeout' => 'ArkWeb 桥接超时 [OH15]',
+          'failed:restart' => '上次代理状态未确认 [OH16]，请重启应用',
+          _ => '代理不可用，禁止导航',
+        };
       } else if (state == 'loading') {
         _navigationFailed = false;
         _status = '正在加载网页…';
@@ -172,8 +215,8 @@ class _BrowserScreenState extends State<BrowserScreen> {
 
   Future<void> _created(int id, int generation) async {
     final channel = MethodChannel('$browserViewType/$id');
-    if (!mounted || generation != _generation || _closing || _switching) {
-      try { await channel.invokeMethod<bool>('close'); } catch (_) {}
+    if (!mounted || generation != _generation || _closing || _switching || (_isOhos && _proxyTerminal)) {
+      try { await channel.invokeMethod<bool>('close').timeout(const Duration(seconds: 3)); } catch (_) {}
       return;
     }
     _channel = channel;
@@ -196,15 +239,19 @@ class _BrowserScreenState extends State<BrowserScreen> {
     });
     try {
       if (_isOhos) {
-        final mode = await channel.invokeMethod<String>('securityMode');
+        final mode = await channel.invokeMethod<String>('securityMode').timeout(_ohosStartupDeadline);
         if (mounted && generation == _generation && _channel == channel) {
           setState(() => _nativeExperimentalJavaScript = mode == 'experimental-js');
         }
       }
-      final state = await channel.invokeMethod<String>('status');
+      final state = _isOhos
+          ? await channel.invokeMethod<String>('status').timeout(_ohosStartupDeadline)
+          : await channel.invokeMethod<String>('status');
       if (mounted && generation == _generation && _channel == channel) _update(state);
     } catch (_) {
-      if (mounted && generation == _generation && _channel == channel) _update('failed');
+      if (mounted && generation == _generation && _channel == channel) {
+        _update(_isOhos ? 'failed:bridge-timeout' : 'failed');
+      }
     }
   }
 
@@ -298,6 +345,7 @@ class _BrowserScreenState extends State<BrowserScreen> {
 
   @override
   void dispose() {
+    _proxyDeadline?.cancel();
     _channel?.setMethodCallHandler(null);
     _addressFocus.dispose();
     _address.dispose();
@@ -329,6 +377,10 @@ class _BrowserScreenState extends State<BrowserScreen> {
         ),
         body: SafeArea(
           child: Column(children: [
+            if (_isOhos && _proxyTerminal) Padding(
+              padding: const EdgeInsets.all(8),
+              child: SelectableText('$_status；未开启直连回退。请复制此诊断码反馈。'),
+            ),
             Row(children: [
               Expanded(child: SizedBox(height: 46, child: ListView.builder(
                 scrollDirection: Axis.horizontal, itemCount: tabs.length,
