@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import 'core_adapter.dart';
+import 'proxy_probe.dart';
 import 'native_loopback.dart';
 import 'ohos_view.dart';
 import 'ohos_control.dart';
@@ -331,8 +332,29 @@ class _BrowserScreenState extends State<BrowserScreen> {
       }
     } catch (_) { message = '原生连接信息不可用'; }
     if (!mounted || _closing || _switching || _lastRouteTarget != host) return;
+    final probeRequested = await showDialog<bool>(context: context, builder: (context) => AlertDialog(
+      title: Text(host), content: Text('$message\n\n显示当前代理会话最近的真实路由决策，包含已结束连接及 REJECT；不代表请求成功，也不是单个网页的完整流量清单。\n\n连接测试仅通过当前代理向该域名 HTTPS 443 发起 HEAD 请求，不跟随重定向。'),
+      actions: [
+        if (_isOhos && _ready && !widget.endpoint.localOnly)
+          TextButton(onPressed: () => Navigator.pop(context, true), child: const Text('测试代理连接')),
+        TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('关闭')),
+      ],
+    ));
+    if (probeRequested != true || !mounted || _closing || _switching ||
+        !_ready || _lastRouteTarget != host) return;
+    await _showProxyProbe(host);
+  }
+
+  Future<void> _showProxyProbe(String host) async {
+    final result = ProxyProbe.run(host: host, port: widget.endpoint.port,
+        username: widget.endpoint.username, password: widget.endpoint.password);
     await showDialog<void>(context: context, builder: (context) => AlertDialog(
-      title: Text(host), content: Text('$message\n\n显示当前代理会话最近的真实路由决策，包含已结束连接及 REJECT；不代表请求成功，也不是单个网页的完整流量清单。'),
+      title: const Text('代理连接测试'),
+      content: FutureBuilder<String>(future: result, builder: (_, snapshot) {
+        return SelectableText(snapshot.hasData
+            ? '$host\n' + snapshot.data!
+            : '正在测试当前代理连接…');
+      }),
       actions: [TextButton(onPressed: () => Navigator.pop(context), child: const Text('关闭'))],
     ));
   }
