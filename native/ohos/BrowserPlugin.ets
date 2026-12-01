@@ -138,7 +138,8 @@ class BrowserView extends PlatformView {
   private dartAttached: boolean = false;
   private applyStarted: boolean = false;
   private applyTimer: number = -1;
-  private detail: string = 'pending:controller';
+  private detail: string = 'pending:mount';
+  private componentMounted: boolean = false;
   private onDispose: () => void;
   javaScriptAllowed: boolean = false;
   constructor(id: number, args: string, messenger: BinaryMessenger, onDispose: () => void) {
@@ -180,15 +181,33 @@ class BrowserView extends PlatformView {
       this.applyTimer = -1;
     }
   }
-  attached(): void {
+  mounted(): void {
     if (this.closed || this.state !== 'pending') return;
+    this.componentMounted = true;
+    this.maybeConfigure();
+  }
+  attached(controller: webview.WebviewController): void {
+    if (this.closed || this.state !== 'pending') return;
+    // The same controller object must own the actual native Web component.
+    // This callback (or local page-end) must be followed by a valid web id.
+    if (controller !== this.controller) {
+      this.report('failed:controller-identity'); return;
+    }
+    try {
+      const webId = controller.getWebId();
+      if (!Number.isInteger(webId) || webId < 0) {
+        this.report('failed:controller-id'); return;
+      }
+    } catch (_) { this.report('failed:controller-id'); return; }
+    this.componentMounted = true;
     this.controllerAttached = true;
     this.maybeConfigure();
   }
   private maybeConfigure(): void {
     if (this.closed || this.state !== 'pending' || this.applyStarted) return;
     if (!this.controllerAttached || !this.dartAttached) {
-      this.report(this.controllerAttached ? 'pending:bridge' : 'pending:controller');
+      this.report(this.controllerAttached ? 'pending:bridge' :
+        (this.componentMounted ? 'pending:controller' : 'pending:mount'));
       return;
     }
     if (proxyApplyInFlight || proxyApplyUncertain) {
@@ -303,17 +322,28 @@ class BrowserView extends PlatformView {
 @Component
 struct BrowserContent {
   @Prop params: Params;
-  private browser: BrowserView = this.params.platformView as BrowserView;
+  // Explicit instance wiring, as used by the upstream OHOS inappwebview
+  // builder. Avoid evaluating a derived controller from an injected @Prop.
+  browser: BrowserView;
+  controller: webview.WebviewController;
+
+  aboutToAppear(): void {
+    this.browser.mounted();
+  }
 
   build() {
-    Web({ src: 'about:blank', controller: this.browser.controller })
+    Column() {
+    // The official OHOS webview_flutter uses SYNC_RENDER for the embedded
+    // Web component. Keep this texture composition path and do not use
+    // the pinned engine's stub hybrid composition branch.
+    Web({ src: 'about:blank', controller: this.controller, renderMode: RenderMode.SYNC_RENDER })
       .javaScriptAccess(this.browser.javaScriptAllowed)
       .fileAccess(false)
       .domStorageAccess(false)
       .mixedMode(MixedMode.None)
-      .onControllerAttached(() => { this.browser.attached(); })
+      .onControllerAttached(() => { this.browser.attached(this.controller); })
       .onPageEnd((event) => { if (event) {
-        if (event.url === 'about:blank') this.browser.attached();
+        if (event.url === 'about:blank') this.browser.attached(this.controller);
         else this.browser.loaded(event.url);
       } })
       .onLoadIntercept((event) => {
@@ -335,10 +365,13 @@ struct BrowserContent {
         if (event?.request.isMainFrame()) this.browser.loadError();
       })
       .width('100%').height('100%')
+    }.width('100%').height('100%')
   }
 }
 
 @Builder
 function BrowserBuilder(params: Params) {
-  BrowserContent({ params: params })
+  BrowserContent({ params: params,
+    browser: params.platformView as BrowserView,
+    controller: (params.platformView as BrowserView).controller })
 }

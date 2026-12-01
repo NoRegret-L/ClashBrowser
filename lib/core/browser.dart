@@ -187,6 +187,7 @@ class _BrowserScreenState extends State<BrowserScreen> {
           'pending:bridge' => '等待 Flutter 桥接 [OH02]',
           'pending:apply' => '等待系统代理确认 [OH03]',
           'pending:registry' => '等待原生视图注册 [OH04]',
+          'pending:mount' => '等待 ArkUI Web 组件进入视图树 [OH05]',
           _ => '正在配置应用内代理…',
         };
       } else if (state == 'failed' || (state?.startsWith('failed:') ?? false)) {
@@ -202,7 +203,10 @@ class _BrowserScreenState extends State<BrowserScreen> {
           'failed:control-error' => '鸿蒙原生方法调用失败 [OH22]',
           'failed:control-timeout' => '鸿蒙插件响应超时 [OH23]',
           'failed:registry' => '原生视图未进入注册表 [OH24]',
-          'failed:controller' => 'ArkWeb 控制器未完成挂载 [OH25]',
+          'failed:controller' => 'ArkUI 已构建，但 ArkWeb 未确认绑定 [OH25]',
+          'failed:mount' => 'ArkUI Web 组件未进入视图树 [OH26]',
+          'failed:controller-identity' => 'ArkWeb 控制器实例不一致 [OH27]',
+          'failed:controller-id' => 'ArkWeb 控制器无有效 Web ID [OH28]',
           _ => '代理不可用，禁止导航',
         };
       } else if (state == 'loading') {

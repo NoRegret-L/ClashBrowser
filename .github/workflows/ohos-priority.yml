@@ -46,11 +46,12 @@ jobs:
             -e CLASHBROWSER_EMBED_OHOS=1 \
             -e CLASHBROWSER_OHOS_EXPERIMENTAL_JS=false \
             -e CLASHBROWSER_OHOS_BUILD_MODE=release \
+            -e CLASHBROWSER_OHOS_COMPRESS_NATIVE=1 \
             -v "$GITHUB_WORKSPACE:/workspace" -w /workspace \
             clashbrowser-ohos-ci /workspace/ci/build-ohos.sh 2>&1 | tee ohos-native.log
           mkdir -p dist/ohos-priority
           cp build/ohos/hap/*-unsigned.hap dist/ohos-priority/clashbrowser-unsigned.hap
-          python3 ci/ohos-hap-size.py baseline-input/entry-default-unsigned.hap dist/ohos-priority/clashbrowser-unsigned.hap dist/ohos-priority/size-report.json
+          python3 ci/ohos-hap-size.py baseline-input/entry-default-unsigned.hap dist/ohos-priority/clashbrowser-unsigned.hap dist/ohos-priority/size-report.json sdk-input/libclash.so
           (cd dist/ohos-priority && sha256sum clashbrowser-unsigned.hap > SHA256SUMS)
       - name: Attach build source and dependency evidence
         run: |
@@ -58,6 +59,7 @@ jobs:
           cp sdk-input/LICENSE sdk-input/upstreams.json sdk-input/upstream-source.tar.gz sdk-input/clashbrowser-loopback-source.tar.gz dist/ohos-priority/
           cp rule-input/loyalsoldier-source.tar.gz rule-input/snapshot.json dist/ohos-priority/
           cp pubspec.lock dist/ohos-priority/
+          cp ohos/entry/src/main/module.json5 dist/ohos-priority/generated-module.json5
           find ohos -name oh-package-lock.json5 -not -path '*/oh_modules/*' -not -path '*/build/*' -print > "$RUNNER_TEMP/ohos-lock-files"
           tar -czf dist/ohos-priority/ohos-lockfiles.tar.gz -T "$RUNNER_TEMP/ohos-lock-files"
           printf '%s\n' 'Unsigned static device-test candidate. Publication HOLD: device safety and complete license review pending.' > dist/ohos-priority/PUBLICATION-HOLD.txt

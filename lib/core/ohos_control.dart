@@ -32,6 +32,7 @@ String ohosStartupFailure(String? lastState, {required bool viewCreated}) {
   return switch (lastState) {
     'pending:registry' => 'failed:registry',
     'pending:controller' => 'failed:controller',
+    'pending:mount' => 'failed:mount',
     'pending:bridge' => 'failed:bridge-timeout',
     'pending:apply' => 'failed:proxy-timeout',
     _ => 'failed:control-timeout',

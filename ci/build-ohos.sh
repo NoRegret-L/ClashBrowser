@@ -36,6 +36,18 @@ if [[ "${CLASHBROWSER_EMBED_OHOS:-0}" == 1 ]]; then
     fi
   fi
   grep -F 'ohos.permission.INTERNET' "$module"
+  # Official HAP packer compression, not a binary transform or protocol cut.
+  # Opt-in for the phone-download candidate; default remains uncompressed.
+  if [[ "${CLASHBROWSER_OHOS_COMPRESS_NATIVE:-0}" == 1 ]]; then
+    for key in compressNativeLibs extractNativeLibs; do
+      if grep -Eq "\"$key\"[[:space:]]*:" "$module"; then
+        KEY="$key" perl -0pi -e 's/("\Q$ENV{KEY}\E"\s*:\s*)(?:true|false)/${1}true/g' "$module"
+      else
+        KEY="$key" perl -0pi -e 's/("module"\s*:\s*\{)/$1\n    "$ENV{KEY}": true,/' "$module"
+      fi
+      grep -Eq "\"$key\"[[:space:]]*:[[:space:]]*true" "$module"
+    done
+  fi
   ets=ohos/entry/src/main/ets
   cp native/ohos/BrowserPlugin.ets "$ets/entryability/"
   cp native/ohos/ohos_view.dart.in lib/core/ohos_view.dart

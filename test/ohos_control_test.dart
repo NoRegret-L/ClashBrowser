@@ -30,6 +30,7 @@ void main() {
     expect(ohosStartupFailure(null, viewCreated: false), 'failed:view-timeout');
     expect(ohosStartupFailure('pending:registry', viewCreated: true), 'failed:registry');
     expect(ohosStartupFailure('pending:controller', viewCreated: true), 'failed:controller');
+    expect(ohosStartupFailure('pending:mount', viewCreated: true), 'failed:mount');
     expect(ohosStartupFailure('pending:apply', viewCreated: true), 'failed:proxy-timeout');
   });
 }
