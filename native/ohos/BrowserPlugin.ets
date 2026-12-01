@@ -296,15 +296,23 @@ class BrowserView extends PlatformView {
     if (this.closed || this.state !== 'ready' || this.authAttempted ||
         (event.host !== '127.0.0.1' && event.host !== '127.0.0.1:' + this.args.port) ||
         event.realm !== '') {
-      this.navigationFailed = true; this.emit('authError'); event.handler.cancel(); return false;
+      this.loadError('authError'); event.handler.cancel(); return false;
     }
     this.authAttempted = true;
-    return event.handler.confirm(this.args.username, this.args.password);
+    const accepted = event.handler.confirm(this.args.username, this.args.password);
+    if (!accepted) this.loadError('authError');
+    return accepted;
   }
   loaded(url: string): void {
     if (!this.closed && !this.navigationFailed && this.safe(url)) this.channel.invokeMethod('url', url);
   }
-  loadError(): void { this.navigationFailed = true; this.emit('loadError'); }
+  // Keep the first error of a navigation: a generic Chromium failure can
+  // arrive after an authentication or certificate rejection.
+  loadError(detail: string = 'loadError'): void {
+    if (this.closed || this.state !== 'ready' || this.navigationFailed) return;
+    this.navigationFailed = true;
+    this.emit(detail);
+  }
   private close(): void {
     if (this.closed) return;
     this.closed = true; this.state = 'failed'; this.detail = 'failed:closed';
@@ -359,10 +367,13 @@ struct BrowserContent {
       .onPermissionRequest((event) => { event?.request.deny(); })
       .onSslErrorEventReceive((event) => {
         event?.handler.handleCancel();
-        this.browser.loadError();
+        this.browser.loadError('loadError:tls');
       })
       .onErrorReceive((event) => {
-        if (event?.request.isMainFrame()) this.browser.loadError();
+        if (event?.request.isMainFrame()) {
+          const code = event.error.getErrorCode();
+          this.browser.loadError(Number.isInteger(code) ? 'loadError:net:' + code.toString() : 'loadError');
+        }
       })
       .width('100%').height('100%')
     }.width('100%').height('100%')

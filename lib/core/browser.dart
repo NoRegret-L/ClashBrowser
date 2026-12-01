@@ -212,9 +212,11 @@ class _BrowserScreenState extends State<BrowserScreen> {
       } else if (state == 'loading') {
         _navigationFailed = false;
         _status = '正在加载网页…';
-      } else if (state == 'loadError') {
-        _navigationFailed = true;
-        _status = '网页加载失败（无直连回退）';
+      } else if (state == 'loadError' || (_isOhos && (state?.startsWith('loadError:') ?? false))) {
+        if (!_isOhos || !_navigationFailed) {
+          _navigationFailed = true;
+          _status = _isOhos ? ohosNavigationFailure(state!) : '网页加载失败（无直连回退）';
+        }
       } else if (state == 'authError') {
         _navigationFailed = true;
         _status = '代理认证失败或不兼容';
@@ -300,7 +302,7 @@ class _BrowserScreenState extends State<BrowserScreen> {
         setState(() => _status = '操作未完成或没有可用记录');
       }
     } catch (_) {
-      if (channel == _channel) _update('loadError');
+      if (channel == _channel) _update(_isOhos ? 'loadError:bridge' : 'loadError');
     }
   }
 

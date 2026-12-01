@@ -38,3 +38,17 @@ String ohosStartupFailure(String? lastState, {required bool viewCreated}) {
     _ => 'failed:control-timeout',
   };
 }
+
+/// Display only a fixed diagnostic or a numeric ArkWeb code, never URLs,
+/// response bodies, authentication credentials or exception messages.
+String ohosNavigationFailure(String state) {
+  const suffix = '（无直连回退）';
+  if (state == 'loadError:tls') return 'TLS 证书验证失败 [OH31]$suffix';
+  if (state == 'loadError:bridge') return '原生导航调用失败 [OH32]$suffix';
+  final match = RegExp(r'^loadError:net:(-?[0-9]+)$').firstMatch(state);
+  if (match != null && match.end == state.length) {
+    final code = int.tryParse(match.group(1)!);
+    if (code != null) return 'ArkWeb 加载失败 [OH30:$code]$suffix';
+  }
+  return '网页加载失败 [OH39]$suffix';
+}
