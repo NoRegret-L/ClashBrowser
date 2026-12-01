@@ -182,7 +182,7 @@ class Tests(unittest.TestCase):
         payload=b"dep\tx\tv1.0.0\n"; version=b"go1.26.11"; mod=START+payload+END
         hdr=MAGIC+bytes([8,2])+bytes(16)
         obj=b"\xcf\xfa\xed\xfe"+hdr+bytes([len(version)])+version+bytes([len(mod)])+mod
-        self.assertEqual(go_info(obj),version.decode()+"\n"+payload)
+        self.assertEqual(go_info(obj),version.decode()+"\n"+payload.decode())
         with self.assertRaises(ValueError):
             go_info(obj[:-1])
 if __name__=="__main__":

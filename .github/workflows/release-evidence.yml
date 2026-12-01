@@ -82,9 +82,10 @@ jobs:
       - name: Test supplemental evidence parser
         run: python3 release/supplement-evidence.py --self-test
       - name: Recover seven linked dependency graphs and exact logged Pub packages
+        id: supplement
         run: python3 release/supplement-evidence.py "$RUNNER_TEMP/alpha-supplement"
       - uses: actions/upload-artifact@v4
-        if: always()
+        if: always() && steps.supplement.outcome != 'skipped'
         with:
           name: alpha-linked-source-evidence
           path: ${{ runner.temp }}/alpha-supplement/report/
