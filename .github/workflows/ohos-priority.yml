@@ -126,7 +126,7 @@ jobs:
 
           Project-owned code is GPL-3.0-only. Third-party components retain their own licenses. See CLASHBROWSER-LICENSE, MIHOMO-LICENSE, NOTICE, upstream source archives, and the included dependency evidence. This release does not claim a blanket relicensing of upstream components.
           EOF
-          (cd dist/ohos-priority && find . -maxdepth 1 -type f ! -name SHA256SUMS -printf '%f$n' | sort | xargs -r sha256sum > SHA256SUMS)
+          (cd dist/ohos-priority && find . -maxdepth 1 -type f ! -name SHA256SUMS -printf '%f\n' | sort | xargs -r sha256sum > SHA256SUMS)
       - uses: actions/upload-artifact@v7
         with:
           name: clashbrowser-ohos-unsigned-release
