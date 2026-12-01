@@ -23,6 +23,23 @@ class Origin(http.server.BaseHTTPRequestHandler):
 
     def do_GET(self):
         record("https", self.path)
+        # Record presence only; never log actual credentials.
+        if self.headers.get("Authorization") or self.headers.get("Proxy-Authorization"):
+            record("credential-leak", "origin-header")
+            self.send_error(400)
+            return
+        if self.path == "/auth-required":
+            self.send_response(401)
+            self.send_header("WWW-Authenticate", 'Basic realm=""')
+            # Use a real error document, not a zero-length response that some
+            # WebView versions report as a completed empty navigation.
+            body = b"<!doctype html><title>Unauthorized</title><h1>Unauthorized</h1>"
+            self.send_header("Content-Type", "text/html; charset=utf-8")
+            self.send_header("Cache-Control", "no-store")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+            return
         if self.path == "/start":
             self.send_response(302)
             self.send_header("Location", "/verified")

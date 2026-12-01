@@ -95,5 +95,6 @@ jobs:
         with:
           name: clashbrowser-native-probe-${{ inputs.platform }}
           path: dist/native-app/
+          compression-level: 0
           retention-days: 7
           if-no-files-found: error

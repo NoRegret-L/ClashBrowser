@@ -129,6 +129,10 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
+      - uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4
+        if: steps.sdk-cache.outputs.cache-hit != 'true' && steps.seed-verify.outcome != 'success'
+        with:
+          cache-read-only: ${{ github.event_name != 'push' }}
       - name: Install pinned Android NDK
         if: steps.sdk-cache.outputs.cache-hit != 'true' && steps.seed-verify.outcome != 'success'
         run: '"$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;28.0.13004108" "cmake;3.22.1" "platforms;android-36"'
@@ -170,17 +174,26 @@ jobs:
           retention-days: 7
           if-no-files-found: error
   ios:
-    runs-on: macos-15
+    needs: [host-routing]
+    runs-on: macos-15-intel
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
           fetch-depth: 0
+      - name: Verify allocated Apple runner and SDKs
+        run: |
+          set -euo pipefail
+          test "$(uname -m)" = x86_64
+          sw_vers
+          xcodebuild -version
+          xcrun --sdk iphoneos --show-sdk-version
+          xcrun --sdk iphonesimulator --show-sdk-version
       - name: Fingerprint SDK build inputs
         id: sdk-inputs
         run: python3 ci/sdk-cache-key.py ios
-      - uses: actions/cache@v4
+      - uses: actions/cache/restore@v4
         id: sdk-cache
         with:
           path: dist/ios
@@ -221,7 +234,40 @@ jobs:
         if: steps.sdk-cache.outputs.cache-hit != 'true' && steps.seed-verify.outcome != 'success'
         with:
           go-version: '1.26.11'
-          cache-dependency-path: vendor/apple/bind/clash/go.sum
+          cache: false
+      - name: Fingerprint iOS compiler environment
+        id: ios-compiler
+        if: steps.sdk-cache.outputs.cache-hit != 'true' && steps.seed-verify.outcome != 'success'
+        working-directory: vendor/apple
+        run: |
+          set -euo pipefail
+          {
+            go version
+            xcodebuild -version
+            for sdk in iphoneos iphonesimulator; do
+              xcrun --sdk "$sdk" --show-sdk-path
+              xcrun --sdk "$sdk" --show-sdk-version
+              xcrun --sdk "$sdk" --show-sdk-build-version
+            done
+            printf '%s\n' "${ImageVersion:-unknown}"
+            git rev-parse HEAD
+            shasum -a 256 go.sum bind/clash/go.sum
+          } > "$RUNNER_TEMP/ios-toolchain.txt"
+          echo "fingerprint=$(shasum -a 256 "$RUNNER_TEMP/ios-toolchain.txt" | cut -d ' ' -f1)" >> "$GITHUB_OUTPUT"
+          echo "build-cache=$(go env GOCACHE)" >> "$GITHUB_OUTPUT"
+          echo "module-cache=$(go env GOMODCACHE)" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@v4
+        if: steps.sdk-cache.outputs.cache-hit != 'true' && steps.seed-verify.outcome != 'success'
+        with:
+          path: ${{ steps.ios-compiler.outputs.module-cache }}
+          key: ios-modules-v1-${{ runner.arch }}-${{ steps.ios-compiler.outputs.fingerprint }}
+      - uses: actions/cache@v4
+        if: steps.sdk-cache.outputs.cache-hit != 'true' && steps.seed-verify.outcome != 'success'
+        with:
+          path: ${{ steps.ios-compiler.outputs.build-cache }}
+          key: ios-compile-v1-${{ runner.arch }}-${{ steps.ios-compiler.outputs.fingerprint }}-${{ steps.sdk-inputs.outputs.digest }}
+          restore-keys: |
+            ios-compile-v1-${{ runner.arch }}-${{ steps.ios-compiler.outputs.fingerprint }}-
       - name: Verify standalone Apple Go toolchain
         if: steps.sdk-cache.outputs.cache-hit != 'true' && steps.seed-verify.outcome != 'success'
         working-directory: vendor/apple/bind/clash
@@ -258,12 +304,65 @@ jobs:
           cd dist/ios
           shasum -a 256 -c SHA256SUMS
           test -s clashbrowser-loopback-source.tar.gz
+      - name: Verify all packaged iOS architectures
+        run: |
+          set -euo pipefail
+          extracted="$(mktemp -d "$RUNNER_TEMP/ios-verify.XXXXXX")"
+          trap 'rm -rf "$extracted"' EXIT
+          ditto -x -k dist/ios/Clash.xcframework.zip "$extracted"
+          root="$extracted/Clash.xcframework"
+          device="$root/ios-arm64/Clash.framework/Versions/A/Clash"
+          simulator="$root/ios-arm64_x86_64-simulator/Clash.framework/Versions/A/Clash"
+          test -s "$device"
+          test -s "$simulator"
+          xcrun lipo "$device" -verify_arch arm64
+          xcrun lipo "$simulator" -verify_arch arm64 x86_64
+          xcrun lipo -archs "$device"
+          xcrun lipo -archs "$simulator"
+      # Save only after the SDK build (or exact restore), checksums and actual
+      # binary architecture validation have succeeded. App tests still must pass.
+      - name: Save verified iOS SDK before application build
+        uses: actions/cache/save@v4
+        if: success() && steps.sdk-cache.outputs.cache-hit != 'true'
+        with:
+          path: dist/ios
+          key: ${{ steps.sdk-cache.outputs.cache-primary-key }}
       - uses: actions/upload-artifact@v4
         with:
           name: mihomo-ios-sdk-experimental
           path: dist/ios/
           retention-days: 7
           if-no-files-found: error
+      - uses: actions/download-artifact@v4
+        with:
+          name: clashbrowser-builtin-rules
+          path: rule-input
+      - name: Stage verified build-time rule snapshot
+        run: |
+          test -s rule-input/assets/rules/manifest.json
+          cp -R rule-input/assets/rules/. assets/rules/
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2
+        with:
+          flutter-version: '3.35.7'
+          channel: stable
+          cache: true
+          pub-cache: true
+      - name: Verify SDK and build iOS app on the allocated Mac
+        run: bash ci/embed-mobile.sh ios "$GITHUB_WORKSPACE/dist/ios" "$RUNNER_TEMP/clashbrowser-native"
+      - name: Attach source provenance
+        run: |
+          cp dist/ios/LICENSE dist/ios/upstreams.json dist/ios/SHA256SUMS dist/native-app/
+          cp dist/ios/upstream-source.tar.gz dist/ios/clashbrowser-loopback-source.tar.gz dist/native-app/
+          cp rule-input/loyalsoldier-source.tar.gz rule-input/snapshot.json dist/native-app/
+          cp -R rule-input/assets/rules dist/native-app/builtin-rules
+      - uses: actions/upload-artifact@v4
+        with:
+          name: clashbrowser-native-probe-ios
+          path: dist/native-app/
+          compression-level: 0
+          retention-days: 7
+          if-no-files-found: error
+
   harmonyos:
     runs-on: ubuntu-latest
     timeout-minutes: 60
@@ -361,13 +460,37 @@ jobs:
       artifact: mihomo-android-sdk-experimental
 
   native-app-ios:
-    name: Embedded SDK app (ios)
+    name: Embedded SDK app (ios) / Build and verify
     needs: [ios, host-routing]
-    uses: ./.github/workflows/native-app.yml
-    with:
-      platform: ios
-      os: macos-15
-      artifact: mihomo-ios-sdk-experimental
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: mihomo-ios-sdk-experimental
+          path: sdk-input
+      - uses: actions/download-artifact@v4
+        with:
+          name: clashbrowser-native-probe-ios
+          path: app-input
+      - uses: actions/download-artifact@v4
+        with:
+          name: clashbrowser-builtin-rules
+          path: rule-input
+      - name: Independently verify built iOS app artifact and provenance
+        run: |
+          set -euo pipefail
+          (cd sdk-input && sha256sum -c SHA256SUMS)
+          unzip -tq app-input/ios-unsigned.zip
+          unzip -Z1 app-input/ios-unsigned.zip > "$RUNNER_TEMP/ios-app-files"
+          grep -Fx 'Runner.app/Runner' "$RUNNER_TEMP/ios-app-files"
+          for file in LICENSE upstreams.json SHA256SUMS upstream-source.tar.gz clashbrowser-loopback-source.tar.gz; do
+            cmp "sdk-input/$file" "app-input/$file"
+          done
+          for file in loyalsoldier-source.tar.gz snapshot.json; do
+            cmp "rule-input/$file" "app-input/$file"
+          done
+          diff -r rule-input/assets/rules app-input/builtin-rules
 
   native-app-harmonyos:
     name: Embedded SDK app (harmonyos)
@@ -385,7 +508,6 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 0
           persist-credentials: false
       - uses: actions/download-artifact@v4
         with:
@@ -412,7 +534,12 @@ jobs:
           cache-read-only: false
       - name: Provision Flutter Android native build dependencies before emulator
         run: |
-          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;27.0.12077973" "cmake;3.22.1"
+          if ! test -f "$ANDROID_HOME/ndk/27.0.12077973/source.properties" || ! test -x "$ANDROID_HOME/ndk/27.0.12077973/toolchains/llvm/prebuilt/linux-x86_64/bin/clang"; then
+            "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;27.0.12077973"
+          fi
+          if ! test -x "$ANDROID_HOME/cmake/3.22.1/bin/cmake"; then
+            "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "cmake;3.22.1"
+          fi
           test -f "$ANDROID_HOME/ndk/27.0.12077973/source.properties"
           test -x "$ANDROID_HOME/cmake/3.22.1/bin/cmake"
       - name: Enable KVM

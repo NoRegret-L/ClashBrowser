@@ -43,6 +43,7 @@ type session struct {
  providers []func() error
  inboundName string
  routes routeHistory
+ localTargets *localTargetPolicy
 }
 type tracked struct { net.Conn; owner *session; once sync.Once }
 func (c *tracked) Close() error {
@@ -60,7 +61,9 @@ func (s *session) serve(store auth.AuthStore) {
   s.clients[client]=struct{}{}
   s.mu.Unlock()
   // CONNECT transfers ownership to Mihomo; close on session shutdown, not handler return.
-  go proxyhttp.HandleConn(client,tunnel.Tunnel,store,inbound.WithInName(s.inboundName),inbound.WithSpecialRules(""))
+  backend:=C.Tunnel(tunnel.Tunnel)
+  if s.localTargets!=nil {backend=&localTargetTunnel{Tunnel:backend,policy:s.localTargets}}
+  go proxyhttp.HandleConn(client,backend,store,inbound.WithInName(s.inboundName),inbound.WithSpecialRules(""))
  }
 }
 func (s *session) close() error {
@@ -145,7 +148,7 @@ func project(text,home string) ([]byte,error) {
  })
 }
 
-type request struct { Action string; ConfigJson string; HomeDir string; Host string }
+type request struct { Action string; ConfigJson string; HomeDir string; Host string; LocalTargets []string }
 func reply(v map[string]any) string { b,_:=json.Marshal(v);return string(b) }
 func failure() string {return reply(map[string]any{"ready":false,"error":"native operation failed"})}
 
@@ -166,6 +169,11 @@ func Command(input string)(out string) {
  case "start":
   if active!=nil || !filepath.IsAbs(r.HomeDir){return failure()}
   cfgBytes,err:=project(r.ConfigJson,r.HomeDir);if err!=nil{return failure()}
+  var localPolicy *localTargetPolicy
+  if r.LocalTargets!=nil {
+   localPolicy,err=newLocalTargetPolicy(r.LocalTargets);if err!=nil{return failure()}
+   if !localPolicy.matchesStrictProjection(cfgBytes){return failure()}
+  }
   if err=os.MkdirAll(r.HomeDir,0700);err!=nil{return failure()}
   C.SetHomeDir(r.HomeDir)
   cfg,err:=executor.ParseWithBytes(cfgBytes);if err!=nil||cfg.General.Tun.Enable{return failure()}
@@ -185,6 +193,10 @@ func Command(input string)(out string) {
   pending.listener=listener
   _,portText,err:=net.SplitHostPort(listener.Addr().String());if err!=nil{pending.close();pending=nil;tunnel.OnSuspend();return failure()}
   port,err:=strconv.Atoi(portText);if err!=nil{pending.close();pending=nil;tunnel.OnSuspend();return failure()}
+  if localPolicy!=nil {
+   if !localPolicy.setProxyPort(uint16(port)){pending.close();pending=nil;tunnel.OnSuspend();return failure()}
+   pending.localTargets=localPolicy
+  }
   // No imported listening ports, TUN, external controller, or VPN setup.
   store:=authstore.NewAuthStore(auth.NewAuthenticator([]auth.AuthUser{{User:"browser",Pass:password}}))
   sessionSequence++
@@ -193,7 +205,7 @@ func Command(input string)(out string) {
   tunnel.SetClashBrowserRouteObserver(func(m *C.Metadata,p C.Proxy,r C.Rule){observedSession.routes.observe(observedSession.inboundName,m,p,r)})
   active=pending;pending=nil
   go active.serve(store)
-  return reply(map[string]any{"ready":true,"host":"127.0.0.1","port":port,"tunEnabled":false,"username":"browser","password":password})
+  return reply(map[string]any{"ready":true,"host":"127.0.0.1","port":port,"tunEnabled":false,"username":"browser","password":password,"localOnly":localPolicy!=nil})
  default:return failure()
  }
 }

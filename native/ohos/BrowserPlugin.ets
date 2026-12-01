@@ -41,6 +41,7 @@ class BrowserArgs {
   username: string = '';
   password: string = '';
   experimentalJavaScript: boolean = false;
+  localOnly?: boolean;
 }
 
 export class BrowserPlugin implements FlutterPlugin {
@@ -85,13 +86,14 @@ class BrowserView extends PlatformView {
   closed: boolean = false;
   private args: BrowserArgs = new BrowserArgs();
   private authAttempted: boolean = false;
+  private navigationFailed: boolean = false;
   javaScriptAllowed: boolean = false;
   constructor(id: number, args: string, messenger: BinaryMessenger) {
     super();
     this.channel = new MethodChannel(messenger, VIEW_TYPE + '/' + id);
     try {
       this.args = JSON.parse(args) as BrowserArgs;
-      if (!Number.isInteger(this.args.port) || this.args.port < 1 || this.args.port > 65535 ||
+      if ((this.args.localOnly !== undefined && this.args.localOnly !== false) || !Number.isInteger(this.args.port) || this.args.port < 1 || this.args.port > 65535 ||
           this.args.username !== 'browser' || !/^[a-f0-9]{64}$/.test(this.args.password)) {
         this.state = 'failed';
       } else {
@@ -137,16 +139,24 @@ class BrowserView extends PlatformView {
           const url = call.args as string;
           if (!this.safe(url)) { result.success(false); return; }
           this.authAttempted = false;
+          this.navigationFailed = false;
+          this.emit('loading');
           this.controller.loadUrl(url); break;
         case 'back':
           if (!this.controller.accessBackward()) { result.success(false); return; }
+          this.navigationFailed = false;
+          this.emit('loading');
           this.controller.backward(); break;
         case 'forward':
           if (!this.controller.accessForward()) { result.success(false); return; }
+          this.navigationFailed = false;
+          this.emit('loading');
           this.controller.forward(); break;
         case 'reload':
           if (!this.safe(this.controller.getUrl())) { result.success(false); return; }
           this.authAttempted = false;
+          this.navigationFailed = false;
+          this.emit('loading');
           this.controller.refresh(); break;
         case 'stop': this.controller.stop(); break;
         default: result.notImplemented(); return;
@@ -158,15 +168,15 @@ class BrowserView extends PlatformView {
     if (this.closed || this.state !== 'ready' || this.authAttempted ||
         (event.host !== '127.0.0.1' && event.host !== '127.0.0.1:' + this.args.port) ||
         event.realm !== '') {
-      event.handler.cancel(); this.emit('authError'); return false;
+      this.navigationFailed = true; this.emit('authError'); event.handler.cancel(); return false;
     }
     this.authAttempted = true;
     return event.handler.confirm(this.args.username, this.args.password);
   }
   loaded(url: string): void {
-    if (!this.closed && this.safe(url)) this.channel.invokeMethod('url', url);
+    if (!this.closed && !this.navigationFailed && this.safe(url)) this.channel.invokeMethod('url', url);
   }
-  loadError(): void { this.emit('loadError'); }
+  loadError(): void { this.navigationFailed = true; this.emit('loadError'); }
   private close(): void {
     if (this.closed) return;
     this.closed = true; this.state = 'failed';

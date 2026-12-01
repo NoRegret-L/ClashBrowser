@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'package:flutter/services.dart';
 import 'native_loopback.dart';
+import 'local_access_candidate.dart';
 
 import 'subscription.dart';
 import 'builtin_rules.dart';
@@ -8,7 +9,8 @@ import 'builtin_rules.dart';
 enum CoreState { offline, starting, listenerReady, stopping, failed }
 
 class CoreEndpoint {
-  CoreEndpoint._(this.port, this.username, this.password);
+  CoreEndpoint._(this.port, this.username, this.password, {this.localOnly = false});
+  final bool localOnly;
   final String? username;
   final String? password;
   final int port;
@@ -39,11 +41,14 @@ class ChannelCoreAdapter implements CoreAdapter {
   bool get _native => _channel == null && NativeLoopback.supported;
   MethodChannel get _testChannel => _channel ?? const MethodChannel('clashbrowser/core/v1');
 
-  Future<Map<String, dynamic>?> _start(String config, RoutingMode routingMode) async {
-    if (!_native) return _testChannel.invokeMapMethod<String, dynamic>('startLoopback', {'configJson': config});
+  Future<Map<String, dynamic>?> _start(String config, RoutingMode routingMode, {LocalAccessGrant? grant}) async {
+    final args = <String, dynamic>{'configJson': config,
+      if (grant != null) 'localTargets': [grant.target],
+    };
+    if (!_native) return _testChannel.invokeMapMethod<String, dynamic>('startLoopback', args);
     _home = await Directory.systemTemp.createTemp('clashbrowser-core-');
     if (routingMode != RoutingMode.strict) await BuiltinRules.stage(_home!);
-    return NativeLoopback.command({'action': 'start', 'configJson': config, 'homeDir': _home!.path});
+    return NativeLoopback.command({'action': 'start', ...args, 'homeDir': _home!.path});
   }
 
   Future<void> _stop() async {
@@ -81,20 +86,39 @@ class ChannelCoreAdapter implements CoreAdapter {
       proxyDomains: proxyDomains,
       directDomains: directDomains,
     );
+    return _startConfigured(config, routingMode);
+  }
+
+  /// Experimental contract for device validation. Callers must obtain explicit
+  /// consent before using this mode. It never switches an active session.
+  Future<CoreEndpoint> startLocalAccess(SubscriptionProfile profile, {
+    required String selectedNode,
+    required LocalAccessGrant grant,
+  }) async {
+    if (_state != CoreState.offline) throw StateError('Stop the core before starting again');
+    final config = profile.buildConfig(selectedNode: selectedNode,
+        routingMode: RoutingMode.strict, customRules: [grant.rule]);
+    return _startConfigured(config, RoutingMode.strict, grant: grant);
+  }
+
+  Future<CoreEndpoint> _startConfigured(String config, RoutingMode routingMode, {LocalAccessGrant? grant}) async {
     _state = CoreState.starting;
     try {
-      final response = await _start(config, routingMode);
+      final response = await _start(config, routingMode, grant: grant);
       final port = response?['port'];
+      final localAcknowledged = response?['localOnly'] == true;
+      final localRequested = grant != null;
       if (response?['host'] != '127.0.0.1' ||
           response?['ready'] != true ||
           response?['tunEnabled'] != false ||
+          localRequested != localAcknowledged ||
           port is! int || port < 1 || port > 65535 ||
           (_native && (response?['username'] != 'browser' ||
             response?['password'] is! String || (response!['password'] as String).isEmpty))) {
         throw StateError('Native listener acknowledgement is invalid');
       }
       _state = CoreState.listenerReady;
-      return CoreEndpoint._(port, response?['username'] as String?, response?['password'] as String?);
+      return CoreEndpoint._(port, response?['username'] as String?, response?['password'] as String?, localOnly: grant != null);
     } catch (_) {
       _state = CoreState.failed;
       // Prevent overlapping lifecycle operations during rollback.

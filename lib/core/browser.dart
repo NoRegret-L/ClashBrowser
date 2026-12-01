@@ -19,6 +19,9 @@ const ohosExperimentalJavaScript = bool.fromEnvironment('CLASHBROWSER_OHOS_EXPER
 
 class BrowserBridge {
   static Future<bool> open(BuildContext context, CoreEndpoint endpoint, {String? policyLabel}) async {
+    if (endpoint.localOnly) {
+      throw StateError('Local WebView access is not validated on this platform');
+    }
     if (endpoint.username != 'browser' ||
         endpoint.password == null || endpoint.password!.isEmpty) {
       throw StateError('Proxy authentication unavailable');
@@ -131,6 +134,7 @@ class _BrowserScreenState extends State<BrowserScreen> {
   bool _allowPop = false;
   late final String _params = jsonEncode({
     'port': widget.endpoint.port,
+    'localOnly': widget.endpoint.localOnly,
     'username': widget.endpoint.username,
     'password': widget.endpoint.password,
     'experimentalJavaScript': _isOhos && ohosExperimentalJavaScript,
@@ -302,6 +306,9 @@ class _BrowserScreenState extends State<BrowserScreen> {
 
   @override
   Widget build(BuildContext context) {
+    if (widget.endpoint.localOnly) {
+      return const Scaffold(body: Center(child: Text('本地访问尚未完成原生安全验证')));
+    }
     final tabs = _tabs.tabs;
     final activeId = _tabs.active.id;
     return PopScope(

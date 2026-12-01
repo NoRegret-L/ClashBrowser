@@ -10,6 +10,7 @@ static NSString *const CBViewType = @"clashbrowser/webview/v2";
 @property(nonatomic,strong) FlutterMethodChannel *channel;
 @property(nonatomic,assign) BOOL ready;
 @property(nonatomic,assign) BOOL closed;
+@property(nonatomic,assign) BOOL navigationFailed;
 @property(nonatomic,assign) NSInteger proxyPort;
 @property(nonatomic,copy) NSString *proxyUser;
 @property(nonatomic,copy) NSString *proxyPassword;
@@ -38,6 +39,8 @@ static NSString *const CBViewType = @"clashbrowser/webview/v2";
     id decoded = [NSJSONSerialization JSONObjectWithData:[args dataUsingEncoding:NSUTF8StringEncoding] options:0 error:nil];
     if (![decoded isKindOfClass:NSDictionary.class]) return self;
     NSDictionary *params = decoded;
+    // Fail closed if an unvalidated local session is passed to this factory.
+    if (params[@"localOnly"] && ![params[@"localOnly"] isEqual:@NO]) return self;
     NSNumber *port = params[@"port"]; NSString *user = params[@"username"]; NSString *pass = params[@"password"];
     if (![port isKindOfClass:NSNumber.class] || port.integerValue < 1 || port.integerValue > 65535 ||
         ![user isKindOfClass:NSString.class] || ![user isEqualToString:@"browser"] ||
@@ -70,13 +73,15 @@ static NSString *const CBViewType = @"clashbrowser/webview/v2";
     if ([call.method isEqualToString:@"load"]) {
         NSURL *url = [call.arguments isKindOfClass:NSString.class] ? [NSURL URLWithString:call.arguments] : nil;
         if (![self safeURL:url]) { result(@NO); return; }
+        self.navigationFailed = NO;
+        [self.channel invokeMethod:@"state" arguments:@"loading"];
         [self.web loadRequest:[NSURLRequest requestWithURL:url]];
     } else if ([call.method isEqualToString:@"back"]) {
-        if (!self.web.canGoBack) { result(@NO); return; } [self.web goBack];
+        if (!self.web.canGoBack) { result(@NO); return; } self.navigationFailed = NO; [self.channel invokeMethod:@"state" arguments:@"loading"]; [self.web goBack];
     } else if ([call.method isEqualToString:@"forward"]) {
-        if (!self.web.canGoForward) { result(@NO); return; } [self.web goForward];
+        if (!self.web.canGoForward) { result(@NO); return; } self.navigationFailed = NO; [self.channel invokeMethod:@"state" arguments:@"loading"]; [self.web goForward];
     } else if ([call.method isEqualToString:@"reload"]) {
-        if (![self safeURL:self.web.URL]) { result(@NO); return; } [self.web reload];
+        if (![self safeURL:self.web.URL]) { result(@NO); return; } self.navigationFailed = NO; [self.channel invokeMethod:@"state" arguments:@"loading"]; [self.web reload];
     } else if ([call.method isEqualToString:@"stop"]) {
         [self.web stopLoading];
     } else { result(FlutterMethodNotImplemented); return; }
@@ -105,6 +110,7 @@ static NSString *const CBViewType = @"clashbrowser/webview/v2";
             completionHandler(NSURLSessionAuthChallengeUseCredential, credential);
         } else {
             completionHandler(NSURLSessionAuthChallengeCancelAuthenticationChallenge, nil);
+            self.navigationFailed = YES;
             if (!self.closed) [self.channel invokeMethod:@"state" arguments:@"authError"];
         }
         return;
@@ -113,14 +119,28 @@ static NSString *const CBViewType = @"clashbrowser/webview/v2";
     if ([space.authenticationMethod isEqualToString:NSURLAuthenticationMethodServerTrust]) {
         completionHandler(NSURLSessionAuthChallengePerformDefaultHandling, nil);
     } else {
+        self.navigationFailed = YES;
+        if (!self.closed) [self.channel invokeMethod:@"state" arguments:@"authError"];
         completionHandler(NSURLSessionAuthChallengeCancelAuthenticationChallenge, nil);
     }
 }
 - (void)webView:(WKWebView *)webView didFailProvisionalNavigation:(WKNavigation *)navigation withError:(NSError *)error {
+    self.navigationFailed = YES;
     if (!self.closed) [self.channel invokeMethod:@"state" arguments:@"loadError"];
 }
+- (void)webView:(WKWebView *)webView didFailNavigation:(WKNavigation *)navigation withError:(NSError *)error {
+    self.navigationFailed = YES;
+    if (!self.closed) [self.channel invokeMethod:@"state" arguments:@"loadError"];
+}
+- (void)webView:(WKWebView *)webView decidePolicyForNavigationResponse:(WKNavigationResponse *)response decisionHandler:(void (^)(WKNavigationResponsePolicy))decisionHandler {
+    if (response.isForMainFrame && [response.response isKindOfClass:NSHTTPURLResponse.class] && ((NSHTTPURLResponse *)response.response).statusCode >= 400) {
+        self.navigationFailed = YES;
+        if (!self.closed) [self.channel invokeMethod:@"state" arguments:@"loadError"];
+    }
+    decisionHandler(self.closed || !self.ready ? WKNavigationResponsePolicyCancel : WKNavigationResponsePolicyAllow);
+}
 - (void)webView:(WKWebView *)webView didFinishNavigation:(WKNavigation *)navigation {
-    if (!self.closed && [self safeURL:webView.URL]) [self.channel invokeMethod:@"url" arguments:webView.URL.absoluteString];
+    if (!self.closed && !self.navigationFailed && [self safeURL:webView.URL]) [self.channel invokeMethod:@"url" arguments:webView.URL.absoluteString];
 }
 @end
 
