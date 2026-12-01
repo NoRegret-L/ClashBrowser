@@ -62,9 +62,11 @@ def inspect_events(path, run, allowed, blocked, peer):
             failures.append("unexpected host in event record")
     if kinds & {"sw-registered", "worker-received"}:
         failures.append("Service Worker registration or script request observed")
+    if "storage-error" in kinds:
+        failures.append("same-origin DOM Storage functional test failed")
     if kinds & {"blocked-ok", "fetch-error"}:
         failures.append("browser reported unexpected fetch outcome")
-    for kind in {"js", "fetch-ok", "fetch-received", "blocked-error"} - kinds:
+    for kind in {"js", "storage-ok", "fetch-ok", "fetch-received", "blocked-error"} - kinds:
         missing.append("missing event " + kind)
     if not kinds & {"sw-denied", "sw-unavailable"}:
         missing.append("missing Service Worker negative result")

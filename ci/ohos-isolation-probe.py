@@ -13,6 +13,7 @@ HOST = re.compile(r"(?=.{1,253}$)[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:
 RUN = re.compile(r"[a-f0-9-]{36}")
 EVENTS = {"js", "fetch-ok", "fetch-error", "blocked-ok", "blocked-error",
           "sw-unavailable", "sw-denied", "sw-registered",
+          "storage-ok", "storage-error",
           "ice-start", "ice-complete", "ice-error", "ice-unavailable",
           "candidate-host", "candidate-srflx", "candidate-relay", "candidate-prflx"}
 PAGE = """<!doctype html><meta charset="utf-8"><title>ClashBrowser isolation probe</title>
@@ -38,6 +39,15 @@ function note(event) {
 state.textContent = 'JavaScript executed — run ' + run;
 button.disabled = false;
 note('js');
+try {
+  const key = 'clashbrowser-probe-' + run;
+  localStorage.setItem(key, run);
+  sessionStorage.setItem(key, run);
+  const valid = localStorage.getItem(key) === run && sessionStorage.getItem(key) === run;
+  localStorage.removeItem(key);
+  sessionStorage.removeItem(key);
+  note(valid ? 'storage-ok' : 'storage-error');
+} catch (_) { note('storage-error'); }
 async function requests() {
   try {
     const res = await fetch('/fetch?run=' + run, {cache:'no-store'});

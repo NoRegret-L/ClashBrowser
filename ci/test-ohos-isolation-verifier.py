@@ -30,7 +30,7 @@ class EvidenceTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             p = Path(d) / "events.jsonl"
             run = "12345678-1234-1234-1234-123456789012"
-            good = ["js", "fetch-ok", "fetch-received", "blocked-error", "sw-denied",
+            good = ["js", "storage-ok", "fetch-ok", "fetch-received", "blocked-error", "sw-denied",
                     "ice-start", "ice-complete"]
             def write(kinds, peer="192.0.2.1"):
                 p.write_text("\n".join(json.dumps(dict(kind=k, run=run,
@@ -40,6 +40,10 @@ class EvidenceTest(unittest.TestCase):
             write(good[:-1])
             self.assertTrue(v.inspect_events(p, run, "allowed.example", "blocked.example", {"192.0.2.1"})[1])
             write(good, "192.0.2.2")
+            self.assertTrue(v.inspect_events(p, run, "allowed.example", "blocked.example", {"192.0.2.1"})[0])
+            write([k for k in good if k != "storage-ok"])
+            self.assertTrue(v.inspect_events(p, run, "allowed.example", "blocked.example", {"192.0.2.1"})[1])
+            write(good + ["storage-error"])
             self.assertTrue(v.inspect_events(p, run, "allowed.example", "blocked.example", {"192.0.2.1"})[0])
             write(good + ["sw-registered"])
             self.assertTrue(v.inspect_events(p, run, "allowed.example", "blocked.example", {"192.0.2.1"})[0])

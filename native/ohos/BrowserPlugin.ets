@@ -62,6 +62,7 @@ class BrowserControlRequest {
 // configuration call; the API is void and cannot attest packet-level isolation.
 let securityAttempted: boolean = false;
 let securityConfigured: boolean = false;
+let securityDiagnostic: string = 'static:setup-unavailable';
 // Proxy override is process-global. Never overlap an unacknowledged apply.
 let proxyApplyInFlight: boolean = false;
 let proxyApplyUncertain: boolean = false;
@@ -72,9 +73,10 @@ function configureAdvancedSecurity(): void {
   try {
     // The new API was introduced in SDK 26.0.0 / M144. Older or legacy
     // kernels must remain in the existing no-JavaScript mode.
-    if (!webview.WebviewController.isActiveWebEngineEvergreen()) return;
-    if (webview.WebviewController.getActiveWebEngineVersion() !==
-        webview.ArkWebEngineVersion.M144) return;
+    if (!webview.WebviewController.isActiveWebEngineEvergreen() ||
+        webview.WebviewController.getActiveWebEngineVersion() !== webview.ArkWebEngineVersion.M144) {
+      securityDiagnostic = 'static:engine'; return;
+    }
     webview.WebviewController.setAutoPreconnect(false);
     webview.WebviewController.enableAdvancedSecurityMode({
       disableNonProxyUDP: true,
@@ -85,6 +87,7 @@ function configureAdvancedSecurity(): void {
       webview.WebviewController.isActiveWebEngineEvergreen() &&
       webview.WebviewController.getActiveWebEngineVersion() ===
       webview.ArkWebEngineVersion.M144;
+    securityDiagnostic = securityConfigured ? 'modern-m144' : 'static:setup-unavailable';
   } catch (_) {
     securityConfigured = false;
   }
@@ -186,6 +189,13 @@ class BrowserView extends PlatformView {
   private componentMounted: boolean = false;
   private onDispose: () => void;
   javaScriptAllowed: boolean = false;
+  // The initial document is exclusively about:blank; no remote navigation
+  // or intercepted network resource is allowed until the proxy ACK.
+  modernRequested(): boolean { return this.args.experimentalJavaScript === true; }
+  allowResource(url: string): boolean {
+    if (url === 'about:blank') return true;
+    return !this.closed && this.state === 'ready' && this.safe(url);
+  }
   constructor(id: number, args: string, messenger: BinaryMessenger, onDispose: () => void) {
     super();
     this.onDispose = onDispose;
@@ -301,7 +311,9 @@ class BrowserView extends PlatformView {
       result.success(this.detail); return;
     }
     if (method === 'securityMode') {
-      result.success(this.javaScriptAllowed && !this.closed ? 'experimental-js' : 'static'); return;
+      if (!this.modernRequested()) { result.success('static:requested'); return; }
+      if (this.closed || this.state !== 'ready') { result.success('static:not-ready'); return; }
+      result.success(this.javaScriptAllowed ? 'modern-m144' : securityDiagnostic); return;
     }
     if (method === 'close') { this.close(); result.success(true); return; }
     if (this.closed || this.state !== 'ready') { result.success(false); return; }
@@ -364,6 +376,11 @@ class BrowserView extends PlatformView {
     // Its callback or deadline will resolve the process guard.
     this.javaScriptAllowed = false;
     try { this.controller.stop(); } catch (_) {}
+    // Replace the old active document before a later tab can reuse the
+    // process-wide proxy; the resource gate remains closed during teardown.
+    if (this.modernRequested()) {
+      try { this.controller.loadUrl('about:blank'); } catch (_) {}
+    }
     this.args.password = ''; this.args.username = '';
     // Retain the proxy override while the renderer drains.
   }
@@ -391,7 +408,7 @@ struct BrowserContent {
     Web({ src: 'about:blank', controller: this.controller, renderMode: RenderMode.SYNC_RENDER })
       .javaScriptAccess(this.browser.javaScriptAllowed)
       .fileAccess(false)
-      .domStorageAccess(false)
+      .domStorageAccess(this.browser.javaScriptAllowed)
       .mixedMode(MixedMode.None)
       .onControllerAttached(() => { this.browser.attached(this.controller); })
       .onPageEnd((event) => { if (event) {
@@ -403,6 +420,19 @@ struct BrowserContent {
         const url = event.data.getRequestUrl();
         return url !== 'about:blank' &&
           (this.browser.closed || this.browser.state !== 'ready' || !this.browser.safe(url));
+      })
+      .onInterceptRequest((event) => {
+        // Defence in depth for modern mode, including subresources. This
+        // callback is not evidence of packet-level isolation (e.g. WebRTC).
+        if (!this.browser.modernRequested()) return null;
+        if (event && this.browser.allowResource(event.request.getRequestUrl())) return null;
+        const response = new WebResourceResponse();
+        response.setResponseData('Blocked by ClashBrowser');
+        response.setResponseMimeType('text/plain');
+        response.setResponseEncoding('utf-8');
+        response.setResponseCode(403);
+        response.setReasonMessage('Forbidden');
+        return response;
       })
       .onHttpAuthRequest((event) => {
         if (!event) return false;
