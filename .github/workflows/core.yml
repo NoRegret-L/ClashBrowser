@@ -174,7 +174,8 @@ jobs:
           retention-days: 7
           if-no-files-found: error
   ios:
-    runs-on: macos-26
+    needs: [host-routing]
+    runs-on: macos-15-intel
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
@@ -184,7 +185,7 @@ jobs:
       - name: Verify allocated Apple runner and SDKs
         run: |
           set -euo pipefail
-          test "$(uname -m)" = arm64
+          test "$(uname -m)" = x86_64
           sw_vers
           xcodebuild -version
           xcrun --sdk iphoneos --show-sdk-version
@@ -318,6 +319,36 @@ jobs:
           path: dist/ios/
           retention-days: 7
           if-no-files-found: error
+      - uses: actions/download-artifact@v4
+        with:
+          name: clashbrowser-builtin-rules
+          path: rule-input
+      - name: Stage verified build-time rule snapshot
+        run: |
+          test -s rule-input/assets/rules/manifest.json
+          cp -R rule-input/assets/rules/. assets/rules/
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2
+        with:
+          flutter-version: '3.35.7'
+          channel: stable
+          cache: true
+          pub-cache: true
+      - name: Verify SDK and build iOS app on the allocated Mac
+        run: bash ci/embed-mobile.sh ios "$GITHUB_WORKSPACE/dist/ios" "$RUNNER_TEMP/clashbrowser-native"
+      - name: Attach source provenance
+        run: |
+          cp dist/ios/LICENSE dist/ios/upstreams.json dist/ios/SHA256SUMS dist/native-app/
+          cp dist/ios/upstream-source.tar.gz dist/ios/clashbrowser-loopback-source.tar.gz dist/native-app/
+          cp rule-input/loyalsoldier-source.tar.gz rule-input/snapshot.json dist/native-app/
+          cp -R rule-input/assets/rules dist/native-app/builtin-rules
+      - uses: actions/upload-artifact@v4
+        with:
+          name: clashbrowser-native-probe-ios
+          path: dist/native-app/
+          compression-level: 0
+          retention-days: 7
+          if-no-files-found: error
+
   harmonyos:
     runs-on: ubuntu-latest
     timeout-minutes: 60
@@ -415,13 +446,37 @@ jobs:
       artifact: mihomo-android-sdk-experimental
 
   native-app-ios:
-    name: Embedded SDK app (ios)
+    name: Embedded SDK app (ios) / Build and verify
     needs: [ios, host-routing]
-    uses: ./.github/workflows/native-app.yml
-    with:
-      platform: ios
-      os: macos-26
-      artifact: mihomo-ios-sdk-experimental
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: mihomo-ios-sdk-experimental
+          path: sdk-input
+      - uses: actions/download-artifact@v4
+        with:
+          name: clashbrowser-native-probe-ios
+          path: app-input
+      - uses: actions/download-artifact@v4
+        with:
+          name: clashbrowser-builtin-rules
+          path: rule-input
+      - name: Independently verify built iOS app artifact and provenance
+        run: |
+          set -euo pipefail
+          (cd sdk-input && sha256sum -c SHA256SUMS)
+          unzip -tq app-input/ios-unsigned.zip
+          unzip -Z1 app-input/ios-unsigned.zip > "$RUNNER_TEMP/ios-app-files"
+          grep -Fx 'Runner.app/Runner' "$RUNNER_TEMP/ios-app-files"
+          for file in LICENSE upstreams.json SHA256SUMS upstream-source.tar.gz clashbrowser-loopback-source.tar.gz; do
+            cmp "sdk-input/$file" "app-input/$file"
+          done
+          for file in loyalsoldier-source.tar.gz snapshot.json; do
+            cmp "rule-input/$file" "app-input/$file"
+          done
+          diff -r rule-input/assets/rules app-input/builtin-rules
 
   native-app-harmonyos:
     name: Embedded SDK app (harmonyos)
