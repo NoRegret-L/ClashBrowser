@@ -324,8 +324,8 @@ struct BrowserContent {
   @Prop params: Params;
   // Explicit instance wiring, as used by the upstream OHOS inappwebview
   // builder. Avoid evaluating a derived controller from an injected @Prop.
-  browser: BrowserView;
-  controller: webview.WebviewController;
+  @Require browser: BrowserView;
+  @Require controller: webview.WebviewController;
 
   aboutToAppear(): void {
     this.browser.mounted();
