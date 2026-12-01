@@ -22,6 +22,11 @@ jobs:
       ARTIFACT_RUN_ID: '46674927332'
       ARTIFACT_DIGEST: sha256:619ac8e0a85656d7cc415f1d92a2420650996ded8949a9bd7682685a3c7c18ef
     steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ env.SOURCE_SHA }}
+          fetch-depth: 1
+          persist-credentials: false
       - name: Download exact successful HAP build artifact
         run: |
           set -euo pipefail
