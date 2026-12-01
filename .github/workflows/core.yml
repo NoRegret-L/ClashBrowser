@@ -193,7 +193,7 @@ jobs:
       - name: Fingerprint SDK build inputs
         id: sdk-inputs
         run: python3 ci/sdk-cache-key.py ios
-      - uses: actions/cache@v4
+      - uses: actions/cache/restore@v4
         id: sdk-cache
         with:
           path: dist/ios
@@ -311,8 +311,22 @@ jobs:
           trap 'rm -rf "$extracted"' EXIT
           ditto -x -k dist/ios/Clash.xcframework.zip "$extracted"
           root="$extracted/Clash.xcframework"
-          xcrun lipo -verify_arch arm64 "$root/ios-arm64/Clash.framework/Versions/A/Clash"
-          xcrun lipo -verify_arch arm64 x86_64 "$root/ios-arm64_x86_64-simulator/Clash.framework/Versions/A/Clash"
+          device="$root/ios-arm64/Clash.framework/Versions/A/Clash"
+          simulator="$root/ios-arm64_x86_64-simulator/Clash.framework/Versions/A/Clash"
+          test -s "$device"
+          test -s "$simulator"
+          xcrun lipo "$device" -verify_arch arm64
+          xcrun lipo "$simulator" -verify_arch arm64 x86_64
+          xcrun lipo -archs "$device"
+          xcrun lipo -archs "$simulator"
+      # Save only after the SDK build (or exact restore), checksums and actual
+      # binary architecture validation have succeeded. App tests still must pass.
+      - name: Save verified iOS SDK before application build
+        uses: actions/cache/save@v4
+        if: success() && steps.sdk-cache.outputs.cache-hit != 'true'
+        with:
+          path: dist/ios
+          key: ${{ steps.sdk-cache.outputs.cache-primary-key }}
       - uses: actions/upload-artifact@v4
         with:
           name: mihomo-ios-sdk-experimental
