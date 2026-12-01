@@ -12,7 +12,7 @@ class SavedSubscriptionFile {
       Platform.operatingSystem == 'harmonyos';
 
   Future<File> _resolveFile() async {
-    if (_file != null) return _file!;
+    if (_file != null) return _file;
     const channel = MethodChannel('clashbrowser/storage/v1');
     final path = await channel.invokeMethod<String>('directory');
     if (path == null || path.isEmpty || !Directory(path).isAbsolute) {
