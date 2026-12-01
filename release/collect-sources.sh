@@ -5,8 +5,15 @@ repo="$PWD"
 out="$root/reconstructed"
 mkdir -p "$out"/{reports,pub,source}
 work="$(mktemp -d "$RUNNER_TEMP/alpha-source.XXXXXX")"
-trap 'rm -rf "$work"' EXIT
 export GOWORK=off GOTOOLCHAIN=local GOMODCACHE="$work/modcache" GOPATH="$work/gopath"
+# The Go cache is intentionally read-only. Use the official cleanup command,
+# scoped to the private temporary cache; never touch the shared runner cache.
+cleanup() {
+  cd "$repo"
+  GOMODCACHE="$work/modcache" go clean -modcache
+  rm -rf -- "$work"
+}
+trap cleanup EXIT
 tar -xzf "$root/preserved/exact-build-source.tar.gz" -C "$work"
 mkdir -p "$work/vendor"/{android,apple,arkclash}
 printf '%s\n' 'RECONSTRUCTED evidence only. Not actual build-time dependency attestation. Public release remains on hold.' > "$out/STATUS.txt"

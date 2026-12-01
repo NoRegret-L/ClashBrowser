@@ -11,6 +11,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   preserve-and-audit:
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 45
     env:
@@ -40,6 +41,31 @@ jobs:
         with:
           name: alpha-corresponding-source-review
           path: ${{ runner.temp }}/alpha-evidence/reconstructed/
+          retention-days: 30
+          compression-level: 0
+          if-no-files-found: error
+  review-existing:
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.27.4'
+          cache: false
+      - name: Test manifest validation and notice inventory
+        run: python3 release/audit-existing.py --self-test
+      - name: Verify prior archived evidence and inventory original notices
+        run: python3 release/audit-existing.py "$RUNNER_TEMP/alpha-review"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: alpha-dependency-license-inventory
+          path: ${{ runner.temp }}/alpha-review/report/
           retention-days: 30
           compression-level: 0
           if-no-files-found: error
