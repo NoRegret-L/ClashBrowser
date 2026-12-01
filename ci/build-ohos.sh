@@ -41,15 +41,17 @@ if [[ "${CLASHBROWSER_EMBED_OHOS:-0}" == 1 ]]; then
   if [[ "${CLASHBROWSER_OHOS_COMPRESS_NATIVE:-0}" == 1 ]]; then
     # The frozen Go SDK is already stripped by its own build. Do not
     # let Hvigor rewrite its bytes; HAP compression must be lossless.
-    # Huawei module-level nativeLib.debugSymbol.exclude takes regexes.
+    # The targeted exclusion did not preserve the SDK in the previous
+    # build. Disable Hvigor strip entirely for this unsigned test variant;
+    # a false strip flag with an empty rule set strips no libraries.
     entry_profile=ohos/entry/build-profile.json5
     if grep -Eq '"nativeLib"[[:space:]]*:' "$entry_profile"; then
-      echo "Unexpected nativeLib configuration; inspect before merging strip exclusion" >&2
+      echo "Unexpected nativeLib configuration; inspect before merging strip settings" >&2
       exit 1
     fi
     grep -Eq '"buildOption"[[:space:]]*:[[:space:]]*\{' "$entry_profile"
-    perl -0pi -e 's{("buildOption"\s*:\s*\{)}{$1\n    "nativeLib": {"debugSymbol": {"strip": true, "exclude": ["(^|/)libclash[.]so\$"]}},}' "$entry_profile"
-    grep -F '"exclude": ["(^|/)libclash[.]so$"]' "$entry_profile"
+    perl -0pi -e 's{("buildOption"\s*:\s*\{)}{$1\n    "nativeLib": {"debugSymbol": {"strip": false, "exclude": []}},}' "$entry_profile"
+    grep -F '"debugSymbol": {"strip": false, "exclude": []}' "$entry_profile"
     cmp sdk-input/libclash.so ohos/entry/libs/arm64-v8a/libclash.so
     for key in compressNativeLibs extractNativeLibs; do
       if grep -Eq "\"$key\"[[:space:]]*:" "$module"; then
@@ -97,6 +99,25 @@ build_variant() {
     stat -c 'HAP bytes: %s' "${haps[0]}"
     sha256sum "${haps[0]}" sdk-input/libclash.so
     unzip -p "${haps[0]}" libs/arm64-v8a/libclash.so | sha256sum
+    # Locate the exact transformation instead of guessing from file sizes.
+    (cd sdk-input && sha256sum -c SHA256SUMS)
+    echo "Effective module and project build profiles:"
+    cat ohos/entry/build-profile.json5 ohos/build-profile.json5
+    echo "Staged and intermediate libclash.so digests:"
+    find ohos/entry build/ohos -type f -name libclash.so -exec sha256sum {} +
+    (
+      temp_dir="$(mktemp -d)"
+      trap 'rm -rf "$temp_dir"' EXIT
+      unzip -p "${haps[0]}" libs/arm64-v8a/libclash.so > "$temp_dir/libclash.so"
+      if ! cmp -s sdk-input/libclash.so "$temp_dir/libclash.so"; then
+        echo "SDK/HAP core bytes differ; recording ELF metadata for diagnosis"
+        if command -v readelf >/dev/null; then
+          readelf -W -h -l -S sdk-input/libclash.so > "$temp_dir/source.txt"
+          readelf -W -h -l -S "$temp_dir/libclash.so" > "$temp_dir/packed.txt"
+          diff -u "$temp_dir/source.txt" "$temp_dir/packed.txt" || true
+        fi
+      fi
+    )
   fi
 }
 if [[ "$experimental_js" == auto && "${CLASHBROWSER_EMBED_OHOS:-0}" == 1 ]]; then
