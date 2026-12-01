@@ -32,17 +32,11 @@ jobs:
         if: github.ref == 'refs/heads/fix/ohos-startup-release'
         run: |
           set -euo pipefail
-          tag=ohos-device-test
-          release="$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases" --jq '.[] | select(.tag_name == "ohos-device-test") | [.id,.draft,.html_url] | @tsv')"
-          if [[ -z "$release" ]]; then
-            gh release create "$tag" --draft --prerelease --target "$GITHUB_SHA" \
-              --title "HarmonyOS device-test candidate (not public)" \
-              --notes "Unsigned device-test HAP only. Publication HOLD: isolation and complete license review pending."
-            release="$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases" --jq '.[] | select(.tag_name == "ohos-device-test") | [.id,.draft,.html_url] | @tsv')"
-          fi
-          IFS=$'\t' read -r release_id draft url <<< "$release"
-          [[ "$draft" == true && "$release_id" =~ ^[0-9]+$ ]]
-          [[ "$url" =~ ^https://github\.com/NoRegret-L/ClashBrowser/releases/tag/(untagged-[a-f0-9]+|ohos-device-test)$ ]]
+          release_id=464860482
+          release="$(gh api "repos/$GITHUB_REPOSITORY/releases/$release_id")"
+          jq -e --argjson id "$release_id" '.id == $id and .draft == true and .tag_name == "ohos-device-test"' <<< "$release"
+          url="$(jq -er '.html_url' <<< "$release")"
+          [[ "$url" == 'https://github.com/NoRegret-L/ClashBrowser/releases/tag/untagged-787f0069bce67b9a52e4' ]]
           download="${url/\/tag\//\/download\/}/clashbrowser-unsigned.hap"
           printf 'CLASHBROWSER_OHOS_UPDATE_URL=%s\nOHOS_DRAFT_RELEASE_ID=%s\n' "$download" "$release_id" >> "$GITHUB_ENV"
       - name: Fetch pinned HarmonyOS SDK builder
@@ -97,7 +91,33 @@ jobs:
           test "$(gh api "repos/$GITHUB_REPOSITORY/releases/$OHOS_DRAFT_RELEASE_ID" --jq '.draft')" = true
           (cd dist/ohos-priority && sha256sum -c SHA256SUMS)
           unzip -tq dist/ohos-priority/clashbrowser-unsigned.hap
-          gh release upload ohos-device-test dist/ohos-priority/* --clobber
+          # Address the already-created draft by ID, not its unpublished tag.
+          upload_base="https://uploads.github.com/repos/$GITHUB_REPOSITORY/releases/$OHOS_DRAFT_RELEASE_ID/assets"
+          upload_asset() {
+            local file="$1" name expected existing id state digest response
+            name="$(basename "$file")"
+            expected="$(sha256sum "$file" | cut -d ' ' -f1)"
+            existing="$(gh api "repos/$GITHUB_REPOSITORY/releases/$OHOS_DRAFT_RELEASE_ID/assets?per_page=100" | jq -c --arg name "$name" '.[] | select(.name == $name)')"
+            if [[ -n "$existing" ]]; then
+              id="$(jq -er '.id' <<< "$existing")"
+              state="$(jq -er '.state' <<< "$existing")"
+              digest="$(jq -r '.digest // ""' <<< "$existing")"
+              if [[ "$state" == uploaded && "$digest" == "sha256:$expected" ]]; then return; fi
+              test "$(gh api "repos/$GITHUB_REPOSITORY/releases/$OHOS_DRAFT_RELEASE_ID" --jq '.draft')" = true
+              gh api --method DELETE "repos/$GITHUB_REPOSITORY/releases/assets/$id" --silent
+            fi
+            response="$(curl --fail-with-body --silent --show-error \
+              --request POST --header "Authorization: Bearer $GH_TOKEN" \
+              --header "Content-Type: application/octet-stream" \
+              --data-binary "@$file" "$upload_base?name=$name")"
+            jq -e --arg name "$name" --arg digest "sha256:$expected" \
+              '.name == $name and .state == "uploaded" and .digest == $digest' <<< "$response"
+          }
+          for file in dist/ohos-priority/*; do
+            [[ "$(basename "$file")" == clashbrowser-unsigned.hap ]] && continue
+            upload_asset "$file"
+          done
+          upload_asset dist/ohos-priority/clashbrowser-unsigned.hap
           expected="$(sha256sum dist/ohos-priority/clashbrowser-unsigned.hap | cut -d ' ' -f1)"
           actual="$(gh api "repos/$GITHUB_REPOSITORY/releases/$OHOS_DRAFT_RELEASE_ID/assets" --jq '.[] | select(.name == "clashbrowser-unsigned.hap") | .digest')"
           test "$actual" = "sha256:$expected"
