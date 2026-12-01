@@ -5,6 +5,50 @@ import StandardMessageCodec from '@ohos/flutter_ohos/src/main/ets/plugin/common/
 import { BinaryMessenger } from '@ohos/flutter_ohos/src/main/ets/plugin/common/BinaryMessenger';
 import common from '@ohos.app.ability.common';
 import { webview } from '@kit.ArkWeb';
+import { asset } from '@kit.AssetStoreKit';
+import { util } from '@kit.ArkTS';
+import { BusinessError } from '@kit.BasicServicesKit';
+
+// Store the URL only as the encrypted secret; the alias is a fixed,
+// non-sensitive identifier. Never sync or persist after app uninstall.
+async function handleSubscriptionAsset(call: MethodCall, result: MethodResult): Promise<void> {
+  const query: asset.AssetMap = new Map();
+  const encoder = new util.TextEncoder();
+  query.set(asset.Tag.ALIAS, encoder.encodeInto('clashbrowser.last-subscription.v1'));
+  try {
+    if (call.method === 'subscriptionRead') {
+      query.set(asset.Tag.RETURN_TYPE, asset.ReturnType.ALL);
+      const rows = await asset.query(query);
+      if (rows.length !== 1) { result.error('SUB_STORAGE', 'Secure storage unavailable', null); return; }
+      const secret = rows[0].get(asset.Tag.SECRET) as Uint8Array;
+      result.success(util.TextDecoder.create('utf-8').decodeToString(secret, { stream: false }));
+    } else if (call.method === 'subscriptionSave') {
+      if (typeof call.args !== 'string') { result.error('SUB_STORAGE', 'Invalid secret', null); return; }
+      const secret = encoder.encodeInto(call.args as string);
+      // Asset Store Kit has a documented 1024-byte secret limit.
+      if (secret.length < 1 || secret.length > 1024) {
+        result.error('SUB_STORAGE', 'Secret exceeds system storage limits', null); return;
+      }
+      query.set(asset.Tag.SECRET, secret);
+      query.set(asset.Tag.ACCESSIBILITY, asset.Accessibility.DEVICE_FIRST_UNLOCKED);
+      query.set(asset.Tag.SYNC_TYPE, asset.SyncType.NEVER);
+      query.set(asset.Tag.CONFLICT_RESOLUTION, asset.ConflictResolution.OVERWRITE);
+      await asset.add(query);
+      result.success(true);
+    } else if (call.method === 'subscriptionDelete') {
+      await asset.remove(query);
+      result.success(true);
+    } else {
+      result.notImplemented();
+    }
+  } catch (error) {
+    if ((error as BusinessError).code === 24000002) {
+      if (call.method === 'subscriptionRead') { result.success(null); return; }
+      if (call.method === 'subscriptionDelete') { result.success(true); return; }
+    }
+    result.error('SUB_STORAGE', 'Secure storage unavailable', null);
+  }
+}
 
 const VIEW_TYPE: string = 'clashbrowser/webview/v2';
 const CONTROL_CHANNEL: string = 'clashbrowser/ohos-control/v1';
@@ -67,7 +111,7 @@ export class BrowserPlugin implements FlutterPlugin {
     this.storage.setMethodCallHandler({
       onMethodCall: (call: MethodCall, result: MethodResult): void => {
         if (call.method === 'directory') result.success(directory);
-        else result.notImplemented();
+        else handleSubscriptionAsset(call, result);
       }
     });
     const factory = new BrowserFactory(binding.getBinaryMessenger());

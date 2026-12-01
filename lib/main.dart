@@ -4,6 +4,7 @@ import 'core/subscription.dart';
 import 'core/native_probe.dart';
 import 'core/core_adapter.dart';
 import 'core/subscription_link.dart';
+import 'core/saved_subscription.dart';
 import 'core/browser.dart';
 import 'core/routing_policy.dart';
 import 'core/routing_policy_page.dart';
@@ -35,11 +36,45 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
   RoutingPolicy _policy = RoutingPolicy();
   RoutingPolicyStore? _policyStore;
   bool _editingPolicy = false;
+  final _savedSubscription = SavedSubscriptionLink();
+  bool _restoringLink = false;
+  bool _hasSavedLink = false;
+  String? _storageNotice;
 
   @override
   void initState() {
     super.initState();
     _restorePolicy();
+    if (SavedSubscriptionLink.supported) {
+      _restoringLink = true;
+      _restoreSubscription();
+    }
+  }
+
+  Future<void> _restoreSubscription() async {
+    try {
+      final saved = await _savedSubscription.read();
+      if (mounted && saved != null) setState(() {
+        _url.text = saved;
+        _hasSavedLink = true;
+      });
+    } catch (_) {
+      if (mounted) setState(() => _storageNotice = '安全存储不可用，请手动导入。');
+    } finally {
+      if (mounted) setState(() => _restoringLink = false);
+    }
+  }
+
+  Future<void> _forgetSubscription() async {
+    setState(() { _restoringLink = true; _storageNotice = null; });
+    try {
+      await _savedSubscription.delete();
+      if (mounted) setState(() { _hasSavedLink = false; _url.clear(); });
+    } catch (_) {
+      if (mounted) setState(() => _storageNotice = '删除保存的链接失败，请重试。');
+    } finally {
+      if (mounted) setState(() => _restoringLink = false);
+    }
   }
 
   Future<void> _restorePolicy() async {
@@ -96,13 +131,29 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
   Future<void> _download() async {
     setState(() { _downloading = true; _error = null; });
     try {
-      final profile = await SubscriptionLink.fetch(_url.text);
+      final input = _url.text.trim();
+      final profile = await SubscriptionLink.fetch(input);
+      if (!mounted) return;
+      var saved = false;
+      if (SavedSubscriptionLink.supported) {
+        try {
+          await _savedSubscription.save(input);
+          saved = true;
+        } catch (_) {
+          if (mounted) setState(() => _storageNotice = '节点已导入，但链接未能安全保存。');
+        }
+      }
       if (!mounted) return;
       setState(() {
         _profiles.add(profile);
         _active = _profiles.length - 1;
         _selected = profile.nodeNames.first;
-        _url.clear();
+        if (saved) {
+          _hasSavedLink = true;
+          _storageNotice = null;
+        } else if (!SavedSubscriptionLink.supported) {
+          _url.clear();
+        }
       });
     } catch (_) {
       if (mounted) setState(() => _error = '订阅下载失败：请检查 HTTPS 链接及 Clash 格式。');
@@ -201,12 +252,19 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
             if (_nativeStatus != null) Text(_nativeStatus!),
             const SizedBox(height: 16),
             const Text('仅导入 Clash YAML 中的节点，不应用原订阅规则或网络设置。'),
-            const Text('仅保存在当前会话。订阅下载由你主动触发，使用直连 HTTPS，不经过浏览器代理。'),
-            TextField(controller: _url, enabled: !_locked && !_downloading,
+            Text(SavedSubscriptionLink.supported
+                ? '成功导入后在本机加密保存最近的链接。节点仍仅保存在当前会话；重启后点击从链接导入。'
+                : '仅保存在当前会话。'),
+            const Text('订阅下载由你主动触发，使用直连 HTTPS，不经过浏览器代理。'),
+            if (_storageNotice != null) Text(_storageNotice!),
+            TextField(controller: _url, enabled: !_locked && !_downloading && !_restoringLink,
               obscureText: true, autocorrect: false, enableSuggestions: false,
               decoration: const InputDecoration(labelText: 'Clash HTTPS 订阅链接')),
-            FilledButton(onPressed: _locked || _downloading ? null : _download,
+            FilledButton(onPressed: _locked || _downloading || _restoringLink ? null : _download,
               child: Text(_downloading ? '下载中' : '从链接导入')),
+            if (_hasSavedLink) TextButton(
+              onPressed: _locked || _downloading || _restoringLink ? null : _forgetSubscription,
+              child: const Text('忘记保存的订阅链接')),
             TextField(
               key: const Key('yaml-input'),
               controller: _yaml,
