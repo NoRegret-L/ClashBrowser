@@ -93,7 +93,7 @@ jobs:
           compression-level: 0
           if-no-files-found: error
   assemble-review-candidate:
-    if: github.event_name == 'push'
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
@@ -112,6 +112,25 @@ jobs:
         with:
           name: alpha-review-candidate-PUBLICATION-HOLD
           path: ${{ runner.temp }}/alpha-candidate/candidate/
+          retention-days: 30
+          compression-level: 0
+          if-no-files-found: error
+  accept-frozen-candidate:
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Independently verify frozen candidate without rebuilding
+        run: python3 release/accept-review-candidate.py "$RUNNER_TEMP/alpha-accept"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: alpha-technical-acceptance-PUBLICATION-HOLD
+          path: ${{ runner.temp }}/alpha-accept/report/
           retention-days: 30
           compression-level: 0
           if-no-files-found: error
