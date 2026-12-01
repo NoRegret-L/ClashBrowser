@@ -1,0 +1,96 @@
+name: Publish verified HarmonyOS artifact
+on:
+  push:
+    branches: ['fix/ohos-startup-release']
+    paths:
+      - '.github/workflows/publish-ohos-release.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: publish-ohos-v0.0.2
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      GH_TOKEN: ${{ github.token }}
+      SOURCE_SHA: fc70e6153504dcd53ee52e209dd3242762cbc186
+      ARTIFACT_ID: '15501984369'
+      ARTIFACT_RUN_ID: '46674927332'
+      ARTIFACT_DIGEST: sha256:619ac8e0a85656d7cc415f1d92a2420650996ded8949a9bd7682685a3c7c18ef
+    steps:
+      - name: Download exact successful HAP build artifact
+        run: |
+          set -euo pipefail
+          meta="$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$ARTIFACT_ID")"
+          jq -e --argjson id "$ARTIFACT_ID" --arg name clashbrowser-ohos-unsigned-release \
+            --arg digest "$ARTIFACT_DIGEST" --argjson run "$ARTIFACT_RUN_ID" \
+            --arg sha "$SOURCE_SHA" \
+            '.id == $id and .name == $name and .expired == false and .digest == $digest and .workflow_run.id == $run and .workflow_run.head_sha == $sha' <<< "$meta"
+          archive="$RUNNER_TEMP/ohos-release-artifact.zip"
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$ARTIFACT_ID/zip" > "$archive"
+          actual="sha256:$(sha256sum "$archive" | cut -d ' ' -f1)"
+          test "$actual" = "$ARTIFACT_DIGEST"
+          temp="$RUNNER_TEMP/ohos-release-artifact"
+          mkdir -p "$temp" dist/ohos-priority
+          unzip -q "$archive" -d "$temp"
+          hap_path="$(find "$temp" -type f -name clashbrowser-unsigned.hap -print -quit)"
+          test -n "$hap_path"
+          cp -a "$(dirname "$hap_path")/." dist/ohos-priority/
+          cd dist/ohos-priority
+          sha256sum -c SHA256SUMS
+          unzip -tq clashbrowser-unsigned.hap
+          jq -e --arg version '0.0.2+2' --arg tag 'v0.0.2' --arg sha "$SOURCE_SHA" \
+            '.version == $version and .tag == $tag and .versionCode == 2 and .commit == $sha' version.json
+      - name: Publish non-draft official v0.0.2 release
+        run: |
+          set -euo pipefail
+          cd dist/ohos-priority
+          tag=v0.0.2
+          expected="sha256:$(sha256sum clashbrowser-unsigned.hap | cut -d ' ' -f1)"
+          resolve_tag_commit() {
+            local ref type sha
+            if ! ref="$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$tag" 2>/dev/null)"; then return 1; fi
+            type="$(jq -er '.object.type' <<< "$ref")" || return 1
+            sha="$(jq -er '.object.sha' <<< "$ref")" || return 1
+            if [[ "$type" == tag ]]; then
+              sha="$(gh api "repos/$GITHUB_REPOSITORY/git/tags/$sha" --jq '.object.sha')"
+            fi
+            printf '%s' "$sha"
+          }
+          tag_commit="$(resolve_tag_commit || true)"
+          if [[ -n "$tag_commit" && "$tag_commit" != "$SOURCE_SHA" ]]; then
+            echo "Existing v0.0.2 tag points to another source commit; refusing to move it." >&2
+            exit 1
+          fi
+          if ! existing="$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$tag" 2>/dev/null)"; then existing=""; fi
+          if [[ -z "$existing" ]]; then
+            files=(./*)
+            gh release create "$tag" "${files[@]}" --target "$SOURCE_SHA" \
+              --title "ClashBrowser $tag" --notes-file RELEASE-NOTES.md --latest
+          elif jq -e '.draft == true' <<< "$existing" >/dev/null; then
+            test "$tag_commit" = "$SOURCE_SHA"
+            gh release upload "$tag" ./* --clobber
+            gh release edit "$tag" --draft=false --prerelease=false --latest \
+              --target "$SOURCE_SHA" --title "ClashBrowser $tag" --notes-file RELEASE-NOTES.md
+          else
+            jq -e '.draft == false and .prerelease == false' <<< "$existing"
+            test "$tag_commit" = "$SOURCE_SHA"
+            echo "v0.0.2 is already published from the verified source commit; preserving assets."
+          fi
+          release="$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$tag")"
+          tag_commit="$(resolve_tag_commit)"
+          test "$tag_commit" = "$SOURCE_SHA"
+          jq -e --arg tag "$tag" '.tag_name == $tag and .draft == false and .prerelease == false' <<< "$release"
+          asset="$(jq -cer '.assets[] | select(.name == "clashbrowser-unsigned.hap")' <<< "$release")"
+          test "$(jq -er '.state' <<< "$asset")" = uploaded
+          test "$(jq -er '.digest' <<< "$asset")" = "$expected"
+          latest="$(gh api "repos/$GITHUB_REPOSITORY/releases/latest")"
+          jq -e --arg tag "$tag" '.tag_name == $tag and .draft == false and .prerelease == false' <<< "$latest"
+          latest_url="https://github.com/$GITHUB_REPOSITORY/releases/latest/download/clashbrowser-unsigned.hap"
+          curl --fail --silent --show-error --location --head --retry 3 --max-time 60 "$latest_url" >/dev/null
+          printf 'Official release: %s\nLatest HAP: %s\nSHA-256: %s\nSource commit: %s\n' \
+            "$tag" "$latest_url" "${expected#sha256:}" "$SOURCE_SHA" >> "$GITHUB_STEP_SUMMARY"
