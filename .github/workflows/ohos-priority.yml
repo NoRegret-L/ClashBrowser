@@ -170,15 +170,22 @@ jobs:
 
           resolve_tag_commit() {
             local ref type sha
-            ref="$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$tag" 2>/dev/null || true)"
-            [[ -n "$ref" ]] || return 1
-            type="$(jq -er '.object.type' <<< "$ref")"
-            sha="$(jq -er '.object.sha' <<< "$ref")"
+            if ! ref="$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$tag" 2>/dev/null)"; then return 1; fi
+            type="$(jq -er '.object.type' <<< "$ref")" || return 1
+            sha="$(jq -er '.object.sha' <<< "$ref")" || return 1
             if [[ "$type" == tag ]]; then
               sha="$(gh api "repos/$GITHUB_REPOSITORY/git/tags/$sha" --jq '.object.sha')"
             fi
             printf '%s' "$sha"
           }
+
+          if ! existing="$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$tag" 2>/dev/null)"; then existing=""; fi
+          if [[ -n "$existing" ]] && jq -e '.draft == false and .prerelease == false' <<< "$existing" >/dev/null; then
+            asset="$(jq -cer '.assets[] | select(.name == "clashbrowser-unsigned.hap")' <<< "$existing")"
+            test "$(jq -er '.state' <<< "$asset")" = uploaded
+            echo "Version $tag is already an immutable official release; bump pubspec.yaml to publish a new version."
+            exit 0
+          fi
 
           tag_commit="$(resolve_tag_commit || true)"
           if [[ -n "$tag_commit" && "$tag_commit" != "$GITHUB_SHA" ]]; then
@@ -187,7 +194,6 @@ jobs:
           fi
 
           verify_current_digest=true
-          existing="$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$tag" 2>/dev/null || true)"
           if [[ -z "$existing" ]]; then
             files=(./*)
             gh release create "$tag" "${files[@]}" --target "$GITHUB_SHA" \
