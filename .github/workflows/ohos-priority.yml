@@ -69,7 +69,7 @@ jobs:
           cache-to: type=gha,mode=min,scope=ohos-sdk-5479a5b,ignore-error=true
       - name: Analyze, test and build unsigned opt-in modern Release HAP
         run: |
-          set -o pipefail
+          set -euo pipefail
           mkdir -p "$RUNNER_TEMP/ohos-pub-cache"
           docker run --rm --entrypoint /bin/bash \
             -e CLASHBROWSER_EMBED_OHOS=1 \
@@ -83,9 +83,13 @@ jobs:
           mkdir -p dist/ohos-priority
           cp build/ohos/hap/*-unsigned.hap dist/ohos-priority/clashbrowser-unsigned.hap
           python3 ci/ohos-hap-size.py baseline-input/entry-default-unsigned.hap dist/ohos-priority/clashbrowser-unsigned.hap dist/ohos-priority/size-report.json sdk-input/libclash.so
-          version="$(sed -nE 's/^version: ([0-9]+\.[0-9]+\.[0-9]+\+[0-9]+)$/$1/p' pubspec.yaml)"
+          version="$(sed -nE 's/^version: ([0-9]+\.[0-9]+\.[0-9]+\+[0-9]+)$/\1/p' pubspec.yaml)"
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+\+[0-9]+$ ]]
+          version_name="${version%+*}"
+          version_code="${version##*+}"
+          [[ "$version_code" =~ ^[0-9]+$ ]]
           jq -n --arg version "$version" --arg sha "$GITHUB_SHA" \
-            --arg tag "v${version%+*}" --argjson code "${version##*+}" \
+            --arg tag "v$version_name" --argjson code "$version_code" \
             '{version:$version,tag:$tag,versionCode:$code,commit:$sha}' > dist/ohos-priority/version.json
       - name: Attach build source and dependency evidence
         run: |
