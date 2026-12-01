@@ -7,12 +7,14 @@ import 'package:clashbrowser/core/core_adapter.dart';
 import 'package:clashbrowser/core/subscription.dart';
 
 void main() {
-  test('update URL only permits the fixed repository and HAP asset', () {
+  test('update URL accepts only the official latest asset and release page', () {
     expect(harmonyUpdateLink(), harmonyPublicHap);
-    const draft = 'https://github.com/NoRegret-L/ClashBrowser/releases/download/untagged-abcdef1234/clashbrowser-unsigned.hap';
-    expect(harmonyUpdateLink(draft), draft);
-    for (final url in ['https://evil.example/file.hap', '$draft?x=1', '$draft/../other.hap', harmonyReleasePage]) {
-      expect(harmonyUpdateLink(url), harmonyPublicHap);
+    expect(harmonyPublicHap, endsWith('/releases/latest/download/clashbrowser-unsigned.hap'));
+    expect(isAllowedHarmonyUpdateLink(harmonyPublicHap), isTrue);
+    expect(isAllowedHarmonyUpdateLink(harmonyReleasePage), isTrue);
+    for (final url in ['https://evil.example/file.hap', '$harmonyPublicHap?x=1',
+      'https://github.com/NoRegret-L/ClashBrowser/releases/download/untagged-abcdef1234/clashbrowser-unsigned.hap']) {
+      expect(isAllowedHarmonyUpdateLink(url), isFalse);
     }
   });
   test('HTTPS address normalization', () {

@@ -2,6 +2,11 @@
 set -euo pipefail
 
 flutter --version
+# Single version source shared by pubspec, app UI and the packed HAP.
+version="$(sed -nE 's/^version: ([0-9]+\.[0-9]+\.[0-9]+\+[0-9]+)$/\1/p' pubspec.yaml)"
+[[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+\+[1-9][0-9]*$ ]]
+version_name="${version%+*}"
+version_code="${version##*+}"
 sdk_version="$(jq -er '.data.platformVersion' "$DEVECO_SDK_HOME/default/sdk-pkg.json")"
 test "$sdk_version" = "26.0.0"
 
@@ -97,11 +102,15 @@ build_variant() {
   local flag="$1"
   flutter build hap --no-pub "--$build_mode" --no-codesign --target-platform=ohos-arm64 \
     --dart-define="CLASHBROWSER_OHOS_EXPERIMENTAL_JS=$flag" \
-    --dart-define="CLASHBROWSER_OHOS_UPDATE_URL=${CLASHBROWSER_OHOS_UPDATE_URL:-}"
+    --build-name="$version_name" --build-number="$version_code" \
+    --dart-define="CLASHBROWSER_VERSION=$version"
   haps=(build/ohos/hap/*-unsigned.hap)
   [[ "${#haps[@]}" -eq 1 ]]
   test -s "${haps[0]}"
   unzip -tq "${haps[0]}"
+  unzip -p "${haps[0]}" module.json | jq -e --arg name "$version_name" --argjson code "$version_code" \
+    '.app.versionName == $name and .app.versionCode == $code'
+  echo "HAP version verified: $version"
   # Check the actual packed permission manifest, not just the input template.
   if [[ "${CLASHBROWSER_EMBED_OHOS:-0}" == 1 ]]; then
     unzip -p "${haps[0]}" module.json | jq -e '[.module.requestPermissions[].name] | (index("ohos.permission.INTERNET") != null and index("ohos.permission.GET_NETWORK_INFO") != null)'

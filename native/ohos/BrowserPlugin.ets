@@ -115,8 +115,7 @@ export class BrowserPlugin implements FlutterPlugin {
     const url = call.args as string;
     const base = 'https://github.com/NoRegret-L/ClashBrowser/releases';
     if (typeof url !== 'string' || (url !== base &&
-        url !== base + '/download/ohos-device-test/clashbrowser-unsigned.hap' &&
-        !/^https:\/\/github\.com\/NoRegret-L\/ClashBrowser\/releases\/download\/untagged-[a-f0-9]+\/clashbrowser-unsigned\.hap$/.test(url))) {
+        url !== base + '/latest/download/clashbrowser-unsigned.hap')) {
       result.success(false); return;
     }
     try {

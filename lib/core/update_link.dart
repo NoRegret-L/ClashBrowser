@@ -4,21 +4,17 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 const harmonyReleasePage = 'https://github.com/NoRegret-L/ClashBrowser/releases';
-const harmonyPublicHap = '$harmonyReleasePage/download/ohos-device-test/clashbrowser-unsigned.hap';
-const _builtLink = String.fromEnvironment('CLASHBROWSER_OHOS_UPDATE_URL');
+const harmonyPublicHap = '$harmonyReleasePage/latest/download/clashbrowser-unsigned.hap';
+const appVersion = String.fromEnvironment('CLASHBROWSER_VERSION', defaultValue: 'development');
 const _channel = MethodChannel('clashbrowser/storage/v1');
 
 bool get isHarmonyUpdatePlatform =>
     Platform.operatingSystem == 'ohos' || Platform.operatingSystem == 'harmonyos';
 
 bool isAllowedHarmonyUpdateLink(String url) =>
-    url == harmonyReleasePage ||
-    url == harmonyPublicHap ||
-    RegExp(r'^https://github\.com/NoRegret-L/ClashBrowser/releases/download/untagged-[a-f0-9]+/clashbrowser-unsigned\.hap$').hasMatch(url);
+    url == harmonyReleasePage || url == harmonyPublicHap;
 
-String harmonyUpdateLink([String configured = _builtLink]) =>
-    isAllowedHarmonyUpdateLink(configured) && configured != harmonyReleasePage
-        ? configured : harmonyPublicHap;
+String harmonyUpdateLink() => harmonyPublicHap;
 
 Future<void> showHarmonyUpdate(BuildContext context) async {
   final link = harmonyUpdateLink();
@@ -39,7 +35,8 @@ Future<void> showHarmonyUpdate(BuildContext context) async {
       content: SingleChildScrollView(child: Column(
         mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text('CI 生成的无签名 HAP 测试包。草稿仅仓库授权账号可访问；公开发布前需要安全和许可证审查。'),
+          const Text('当前版本：$appVersion'),
+          const Text('仅从 GitHub 最新正式 Release 获取无签名 HAP；如果尚未发布，请查看 Releases 页面。'),
           const SizedBox(height: 8),
           SelectableText(link),
           const SizedBox(height: 8),

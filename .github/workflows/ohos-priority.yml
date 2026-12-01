@@ -15,9 +15,9 @@ jobs:
     timeout-minutes: 45
     env:
       GH_TOKEN: ${{ github.token }}
-      # Pin the verified draft and URL independently of its mutable tag_name.
+      # Internal staging is separate from the public latest download URL.
       OHOS_DRAFT_RELEASE_ID: '464860482'
-      CLASHBROWSER_OHOS_UPDATE_URL: https://github.com/NoRegret-L/ClashBrowser/releases/download/untagged-787f0069bce67b9a52e4/clashbrowser-unsigned.hap
+      OHOS_STAGING_URL: https://github.com/NoRegret-L/ClashBrowser/releases/download/untagged-787f0069bce67b9a52e4/clashbrowser-unsigned.hap
     steps:
       - uses: actions/checkout@v4
         with:
@@ -52,13 +52,16 @@ jobs:
             -e CLASHBROWSER_OHOS_EXPERIMENTAL_JS=true \
             -e CLASHBROWSER_OHOS_BUILD_MODE=release \
             -e CLASHBROWSER_OHOS_COMPRESS_NATIVE=1 \
-            -e CLASHBROWSER_OHOS_UPDATE_URL \
             -v "$GITHUB_WORKSPACE:/workspace" -w /workspace \
             clashbrowser-ohos-ci /workspace/ci/build-ohos.sh 2>&1 | tee ohos-native.log
           mkdir -p dist/ohos-priority
           cp build/ohos/hap/*-unsigned.hap dist/ohos-priority/clashbrowser-unsigned.hap
           python3 ci/ohos-hap-size.py baseline-input/entry-default-unsigned.hap dist/ohos-priority/clashbrowser-unsigned.hap dist/ohos-priority/size-report.json sdk-input/libclash.so
           (cd dist/ohos-priority && sha256sum clashbrowser-unsigned.hap > SHA256SUMS)
+          version="$(sed -nE 's/^version: ([0-9]+\.[0-9]+\.[0-9]+\+[0-9]+)$/\1/p' pubspec.yaml)"
+          jq -n --arg version "$version" --arg sha "$GITHUB_SHA" \
+            --arg tag "v${version%+*}" --argjson code "${version##*+}" \
+            '{version:$version,tag:$tag,versionCode:$code,commit:$sha}' > dist/ohos-priority/version.json
       - name: Attach build source and dependency evidence
         run: |
           git archive --format=tar.gz -o dist/ohos-priority/build-source.tar.gz HEAD
@@ -119,7 +122,9 @@ jobs:
           actual="$(gh api "repos/$GITHUB_REPOSITORY/releases/$OHOS_DRAFT_RELEASE_ID/assets" --jq '.[] | select(.name == "clashbrowser-unsigned.hap") | .digest')"
           test "$actual" = "sha256:$expected"
           actual_url="$(gh api "repos/$GITHUB_REPOSITORY/releases/$OHOS_DRAFT_RELEASE_ID/assets" --jq '.[] | select(.name == "clashbrowser-unsigned.hap") | .browser_download_url')"
-          test "$actual_url" = "$CLASHBROWSER_OHOS_UPDATE_URL"
-          gh api --method PATCH "repos/$GITHUB_REPOSITORY/releases/$OHOS_DRAFT_RELEASE_ID" -f target_commitish="$GITHUB_SHA" --silent
+          test "$actual_url" = "$OHOS_STAGING_URL"
+          version="$(jq -er '.version' dist/ohos-priority/version.json)"
+          gh api --method PATCH "repos/$GITHUB_REPOSITORY/releases/$OHOS_DRAFT_RELEASE_ID" \
+            -f target_commitish="$GITHUB_SHA" -f name="HarmonyOS $version (review candidate, not public)" --silent
           test "$(gh api "repos/$GITHUB_REPOSITORY/releases/$OHOS_DRAFT_RELEASE_ID" --jq '.draft')" = true
-          printf '### HarmonyOS owner-only Releases draft\n\n[Unsigned HAP](%s)\n\nSHA-256: `%s`\n\nSource: `%s`\n\nNot a public release; publication hold remains.\n' "$CLASHBROWSER_OHOS_UPDATE_URL" "$expected" "$GITHUB_SHA" >> "$GITHUB_STEP_SUMMARY"
+          printf '### HarmonyOS owner-only Releases draft\n\n[Unsigned HAP](%s)\n\nSHA-256: `%s`\n\nSource: `%s`\n\nNot a public release; publication hold remains.\n' "$OHOS_STAGING_URL" "$expected" "$GITHUB_SHA" >> "$GITHUB_STEP_SUMMARY"
