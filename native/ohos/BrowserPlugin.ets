@@ -106,6 +106,21 @@ export class BrowserPlugin implements FlutterPlugin {
   private storage: MethodChannel | undefined;
   private control: MethodChannel | undefined;
   private factory: BrowserFactory | undefined;
+  private abilityContext: common.UIAbilityContext;
+  constructor(context: common.UIAbilityContext) { this.abilityContext = context; }
+  private async openUpdateLink(call: MethodCall, result: MethodResult): Promise<void> {
+    const url = call.args as string;
+    const base = 'https://github.com/NoRegret-L/ClashBrowser/releases';
+    if (typeof url !== 'string' || (url !== base &&
+        url !== base + '/download/ohos-device-test/clashbrowser-unsigned.hap' &&
+        !/^https:\/\/github\.com\/NoRegret-L\/ClashBrowser\/releases\/download\/untagged-[a-f0-9]+\/clashbrowser-unsigned\.hap$/.test(url))) {
+      result.success(false); return;
+    }
+    try {
+      await this.abilityContext.openLink(url, { appLinkingOnly: false });
+      result.success(true);
+    } catch (_) { result.success(false); }
+  }
   getUniqueClassName(): string { return 'ClashBrowserPlugin'; }
   onAttachedToEngine(binding: FlutterPluginBinding): void {
     configureAdvancedSecurity();
@@ -115,6 +130,7 @@ export class BrowserPlugin implements FlutterPlugin {
     this.storage.setMethodCallHandler({
       onMethodCall: (call: MethodCall, result: MethodResult): void => {
         if (call.method === 'directory') result.success(directory);
+        else if (call.method === 'openUpdateLink') this.openUpdateLink(call, result);
         else handleSubscriptionAsset(call, result);
       }
     });

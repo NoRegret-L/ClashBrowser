@@ -6,6 +6,7 @@ import 'core/core_adapter.dart';
 import 'core/subscription_link.dart';
 import 'core/saved_subscription.dart';
 import 'core/browser.dart';
+import 'core/update_link.dart';
 import 'core/routing_policy.dart';
 import 'core/routing_policy_page.dart';
 
@@ -228,6 +229,9 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
     final profile = _active == null ? null : _profiles[_active!];
     return Scaffold(
       appBar: AppBar(title: const Text('ClashBrowser'), actions: [
+        if (isHarmonyUpdatePlatform)
+          IconButton(tooltip: '应用更新', icon: const Icon(Icons.system_update_alt),
+            onPressed: () => showHarmonyUpdate(context)),
         IconButton(tooltip: '代理策略', icon: const Icon(Icons.tune),
           onPressed: _policyStore == null || _editingPolicy || _changingCore || _openingBrowser || _downloading ? null : _editPolicy),
       ]),

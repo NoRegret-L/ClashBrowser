@@ -76,6 +76,12 @@ class _BrowserScreenState extends State<BrowserScreen> {
   final _address = TextEditingController();
   final _addressFocus = FocusNode();
   bool _addressEdited = false;
+  bool _controlsExpanded = true;
+
+  void _toggleControls() {
+    if (_controlsExpanded) _addressFocus.unfocus();
+    setState(() => _controlsExpanded = !_controlsExpanded);
+  }
   String? _nativeSecurityMode;
   bool get _isOhos => Platform.operatingSystem == 'ohos' || Platform.operatingSystem == 'harmonyos';
   MethodChannel? _channel;
@@ -342,7 +348,10 @@ class _BrowserScreenState extends State<BrowserScreen> {
     _addressEdited = false;
     _addressFocus.unfocus();
     _address.text = url.toString();
-    setState(() => _status = '正在加载网页…');
+    setState(() {
+      _status = '正在加载网页…';
+      _controlsExpanded = false;
+    });
     _command('load', url.toString());
   }
 
@@ -445,24 +454,48 @@ class _BrowserScreenState extends State<BrowserScreen> {
       canPop: _allowPop,
       onPopInvokedWithResult: (didPop, _) { if (!didPop) _close(); },
       child: Scaffold(
+        resizeToAvoidBottomInset: true,
         appBar: AppBar(
           automaticallyImplyLeading: false,
-          title: const Text('ClashBrowser'),
+          title: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(_controlsExpanded ? 'ClashBrowser' :
+                (_tabs.active.url == null ? 'ClashBrowser' : Uri.parse(_tabs.active.url!).host),
+              maxLines: 1, overflow: TextOverflow.ellipsis),
+            if (!_controlsExpanded && _isOhos && ohosExperimentalJavaScript)
+              Text(_nativeSecurityMode == 'modern-m144:ua-unconfirmed'
+                ? 'UA 未确认 [OH43] · 隔离待验证' : '隔离待验证 · $_status',
+                maxLines: 1, overflow: TextOverflow.ellipsis,
+                style: Theme.of(context).textTheme.bodySmall),
+          ]),
           actions: [
+            IconButton(
+              tooltip: _controlsExpanded ? '收起浏览器工具栏' : '展开浏览器工具栏',
+              onPressed: _closing ? null : _toggleControls,
+              icon: Icon(_controlsExpanded ? Icons.expand_less : Icons.expand_more)),
+            IconButton(tooltip: '关闭浏览器',
+              onPressed: _closing || _switching ? null : () => _close(), icon: const Icon(Icons.close)),
+          ],
+        ),
+        body: SafeArea(
+          child: Column(children: [
+            // Keep the platform view in the same child slot when chrome changes.
+            // No overlay, gesture interception, or proxy/view recreation.
+            Column(children: [
+            if (_isOhos && _proxyTerminal) Padding(
+              padding: const EdgeInsets.all(8),
+              child: SelectableText('$_status；未开启直连回退。请复制此诊断码反馈。'),
+            ),
+            if (!_controlsExpanded && !_proxyTerminal && (!_ready || _navigationFailed))
+              Text(_status, key: const Key('browser-collapsed-status'),
+                style: Theme.of(context).textTheme.bodySmall),
+            if (_controlsExpanded) ...[
+            Wrap(alignment: WrapAlignment.end, children: [
             if (widget.policyLabel != null) IconButton(tooltip: '切换代理策略：${widget.policyLabel}',
               onPressed: _closing || _switching || _channel == null ? null : () => _close(editPolicy: true), icon: const Icon(Icons.tune)),
             IconButton(tooltip: '当前域名实际命中', onPressed: _closing || _switching || _lastRouteTarget == null ? null : _showObservedRoute, icon: const Icon(Icons.route)),
             IconButton(tooltip: '浏览历史', onPressed: _closing || _switching ? null : () => _showLibrary(false), icon: const Icon(Icons.history)),
             IconButton(tooltip: '收藏夹', onPressed: _closing || _switching ? null : () => _showLibrary(true), icon: const Icon(Icons.bookmarks_outlined)),
-            IconButton(tooltip: '关闭浏览器',
-            onPressed: _closing || _switching ? null : () => _close(), icon: const Icon(Icons.close))],
-        ),
-        body: SafeArea(
-          child: Column(children: [
-            if (_isOhos && _proxyTerminal) Padding(
-              padding: const EdgeInsets.all(8),
-              child: SelectableText('$_status；未开启直连回退。请复制此诊断码反馈。'),
-            ),
+            ]),
             Row(children: [
               Expanded(child: SizedBox(height: 46, child: ListView.builder(
                 scrollDirection: Axis.horizontal, itemCount: tabs.length,
@@ -520,7 +553,9 @@ class _BrowserScreenState extends State<BrowserScreen> {
                   _ => '等待原生模式确认',
                 },
                 style: Theme.of(context).textTheme.bodySmall),
+            ],
             const Divider(height: 1),
+            ]),
             Expanded(child: KeyedSubtree(key: ValueKey(_generation), child: _surface())),
           ]),
         ),

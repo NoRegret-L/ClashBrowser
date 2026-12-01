@@ -1,4 +1,5 @@
 import 'package:clashbrowser/core/browser.dart';
+import 'package:clashbrowser/core/update_link.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -6,6 +7,14 @@ import 'package:clashbrowser/core/core_adapter.dart';
 import 'package:clashbrowser/core/subscription.dart';
 
 void main() {
+  test('update URL only permits the fixed repository and HAP asset', () {
+    expect(harmonyUpdateLink(), harmonyPublicHap);
+    const draft = 'https://github.com/NoRegret-L/ClashBrowser/releases/download/untagged-abcdef1234/clashbrowser-unsigned.hap';
+    expect(harmonyUpdateLink(draft), draft);
+    for (final url in ['https://evil.example/file.hap', '$draft?x=1', '$draft/../other.hap', harmonyReleasePage]) {
+      expect(harmonyUpdateLink(url), harmonyPublicHap);
+    }
+  });
   test('HTTPS address normalization', () {
     expect(browserAddress('example.com')?.toString(), 'https://example.com');
     expect(browserAddress('https://example.com/a?q=b')?.host, 'example.com');
@@ -39,5 +48,16 @@ void main() {
       expect(button, findsOneWidget);
       expect(tester.widget<IconButton>(button).onPressed, isNull);
     }
+    final surface = find.byKey(const ValueKey(0));
+    final element = tester.element(surface);
+    await tester.tap(find.byTooltip('收起浏览器工具栏'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('browser-address')), findsNothing);
+    expect(tester.element(surface), same(element));
+    expect(find.byTooltip('关闭浏览器'), findsOneWidget);
+    await tester.tap(find.byTooltip('展开浏览器工具栏'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('browser-address')), findsOneWidget);
+    expect(tester.element(surface), same(element));
   });
 }

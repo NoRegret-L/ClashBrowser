@@ -71,11 +71,15 @@ if [[ "${CLASHBROWSER_EMBED_OHOS:-0}" == 1 ]]; then
   cp native/ohos/BrowserPlugin.ets "$ets/entryability/"
   cp native/ohos/ohos_view.dart.in lib/core/ohos_view.dart
   entry="$ets/entryability/EntryAbility.ets"
-  if ! grep -Fq 'new BrowserPlugin()' "$entry"; then
-    grep -Fq 'GeneratedPluginRegistrant.registerWith(flutterEngine)' "$entry"
-    perl -0pi -e 's/\A/import { BrowserPlugin } from ".\/BrowserPlugin";\n/; s/(GeneratedPluginRegistrant\.registerWith\(flutterEngine\));?/$1;\n    this.addPlugin(new BrowserPlugin());/' "$entry"
+  # Inject the host UIAbility context for user-triggered system update links.
+  if grep -Fq 'new BrowserPlugin()' "$entry"; then
+    perl -0pi -e 's/new BrowserPlugin\(\)/new BrowserPlugin(this.context)/g' "$entry"
   fi
-  grep -Fq 'new BrowserPlugin()' "$entry"
+  if ! grep -Fq 'new BrowserPlugin(this.context)' "$entry"; then
+    grep -Fq 'GeneratedPluginRegistrant.registerWith(flutterEngine)' "$entry"
+    perl -0pi -e 's/\A/import { BrowserPlugin } from ".\/BrowserPlugin";\n/; s/(GeneratedPluginRegistrant\.registerWith\(flutterEngine\));?/$1;\n    this.addPlugin(new BrowserPlugin(this.context));/' "$entry"
+  fi
+  grep -Fq 'new BrowserPlugin(this.context)' "$entry"
 fi
 rm -f analysis_options.yaml
 flutter pub get
@@ -92,7 +96,8 @@ shopt -s nullglob
 build_variant() {
   local flag="$1"
   flutter build hap --no-pub "--$build_mode" --no-codesign --target-platform=ohos-arm64 \
-    --dart-define="CLASHBROWSER_OHOS_EXPERIMENTAL_JS=$flag"
+    --dart-define="CLASHBROWSER_OHOS_EXPERIMENTAL_JS=$flag" \
+    --dart-define="CLASHBROWSER_OHOS_UPDATE_URL=${CLASHBROWSER_OHOS_UPDATE_URL:-}"
   haps=(build/ohos/hap/*-unsigned.hap)
   [[ "${#haps[@]}" -eq 1 ]]
   test -s "${haps[0]}"

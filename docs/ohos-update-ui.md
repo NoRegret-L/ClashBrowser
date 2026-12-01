@@ -1,0 +1,7 @@
+# HarmonyOS compact browsing and update channel
+
+- Navigation initiated from the address field collapses the controls. Expand/collapse is reversible; the keyed platform surface remains mounted. Startup errors remain visible. No UA, proxy, JavaScript, DOM Storage or M144 security gate changes.
+- Home toolbar "应用更新" opens a dialog for the exact CI HAP URL, with system browser and clipboard options. Only the fixed repository and asset name are allowed by both Dart and ArkTS. No automatic download or install; external browser requests are not covered by ClashBrowser proxy isolation.
+- The priority workflow prepares the owner-only `ohos-device-test` release draft and embeds its actual link. Only the trusted priority branch may upload; the draft is never published by CI. HAP ZIP checks, frozen SDK/rules checks, SHA-256 and build evidence precede upload; the uploaded HAP digest is checked afterwards. The stable draft asset is intentionally updated in place; previous run artifacts remain available according to retention policy.
+- Draft access requires an authorized GitHub account. The public URL only works if the release is explicitly published after review. A public release remains blocked pending isolation and full license review.
+- Device acceptance: load ChatGPT with Chrome compatibility UA, verify toolbar collapses and can be restored without reload, type with the keyboard open, verify scrolling/input, switch tabs, confirm visible failure state, open update link and compare download SHA256SUMS.
