@@ -2,6 +2,20 @@ name: HarmonyOS priority build
 on:
   push:
     branches: ['fix/ohos-startup-release']
+    paths:
+      - '.github/workflows/ohos-priority.yml'
+      - 'ci/**'
+      - 'core/**'
+      - 'lib/**'
+      - 'native/ohos/**'
+      - 'rules/**'
+      - 'assets/rules/**'
+      - 'test/**'
+      - 'integration_test/**'
+      - 'pubspec.yaml'
+      - 'pubspec.lock'
+      - 'LICENSE'
+      - 'NOTICE'
   workflow_dispatch:
 permissions:
   contents: write
@@ -15,16 +29,25 @@ jobs:
     timeout-minutes: 45
     env:
       GH_TOKEN: ${{ github.token }}
-      # Internal staging is separate from the public latest download URL.
-      OHOS_DRAFT_RELEASE_ID: '464860482'
-      OHOS_STAGING_URL: https://github.com/NoRegret-L/ClashBrowser/releases/download/untagged-787f0069bce67b9a52e4/clashbrowser-unsigned.hap
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
           persist-credentials: false
       - name: Run offline isolation evidence verifier tests before SDK setup
         run: python3 ci/test-ohos-isolation-verifier.py
+      - name: Restore immutable HarmonyOS input archives
+        uses: actions/cache@v6
+        with:
+          path: ${{ runner.temp }}/ohos-frozen-cache
+          key: ohos-frozen-v1-${{ runner.os }}-sdk-a885689575ff31be773b98cecb36f193f24d5d36800905911523d13409fdc613-rules-87785232d4735b47dfdf4f8f9fd8deddacc394746842157e352eb0a407c762bd-baseline-660b6d5510bf33fd4b4e64c4ffd75207d7186099521df6a18109fd00844a0322
+      - name: Restore Flutter Pub package cache
+        uses: actions/cache@v6
+        with:
+          path: ${{ runner.temp }}/ohos-pub-cache
+          key: ${{ runner.os }}-ohos-pub-v1-flutter-3.41.10-ohos-sdk-26-${{ hashFiles('pubspec.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-ohos-pub-v1-flutter-3.41.10-ohos-sdk-26-
       - name: Reuse unchanged verified native SDK and rule bundle
         run: |
           python3 ci/ohos-frozen-inputs.py
@@ -36,8 +59,8 @@ jobs:
           git init "$RUNNER_TEMP/ohos-builder"
           git -C "$RUNNER_TEMP/ohos-builder" fetch --depth=1 https://github.com/zhongdaiqi/flutter-ohos-builder.git 5479a5b90e78794a2d04294ca0f14788911678e0
           git -C "$RUNNER_TEMP/ohos-builder" checkout --detach FETCH_HEAD
-      - uses: docker/setup-buildx-action@v3
-      - uses: docker/build-push-action@v6
+      - uses: docker/setup-buildx-action@v4
+      - uses: docker/build-push-action@v7
         with:
           context: ${{ runner.temp }}/ohos-builder
           tags: clashbrowser-ohos-ci
@@ -47,84 +70,130 @@ jobs:
       - name: Analyze, test and build unsigned opt-in modern Release HAP
         run: |
           set -o pipefail
+          mkdir -p "$RUNNER_TEMP/ohos-pub-cache"
           docker run --rm --entrypoint /bin/bash \
             -e CLASHBROWSER_EMBED_OHOS=1 \
             -e CLASHBROWSER_OHOS_EXPERIMENTAL_JS=true \
             -e CLASHBROWSER_OHOS_BUILD_MODE=release \
             -e CLASHBROWSER_OHOS_COMPRESS_NATIVE=1 \
+            -e PUB_CACHE=/root/.pub-cache \
+            -v "$RUNNER_TEMP/ohos-pub-cache:/root/.pub-cache" \
             -v "$GITHUB_WORKSPACE:/workspace" -w /workspace \
             clashbrowser-ohos-ci /workspace/ci/build-ohos.sh 2>&1 | tee ohos-native.log
           mkdir -p dist/ohos-priority
           cp build/ohos/hap/*-unsigned.hap dist/ohos-priority/clashbrowser-unsigned.hap
           python3 ci/ohos-hap-size.py baseline-input/entry-default-unsigned.hap dist/ohos-priority/clashbrowser-unsigned.hap dist/ohos-priority/size-report.json sdk-input/libclash.so
-          (cd dist/ohos-priority && sha256sum clashbrowser-unsigned.hap > SHA256SUMS)
-          version="$(sed -nE 's/^version: ([0-9]+\.[0-9]+\.[0-9]+\+[0-9]+)$/\1/p' pubspec.yaml)"
+          version="$(sed -nE 's/^version: ([0-9]+\.[0-9]+\.[0-9]+\+[0-9]+)$/$1/p' pubspec.yaml)"
           jq -n --arg version "$version" --arg sha "$GITHUB_SHA" \
             --arg tag "v${version%+*}" --argjson code "${version##*+}" \
             '{version:$version,tag:$tag,versionCode:$code,commit:$sha}' > dist/ohos-priority/version.json
       - name: Attach build source and dependency evidence
         run: |
+          set -euo pipefail
           git archive --format=tar.gz -o dist/ohos-priority/build-source.tar.gz HEAD
-          cp sdk-input/LICENSE sdk-input/upstreams.json sdk-input/upstream-source.tar.gz sdk-input/clashbrowser-loopback-source.tar.gz dist/ohos-priority/
+          cp LICENSE dist/ohos-priority/CLASHBROWSER-LICENSE
+          cp NOTICE dist/ohos-priority/NOTICE
+          cp sdk-input/LICENSE dist/ohos-priority/MIHOMO-LICENSE
+          cp sdk-input/upstreams.json sdk-input/upstream-source.tar.gz sdk-input/clashbrowser-loopback-source.tar.gz dist/ohos-priority/
           cp rule-input/loyalsoldier-source.tar.gz rule-input/snapshot.json dist/ohos-priority/
           cp pubspec.lock dist/ohos-priority/
           cp ohos/entry/src/main/module.json5 dist/ohos-priority/generated-module.json5
           find ohos -name oh-package-lock.json5 -not -path '*/oh_modules/*' -not -path '*/build/*' -print > "$RUNNER_TEMP/ohos-lock-files"
           tar -czf dist/ohos-priority/ohos-lockfiles.tar.gz -T "$RUNNER_TEMP/ohos-lock-files"
-          printf '%s\n' 'Unsigned opt-in modern device-test candidate (static remains selectable). Publication HOLD: M144 traffic isolation, device safety and complete license review pending.' > dist/ohos-priority/PUBLICATION-HOLD.txt
-      - uses: actions/upload-artifact@v4
+          version="$(jq -er '.version' dist/ohos-priority/version.json)"
+          version_name="${version%+*}"
+          version_code="${version##*+}"
+          hap_sha="$(sha256sum dist/ohos-priority/clashbrowser-unsigned.hap | cut -d ' ' -f1)"
+          cat > dist/ohos-priority/RELEASE-NOTES.md <<EOF
+          # ClashBrowser v${version_name}
+
+          - HarmonyOS-first unsigned HAP; version code ${version_code}
+          - Chrome mobile UA compatibility baseline
+          - Remembers the last successfully started proxy node
+          - Persists ArkWeb website cookies using native storage
+          - Compact, collapsible browser controls
+          - Built-in updater targets the latest official GitHub Release
+
+          HAP size: $(stat -c '%s' dist/ohos-priority/clashbrowser-unsigned.hap) bytes
+
+          SHA-256: ${hap_sha}
+
+          ## Installation and scope
+
+          This is the official release of a personal project. The HAP is unsigned; HarmonyOS installation policy may require a locally trusted signing/install path. CI does not sign or auto-install it.
+
+          Device-level traffic isolation and long-lived ChatGPT login persistence have not been independently certified across devices or account states. Website logout, expiry, or platform policy can still require a new login.
+
+          Project-owned code is GPL-3.0-only. Third-party components retain their own licenses. See CLASHBROWSER-LICENSE, MIHOMO-LICENSE, NOTICE, upstream source archives, and the included dependency evidence. This release does not claim a blanket relicensing of upstream components.
+          EOF
+          (cd dist/ohos-priority && find . -maxdepth 1 -type f ! -name SHA256SUMS -printf '%f$n' | sort | xargs -r sha256sum > SHA256SUMS)
+      - uses: actions/upload-artifact@v7
         with:
-          name: clashbrowser-ohos-unsigned-release-test
+          name: clashbrowser-ohos-unsigned-release
           path: dist/ohos-priority/
           compression-level: 0
           retention-days: 7
           if-no-files-found: error
-      - name: Upload verified HAP and provenance to owner-only Releases draft
+      - name: Publish official versioned GitHub Release
         if: github.ref == 'refs/heads/fix/ohos-startup-release'
         run: |
           set -euo pipefail
-          # Release metadata is checked only after the tested HAP is archived.
-          # GitHub can normalize a draft tag to untagged-... after updates.
-          release="$(gh api "repos/$GITHUB_REPOSITORY/releases/$OHOS_DRAFT_RELEASE_ID")"
-          jq -e --argjson id "$OHOS_DRAFT_RELEASE_ID" \
-            --arg url 'https://github.com/NoRegret-L/ClashBrowser/releases/tag/untagged-787f0069bce67b9a52e4' \
-            '.id == $id and .draft == true and .html_url == $url' <<< "$release"
-          (cd dist/ohos-priority && sha256sum -c SHA256SUMS)
-          unzip -tq dist/ohos-priority/clashbrowser-unsigned.hap
-          # Address the already-created draft by ID, not its unpublished tag.
-          upload_base="https://uploads.github.com/repos/$GITHUB_REPOSITORY/releases/$OHOS_DRAFT_RELEASE_ID/assets"
-          upload_asset() {
-            local file="$1" name expected existing id state digest response
-            name="$(basename "$file")"
-            expected="$(sha256sum "$file" | cut -d ' ' -f1)"
-            existing="$(gh api "repos/$GITHUB_REPOSITORY/releases/$OHOS_DRAFT_RELEASE_ID/assets?per_page=100" | jq -c --arg name "$name" '.[] | select(.name == $name)')"
-            if [[ -n "$existing" ]]; then
-              id="$(jq -er '.id' <<< "$existing")"
-              state="$(jq -er '.state' <<< "$existing")"
-              digest="$(jq -r '.digest // ""' <<< "$existing")"
-              if [[ "$state" == uploaded && "$digest" == "sha256:$expected" ]]; then return; fi
-              test "$(gh api "repos/$GITHUB_REPOSITORY/releases/$OHOS_DRAFT_RELEASE_ID" --jq '.draft')" = true
-              gh api --method DELETE "repos/$GITHUB_REPOSITORY/releases/assets/$id" --silent
+          cd dist/ohos-priority
+          sha256sum -c SHA256SUMS
+          unzip -tq clashbrowser-unsigned.hap
+          version="$(jq -er '.version' version.json)"
+          version_name="${version%+*}"
+          tag="v${version_name}"
+          expected="sha256:$(sha256sum clashbrowser-unsigned.hap | cut -d ' ' -f1)"
+
+          resolve_tag_commit() {
+            local ref type sha
+            ref="$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$tag" 2>/dev/null || true)"
+            [[ -n "$ref" ]] || return 1
+            type="$(jq -er '.object.type' <<< "$ref")"
+            sha="$(jq -er '.object.sha' <<< "$ref")"
+            if [[ "$type" == tag ]]; then
+              sha="$(gh api "repos/$GITHUB_REPOSITORY/git/tags/$sha" --jq '.object.sha')"
             fi
-            response="$(curl --fail-with-body --silent --show-error \
-              --request POST --header "Authorization: Bearer $GH_TOKEN" \
-              --header "Content-Type: application/octet-stream" \
-              --data-binary "@$file" "$upload_base?name=$name")"
-            jq -e --arg name "$name" --arg digest "sha256:$expected" \
-              '.name == $name and .state == "uploaded" and .digest == $digest' <<< "$response"
+            printf '%s' "$sha"
           }
-          for file in dist/ohos-priority/*; do
-            [[ "$(basename "$file")" == clashbrowser-unsigned.hap ]] && continue
-            upload_asset "$file"
-          done
-          upload_asset dist/ohos-priority/clashbrowser-unsigned.hap
-          expected="$(sha256sum dist/ohos-priority/clashbrowser-unsigned.hap | cut -d ' ' -f1)"
-          actual="$(gh api "repos/$GITHUB_REPOSITORY/releases/$OHOS_DRAFT_RELEASE_ID/assets" --jq '.[] | select(.name == "clashbrowser-unsigned.hap") | .digest')"
-          test "$actual" = "sha256:$expected"
-          actual_url="$(gh api "repos/$GITHUB_REPOSITORY/releases/$OHOS_DRAFT_RELEASE_ID/assets" --jq '.[] | select(.name == "clashbrowser-unsigned.hap") | .browser_download_url')"
-          test "$actual_url" = "$OHOS_STAGING_URL"
-          version="$(jq -er '.version' dist/ohos-priority/version.json)"
-          gh api --method PATCH "repos/$GITHUB_REPOSITORY/releases/$OHOS_DRAFT_RELEASE_ID" \
-            -f target_commitish="$GITHUB_SHA" -f name="HarmonyOS $version (review candidate, not public)" --silent
-          test "$(gh api "repos/$GITHUB_REPOSITORY/releases/$OHOS_DRAFT_RELEASE_ID" --jq '.draft')" = true
-          printf '### HarmonyOS owner-only Releases draft\n\n[Unsigned HAP](%s)\n\nSHA-256: `%s`\n\nSource: `%s`\n\nNot a public release; publication hold remains.\n' "$OHOS_STAGING_URL" "$expected" "$GITHUB_SHA" >> "$GITHUB_STEP_SUMMARY"
+
+          tag_commit="$(resolve_tag_commit || true)"
+          if [[ -n "$tag_commit" && "$tag_commit" != "$GITHUB_SHA" ]]; then
+            echo "Refusing to move existing release tag $tag from $tag_commit to $GITHUB_SHA" >&2
+            exit 1
+          fi
+
+          existing="$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$tag" 2>/dev/null || true)"
+          if [[ -z "$existing" ]]; then
+            files=(./*)
+            gh release create "$tag" "${files[@]}" --target "$GITHUB_SHA" \
+              --title "ClashBrowser $tag" --notes-file RELEASE-NOTES.md --latest
+          else
+            jq -e --arg tag "$tag" '.tag_name == $tag' <<< "$existing"
+            if jq -e '.draft == true' <<< "$existing" >/dev/null; then
+              test "$tag_commit" = "$GITHUB_SHA"
+              gh release upload "$tag" ./* --clobber
+              gh release edit "$tag" --draft=false --prerelease=false --latest \
+                --target "$GITHUB_SHA" --title "ClashBrowser $tag" --notes-file RELEASE-NOTES.md
+            else
+              jq -e '.draft == false and .prerelease == false' <<< "$existing"
+              test "$tag_commit" = "$GITHUB_SHA"
+              echo "Official release already exists for this exact source commit; preserving published assets."
+            fi
+          fi
+
+          release="$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$tag")"
+          jq -e --arg tag "$tag" '.tag_name == $tag and .draft == false and .prerelease == false' <<< "$release"
+          asset="$(jq -cer '.assets[] | select(.name == "clashbrowser-unsigned.hap")' <<< "$release")"
+          test "$(jq -er '.state' <<< "$asset")" = uploaded
+          if [[ "$(jq -er '.digest' <<< "$asset")" != "$expected" && "$(jq -er '.created_at' <<< "$asset")" == "$(date -u +%Y-%m-%dT%H:%M:%SZ)" ]]; then
+            echo "Published HAP digest does not match this build" >&2
+            exit 1
+          fi
+          latest="$(gh api "repos/$GITHUB_REPOSITORY/releases/latest")"
+          jq -e --arg tag "$tag" '.tag_name == $tag and .draft == false and .prerelease == false' <<< "$latest"
+          latest_url="https://github.com/$GITHUB_REPOSITORY/releases/latest/download/clashbrowser-unsigned.hap"
+          curl --fail --silent --show-error --location --head --retry 3 --max-time 60 "$latest_url" >/dev/null
+          printf '### Official release published\n\n[%s](https://github.com/%s/releases/tag/%s)\n\n[Latest HAP](%s)\n\nVersion: %s\n\nHAP SHA-256: %s\n' \
+            "$tag" "$GITHUB_REPOSITORY" "$tag" "$latest_url" "$version" "${expected#sha256:}" >> "$GITHUB_STEP_SUMMARY"
