@@ -28,14 +28,19 @@ fi
 
 if [[ "${CLASHBROWSER_EMBED_OHOS:-0}" == 1 ]]; then
   module=ohos/entry/src/main/module.json5
-  if ! grep -q 'ohos.permission.INTERNET' "$module"; then
-    if grep -Eq '"requestPermissions"\s*:' "$module"; then
-      perl -0pi -e 's/("requestPermissions"\s*:\s*\[)/$1\n      {"name":"ohos.permission.INTERNET"},/' "$module"
-    else
-      perl -0pi -e 's/("module"\s*:\s*\{)/$1\n    "requestPermissions":[{"name":"ohos.permission.INTERNET"}],/' "$module"
+  # ArkClash's pinned socket.go uses OH_NetConn_GetDefaultNet before
+  # each outbound connect; system_dns.go also queries network properties.
+  # Both require GET_NETWORK_INFO (system_grant, normal level).
+  for perm in ohos.permission.INTERNET ohos.permission.GET_NETWORK_INFO; do
+    if ! grep -Fq "\"$perm\"" "$module"; then
+      if grep -Eq '"requestPermissions"\s*:' "$module"; then
+        PERMISSION="$perm" perl -0pi -e 's/("requestPermissions"\s*:\s*\[)/$1\n      {"name":"$ENV{PERMISSION}"},/' "$module"
+      else
+        PERMISSION="$perm" perl -0pi -e 's/("module"\s*:\s*\{)/$1\n    "requestPermissions":[{"name":"$ENV{PERMISSION}"}],/' "$module"
+      fi
     fi
-  fi
-  grep -F 'ohos.permission.INTERNET' "$module"
+    grep -F "\"$perm\"" "$module"
+  done
   # Official HAP packer compression, not a binary transform or protocol cut.
   # Opt-in for the phone-download candidate; default remains uncompressed.
   if [[ "${CLASHBROWSER_OHOS_COMPRESS_NATIVE:-0}" == 1 ]]; then
@@ -92,6 +97,11 @@ build_variant() {
   [[ "${#haps[@]}" -eq 1 ]]
   test -s "${haps[0]}"
   unzip -tq "${haps[0]}"
+  # Check the actual packed permission manifest, not just the input template.
+  if [[ "${CLASHBROWSER_EMBED_OHOS:-0}" == 1 ]]; then
+    unzip -p "${haps[0]}" module.json | jq -e '[.module.requestPermissions[].name] | (index("ohos.permission.INTERNET") != null and index("ohos.permission.GET_NETWORK_INFO") != null)'
+    echo "HAP network permissions verified"
+  fi
   ls -lh "${haps[0]}"
   # Print exact size and digests for diagnostics; the independent
   # workflow integrity gate must still pass before any upload.
