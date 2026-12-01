@@ -17,3 +17,11 @@ Project-owned code is licensed under the GNU General Public License, version 3 o
 - HarmonyOS Flutter/engine, Go, transitive Go/Dart/Gradle/OHPM/C/C++ dependencies and platform SDK components: exact terms require review. Build tools are not automatically licensed for redistribution.
 
 This is an initial inventory, not an exhaustive dependency notice or a completed legal review. See release/README.md.
+
+## Follow-up upstream permission evidence
+
+- MetaCubeX/chacha v0.1.5: direct successor 7b981d42c3baca5a004e7b0ecfb9b67ee20e583a adds only MIT LICENSE, naming Andreas Auernhammer and MetaCubeX. Preserve it plus original subdirectory licenses. Code unchanged; legal review retained.
+- rasky/go-lzo linked 96a758eda86e: direct successor ad21c35a111113348567708a4db74f998be1a4c3 changes only README to clarify GPL-2.0-or-later. Preserve original GPLv2 text and clarification, subject to reviewer confirmation.
+- RyuaNerin/testingutil v0.1.0: no LICENSE at exact tag, absent from all seven linked Go dependency records. Later MIT grant f857d1e840479b33b1af7d39eed771d12a1e3737 includes code changes. Do not claim older revision is MIT or distribute its archive without resolving rights/scope.
+
+See release/license-clarifications.json and release/licenses/evidence/. These are evidence, not a full license compatibility attestation. MPL-2.0/LGPL-3.0 and native/engine dependencies remain subject to their own terms.

@@ -1,0 +1,72 @@
+[
+  {
+    "name": "chacha",
+    "repository": "MetaCubeX/chacha",
+    "linked_revision": "07294f500ca8384015f6cc21311de7b6f093607d",
+    "clarification_revision": "7b981d42c3baca5a004e7b0ecfb9b67ee20e583a",
+    "changed_files": [
+      {
+        "filename": "LICENSE",
+        "status": "added",
+        "additions": 22,
+        "deletions": 0,
+        "changes": 22,
+        "previous_filename": null
+      }
+    ],
+    "source_file": "LICENSE",
+    "review": "license-only direct successor; retain original notices and clarification for reviewer sign-off"
+  },
+  {
+    "name": "go-lzo",
+    "repository": "rasky/go-lzo",
+    "linked_revision": "96a758eda86e0ca29bc2638000fdb0ff0a6d96d8",
+    "clarification_revision": "ad21c35a111113348567708a4db74f998be1a4c3",
+    "changed_files": [
+      {
+        "filename": "README.md",
+        "status": "modified",
+        "additions": 1,
+        "deletions": 1,
+        "changes": 2,
+        "previous_filename": null
+      }
+    ],
+    "source_file": "README.md",
+    "review": "license-only direct successor; retain original notices and clarification for reviewer sign-off"
+  },
+  {
+    "name": "testingutil",
+    "repository": "RyuaNerin/testingutil",
+    "linked_revision": "433a25c27f92475ed259dd52a8bcb0116c9d2c87",
+    "clarification_revision": "f857d1e840479b33b1af7d39eed771d12a1e3737",
+    "changed_files": [
+      {
+        "filename": "LICENSE",
+        "status": "added",
+        "additions": 21,
+        "deletions": 0,
+        "changes": 21,
+        "previous_filename": null
+      },
+      {
+        "filename": "block.go",
+        "status": "modified",
+        "additions": 252,
+        "deletions": 259,
+        "changes": 511,
+        "previous_filename": null
+      },
+      {
+        "filename": "util.go",
+        "status": "modified",
+        "additions": 76,
+        "deletions": 54,
+        "changes": 130,
+        "previous_filename": null
+      }
+    ],
+    "source_file": "LICENSE",
+    "review": "later MIT includes code changes; old version absent from seven native linked Go graphs; do not assume retroactive grant"
+  }
+]

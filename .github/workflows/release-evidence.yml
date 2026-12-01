@@ -45,7 +45,7 @@ jobs:
           compression-level: 0
           if-no-files-found: error
   review-existing:
-    if: github.event_name == 'push'
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
@@ -66,6 +66,28 @@ jobs:
         with:
           name: alpha-dependency-license-inventory
           path: ${{ runner.temp }}/alpha-review/report/
+          retention-days: 30
+          compression-level: 0
+          if-no-files-found: error
+  supplement-existing:
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Test supplemental evidence parser
+        run: python3 release/supplement-evidence.py --self-test
+      - name: Recover seven linked dependency graphs and exact logged Pub packages
+        run: python3 release/supplement-evidence.py "$RUNNER_TEMP/alpha-supplement"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: alpha-linked-source-evidence
+          path: ${{ runner.temp }}/alpha-supplement/report/
           retention-days: 30
           compression-level: 0
           if-no-files-found: error

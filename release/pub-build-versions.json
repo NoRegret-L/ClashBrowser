@@ -1,0 +1,498 @@
+{
+  "source_sha": "105d3683545c55e651201e0d3d52dbb934ba6ce0",
+  "description": "Exact successful CI log resolution rows; not original lockfile bytes or proof of historical package archive hashes.",
+  "targets": {
+    "android": {
+      "job_id": 142333838515,
+      "source_run": 46556719280,
+      "packages": [
+        {
+          "name": "async",
+          "version": "2.13.1",
+          "source": "hosted",
+          "log_line": "Z + async 2.13.1"
+        },
+        {
+          "name": "boolean_selector",
+          "version": "2.1.2",
+          "source": "hosted",
+          "log_line": "Z + boolean_selector 2.1.2"
+        },
+        {
+          "name": "characters",
+          "version": "1.4.0",
+          "source": "hosted",
+          "log_line": "Z + characters 1.4.0 (1.4.1 available)"
+        },
+        {
+          "name": "clock",
+          "version": "1.1.2",
+          "source": "hosted",
+          "log_line": "Z + clock 1.1.2 (1.1.3 available)"
+        },
+        {
+          "name": "collection",
+          "version": "1.19.1",
+          "source": "hosted",
+          "log_line": "Z + collection 1.19.1"
+        },
+        {
+          "name": "fake_async",
+          "version": "1.3.3",
+          "source": "hosted",
+          "log_line": "Z + fake_async 1.3.3"
+        },
+        {
+          "name": "ffi",
+          "version": "2.1.4",
+          "source": "hosted",
+          "log_line": "Z + ffi 2.1.4 (2.2.0 available)"
+        },
+        {
+          "name": "flutter",
+          "version": "0.0.0",
+          "source": "sdk",
+          "log_line": "Z + flutter 0.0.0 from sdk flutter"
+        },
+        {
+          "name": "flutter_test",
+          "version": "0.0.0",
+          "source": "sdk",
+          "log_line": "Z + flutter_test 0.0.0 from sdk flutter"
+        },
+        {
+          "name": "leak_tracker",
+          "version": "11.0.2",
+          "source": "hosted",
+          "log_line": "Z + leak_tracker 11.0.2"
+        },
+        {
+          "name": "leak_tracker_flutter_testing",
+          "version": "3.0.10",
+          "source": "hosted",
+          "log_line": "Z + leak_tracker_flutter_testing 3.0.10"
+        },
+        {
+          "name": "leak_tracker_testing",
+          "version": "3.0.2",
+          "source": "hosted",
+          "log_line": "Z + leak_tracker_testing 3.0.2"
+        },
+        {
+          "name": "matcher",
+          "version": "0.12.17",
+          "source": "hosted",
+          "log_line": "Z + matcher 0.12.17 (0.12.20 available)"
+        },
+        {
+          "name": "material_color_utilities",
+          "version": "0.11.1",
+          "source": "hosted",
+          "log_line": "Z + material_color_utilities 0.11.1 (0.13.1 available)"
+        },
+        {
+          "name": "meta",
+          "version": "1.16.0",
+          "source": "hosted",
+          "log_line": "Z + meta 1.16.0 (1.19.0 available)"
+        },
+        {
+          "name": "path",
+          "version": "1.9.1",
+          "source": "hosted",
+          "log_line": "Z + path 1.9.1"
+        },
+        {
+          "name": "sky_engine",
+          "version": "0.0.0",
+          "source": "sdk",
+          "log_line": "Z + sky_engine 0.0.0 from sdk flutter"
+        },
+        {
+          "name": "source_span",
+          "version": "1.10.2",
+          "source": "hosted",
+          "log_line": "Z + source_span 1.10.2"
+        },
+        {
+          "name": "stack_trace",
+          "version": "1.12.1",
+          "source": "hosted",
+          "log_line": "Z + stack_trace 1.12.1 (1.12.2 available)"
+        },
+        {
+          "name": "stream_channel",
+          "version": "2.1.4",
+          "source": "hosted",
+          "log_line": "Z + stream_channel 2.1.4"
+        },
+        {
+          "name": "string_scanner",
+          "version": "1.4.1",
+          "source": "hosted",
+          "log_line": "Z + string_scanner 1.4.1"
+        },
+        {
+          "name": "term_glyph",
+          "version": "1.2.2",
+          "source": "hosted",
+          "log_line": "Z + term_glyph 1.2.2"
+        },
+        {
+          "name": "test_api",
+          "version": "0.7.6",
+          "source": "hosted",
+          "log_line": "Z + test_api 0.7.6 (0.7.15 available)"
+        },
+        {
+          "name": "vector_math",
+          "version": "2.2.0",
+          "source": "hosted",
+          "log_line": "Z + vector_math 2.2.0 (2.4.4 available)"
+        },
+        {
+          "name": "vm_service",
+          "version": "15.4.0",
+          "source": "hosted",
+          "log_line": "Z + vm_service 15.4.0"
+        },
+        {
+          "name": "yaml",
+          "version": "3.1.3",
+          "source": "hosted",
+          "log_line": "Z + yaml 3.1.3 (3.1.4 available)"
+        }
+      ]
+    },
+    "ios": {
+      "job_id": 142333838389,
+      "source_run": 46556719280,
+      "packages": [
+        {
+          "name": "async",
+          "version": "2.13.1",
+          "source": "hosted",
+          "log_line": "Z + async 2.13.1"
+        },
+        {
+          "name": "boolean_selector",
+          "version": "2.1.2",
+          "source": "hosted",
+          "log_line": "Z + boolean_selector 2.1.2"
+        },
+        {
+          "name": "characters",
+          "version": "1.4.0",
+          "source": "hosted",
+          "log_line": "Z + characters 1.4.0 (1.4.1 available)"
+        },
+        {
+          "name": "clashbrowser_ios_probe",
+          "version": "0.0.1",
+          "source": "path",
+          "log_line": "Z + clashbrowser_ios_probe 0.0.1 from path native/ios_probe"
+        },
+        {
+          "name": "clock",
+          "version": "1.1.2",
+          "source": "hosted",
+          "log_line": "Z + clock 1.1.2 (1.1.3 available)"
+        },
+        {
+          "name": "collection",
+          "version": "1.19.1",
+          "source": "hosted",
+          "log_line": "Z + collection 1.19.1"
+        },
+        {
+          "name": "fake_async",
+          "version": "1.3.3",
+          "source": "hosted",
+          "log_line": "Z + fake_async 1.3.3"
+        },
+        {
+          "name": "ffi",
+          "version": "2.1.4",
+          "source": "hosted",
+          "log_line": "Z + ffi 2.1.4 (2.2.0 available)"
+        },
+        {
+          "name": "flutter",
+          "version": "0.0.0",
+          "source": "sdk",
+          "log_line": "Z + flutter 0.0.0 from sdk flutter"
+        },
+        {
+          "name": "flutter_test",
+          "version": "0.0.0",
+          "source": "sdk",
+          "log_line": "Z + flutter_test 0.0.0 from sdk flutter"
+        },
+        {
+          "name": "leak_tracker",
+          "version": "11.0.2",
+          "source": "hosted",
+          "log_line": "Z + leak_tracker 11.0.2"
+        },
+        {
+          "name": "leak_tracker_flutter_testing",
+          "version": "3.0.10",
+          "source": "hosted",
+          "log_line": "Z + leak_tracker_flutter_testing 3.0.10"
+        },
+        {
+          "name": "leak_tracker_testing",
+          "version": "3.0.2",
+          "source": "hosted",
+          "log_line": "Z + leak_tracker_testing 3.0.2"
+        },
+        {
+          "name": "matcher",
+          "version": "0.12.17",
+          "source": "hosted",
+          "log_line": "Z + matcher 0.12.17 (0.12.20 available)"
+        },
+        {
+          "name": "material_color_utilities",
+          "version": "0.11.1",
+          "source": "hosted",
+          "log_line": "Z + material_color_utilities 0.11.1 (0.13.1 available)"
+        },
+        {
+          "name": "meta",
+          "version": "1.16.0",
+          "source": "hosted",
+          "log_line": "Z + meta 1.16.0 (1.19.0 available)"
+        },
+        {
+          "name": "path",
+          "version": "1.9.1",
+          "source": "hosted",
+          "log_line": "Z + path 1.9.1"
+        },
+        {
+          "name": "sky_engine",
+          "version": "0.0.0",
+          "source": "sdk",
+          "log_line": "Z + sky_engine 0.0.0 from sdk flutter"
+        },
+        {
+          "name": "source_span",
+          "version": "1.10.2",
+          "source": "hosted",
+          "log_line": "Z + source_span 1.10.2"
+        },
+        {
+          "name": "stack_trace",
+          "version": "1.12.1",
+          "source": "hosted",
+          "log_line": "Z + stack_trace 1.12.1 (1.12.2 available)"
+        },
+        {
+          "name": "stream_channel",
+          "version": "2.1.4",
+          "source": "hosted",
+          "log_line": "Z + stream_channel 2.1.4"
+        },
+        {
+          "name": "string_scanner",
+          "version": "1.4.1",
+          "source": "hosted",
+          "log_line": "Z + string_scanner 1.4.1"
+        },
+        {
+          "name": "term_glyph",
+          "version": "1.2.2",
+          "source": "hosted",
+          "log_line": "Z + term_glyph 1.2.2"
+        },
+        {
+          "name": "test_api",
+          "version": "0.7.6",
+          "source": "hosted",
+          "log_line": "Z + test_api 0.7.6 (0.7.15 available)"
+        },
+        {
+          "name": "vector_math",
+          "version": "2.2.0",
+          "source": "hosted",
+          "log_line": "Z + vector_math 2.2.0 (2.4.4 available)"
+        },
+        {
+          "name": "vm_service",
+          "version": "15.4.0",
+          "source": "hosted",
+          "log_line": "Z + vm_service 15.4.0"
+        },
+        {
+          "name": "yaml",
+          "version": "3.1.3",
+          "source": "hosted",
+          "log_line": "Z + yaml 3.1.3 (3.1.4 available)"
+        }
+      ]
+    },
+    "harmonyos": {
+      "job_id": 142333838394,
+      "source_run": 46556719280,
+      "packages": [
+        {
+          "name": "async",
+          "version": "2.13.1",
+          "source": "hosted",
+          "log_line": "Z + async 2.13.1"
+        },
+        {
+          "name": "boolean_selector",
+          "version": "2.1.2",
+          "source": "hosted",
+          "log_line": "Z + boolean_selector 2.1.2"
+        },
+        {
+          "name": "characters",
+          "version": "1.4.1",
+          "source": "hosted",
+          "log_line": "Z + characters 1.4.1"
+        },
+        {
+          "name": "clock",
+          "version": "1.1.2",
+          "source": "hosted",
+          "log_line": "Z + clock 1.1.2 (1.1.3 available)"
+        },
+        {
+          "name": "collection",
+          "version": "1.19.1",
+          "source": "hosted",
+          "log_line": "Z + collection 1.19.1"
+        },
+        {
+          "name": "fake_async",
+          "version": "1.3.3",
+          "source": "hosted",
+          "log_line": "Z + fake_async 1.3.3"
+        },
+        {
+          "name": "ffi",
+          "version": "2.1.4",
+          "source": "hosted",
+          "log_line": "Z + ffi 2.1.4 (2.2.0 available)"
+        },
+        {
+          "name": "flutter",
+          "version": "0.0.0",
+          "source": "sdk",
+          "log_line": "Z + flutter 0.0.0 from sdk flutter"
+        },
+        {
+          "name": "flutter_test",
+          "version": "0.0.0",
+          "source": "sdk",
+          "log_line": "Z + flutter_test 0.0.0 from sdk flutter"
+        },
+        {
+          "name": "leak_tracker",
+          "version": "11.0.2",
+          "source": "hosted",
+          "log_line": "Z + leak_tracker 11.0.2"
+        },
+        {
+          "name": "leak_tracker_flutter_testing",
+          "version": "3.0.10",
+          "source": "hosted",
+          "log_line": "Z + leak_tracker_flutter_testing 3.0.10"
+        },
+        {
+          "name": "leak_tracker_testing",
+          "version": "3.0.2",
+          "source": "hosted",
+          "log_line": "Z + leak_tracker_testing 3.0.2"
+        },
+        {
+          "name": "matcher",
+          "version": "0.12.19",
+          "source": "hosted",
+          "log_line": "Z + matcher 0.12.19 (0.12.20 available)"
+        },
+        {
+          "name": "material_color_utilities",
+          "version": "0.13.0",
+          "source": "hosted",
+          "log_line": "Z + material_color_utilities 0.13.0 (0.13.1 available)"
+        },
+        {
+          "name": "meta",
+          "version": "1.17.0",
+          "source": "hosted",
+          "log_line": "Z + meta 1.17.0 (1.19.0 available)"
+        },
+        {
+          "name": "path",
+          "version": "1.9.1",
+          "source": "hosted",
+          "log_line": "Z + path 1.9.1"
+        },
+        {
+          "name": "sky_engine",
+          "version": "0.0.0",
+          "source": "sdk",
+          "log_line": "Z + sky_engine 0.0.0 from sdk flutter"
+        },
+        {
+          "name": "source_span",
+          "version": "1.10.2",
+          "source": "hosted",
+          "log_line": "Z + source_span 1.10.2"
+        },
+        {
+          "name": "stack_trace",
+          "version": "1.12.1",
+          "source": "hosted",
+          "log_line": "Z + stack_trace 1.12.1 (1.12.2 available)"
+        },
+        {
+          "name": "stream_channel",
+          "version": "2.1.4",
+          "source": "hosted",
+          "log_line": "Z + stream_channel 2.1.4"
+        },
+        {
+          "name": "string_scanner",
+          "version": "1.4.1",
+          "source": "hosted",
+          "log_line": "Z + string_scanner 1.4.1"
+        },
+        {
+          "name": "term_glyph",
+          "version": "1.2.2",
+          "source": "hosted",
+          "log_line": "Z + term_glyph 1.2.2"
+        },
+        {
+          "name": "test_api",
+          "version": "0.7.10",
+          "source": "hosted",
+          "log_line": "Z + test_api 0.7.10 (0.7.15 available)"
+        },
+        {
+          "name": "vector_math",
+          "version": "2.2.0",
+          "source": "hosted",
+          "log_line": "Z + vector_math 2.2.0 (2.4.4 available)"
+        },
+        {
+          "name": "vm_service",
+          "version": "15.4.0",
+          "source": "hosted",
+          "log_line": "Z + vm_service 15.4.0"
+        },
+        {
+          "name": "yaml",
+          "version": "3.1.3",
+          "source": "hosted",
+          "log_line": "Z + yaml 3.1.3 (3.1.4 available)"
+        }
+      ]
+    }
+  }
+}

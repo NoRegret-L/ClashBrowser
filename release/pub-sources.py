@@ -10,7 +10,12 @@ from urllib.parse import urlsplit
 
 out = Path(sys.argv[1])
 out.mkdir(parents=True, exist_ok=True)
-for name, version in (("yaml", "3.1.3"), ("ffi", "2.1.4")):
+packages = {("yaml", "3.1.3"), ("ffi", "2.1.4")}
+if len(sys.argv) == 3:
+    versions = json.loads(Path(sys.argv[2]).read_text())
+    packages = {(p["name"], p["version"]) for target in versions["targets"].values()
+                for p in target["packages"] if p["source"] == "hosted"}
+for name, version in sorted(packages):
     with urllib.request.urlopen(f"https://pub.dev/api/packages/{name}/versions/{version}", timeout=60) as response:
         info = json.load(response)
     url = info["archive_url"]
