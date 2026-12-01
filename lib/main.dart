@@ -333,7 +333,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
       if (mounted) setState(() {
         if (linkSaved && input != null) {
           _hasSavedLink = true;
-          _url.text = input!;
+          _url.text = input;
         }
         if (linkSaved && SavedSubscriptionFile.supported && !fileSaved) {
           _storageNotice = '订阅链接已保存，但完整订阅文件写入失败；请再次手动刷新。';

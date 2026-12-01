@@ -37,7 +37,7 @@ jobs:
       - name: Run offline isolation evidence verifier tests before SDK setup
         run: python3 ci/test-ohos-isolation-verifier.py
       - name: Prepare persistent cache directories
-        run: mkdir -p "$RUNNER_TEMP/ohos-frozen-cache" "$RUNNER_TEMP/ohos-pub-cache"
+        run: mkdir -p "$RUNNER_TEMP/ohos-frozen-cache" "$RUNNER_TEMP/ohos-pub-cache" "$RUNNER_TEMP/ohos-flutter-tool-cache"
       - name: Restore immutable HarmonyOS input archives
         id: frozen-cache
         uses: actions/cache/restore@v6
@@ -52,6 +52,12 @@ jobs:
           key: ${{ runner.os }}-ohos-pub-v1-flutter-3.41.10-ohos-sdk-26-${{ hashFiles('pubspec.lock') }}
           restore-keys: |
             ${{ runner.os }}-ohos-pub-v1-flutter-3.41.10-ohos-sdk-26-
+      - name: Restore Flutter toolchain cache
+        id: flutter-tool-cache
+        uses: actions/cache/restore@v6
+        with:
+          path: ${{ runner.temp }}/ohos-flutter-tool-cache
+          key: ${{ runner.os }}-ohos-flutter-tool-v1-builder-5479a5b90e78794a2d04294ca0f14788911678e0-flutter-3.41.10-ohos-1.0.1-sdk-26
       - name: Reuse unchanged verified native SDK and rule bundle
         run: |
           python3 ci/ohos-frozen-inputs.py
@@ -82,6 +88,7 @@ jobs:
             -e CLASHBROWSER_OHOS_COMPRESS_NATIVE=1 \
             -e PUB_CACHE=/root/.pub-cache \
             -v "$RUNNER_TEMP/ohos-pub-cache:/root/.pub-cache" \
+            -v "$RUNNER_TEMP/ohos-flutter-tool-cache:/opt/flutter/bin/cache" \
             -v "$GITHUB_WORKSPACE:/workspace" -w /workspace \
             clashbrowser-ohos-ci /workspace/ci/build-ohos.sh 2>&1 | tee ohos-native.log
           mkdir -p dist/ohos-priority
@@ -109,6 +116,13 @@ jobs:
         with:
           path: ${{ runner.temp }}/ohos-pub-cache
           key: ${{ runner.os }}-ohos-pub-v1-flutter-3.41.10-ohos-sdk-26-${{ hashFiles('pubspec.lock') }}
+      - name: Save Flutter toolchain cache for retry
+        if: always() && steps.flutter-tool-cache.outputs.cache-hit != 'true'
+        continue-on-error: true
+        uses: actions/cache/save@v6
+        with:
+          path: ${{ runner.temp }}/ohos-flutter-tool-cache
+          key: ${{ runner.os }}-ohos-flutter-tool-v1-builder-5479a5b90e78794a2d04294ca0f14788911678e0-flutter-3.41.10-ohos-1.0.1-sdk-26
       - name: Attach build source and dependency evidence
         run: |
           set -euo pipefail
