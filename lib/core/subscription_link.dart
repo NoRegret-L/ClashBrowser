@@ -15,8 +15,9 @@ class SubscriptionLink {
   }
 
   /// Explicit, user-triggered bootstrap request, not browser page traffic.
+  /// Return the complete source so it can be persisted before node selection.
   /// No automatic redirect, insecure TLS override, or credential logging.
-  static Future<SubscriptionProfile> fetch(String input) async {
+  static Future<String> fetchSource(String input) async {
     final uri = validate(input);
     final client = HttpClient();
     client.findProxy = (_) => 'DIRECT';
@@ -25,12 +26,11 @@ class SubscriptionLink {
       return await (() async {
         final request = await client.getUrl(uri);
         request.followRedirects = false;
-        request.headers.set(HttpHeaders.userAgentHeader, 'ClashBrowser/0.0.1 Clash');
+        request.headers.set(HttpHeaders.userAgentHeader, 'ClashBrowser/0.0.3 Clash');
         final response = await request.close();
         if (response.statusCode != 200) {
           throw const FormatException('Subscription download failed');
         }
-        // Resource guard, not a routing parameter: bound decompressed data.
         const maxBytes = 8 * 1024 * 1024;
         if (response.contentLength > maxBytes) {
           throw const FormatException('Subscription too large');
@@ -42,12 +42,15 @@ class SubscriptionLink {
           }
           bytes.add(chunk);
         }
-        return SubscriptionProfile.parse(utf8.decode(bytes.takeBytes()));
+        return utf8.decode(bytes.takeBytes());
       })().timeout(const Duration(seconds: 60));
     } catch (_) {
-      throw const FormatException('Subscription download or parse failed');
+      throw const FormatException('Subscription download failed');
     } finally {
       client.close(force: true);
     }
   }
+
+  static Future<SubscriptionProfile> fetch(String input) async =>
+      SubscriptionProfile.parse(await fetchSource(input));
 }

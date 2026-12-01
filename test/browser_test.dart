@@ -17,6 +17,15 @@ void main() {
       expect(isAllowedHarmonyUpdateLink(url), isFalse);
     }
   });
+  test('tvv.tw URL uses the resolved GitHub release-assets redirect', () {
+    const signed = 'https://release-assets.githubusercontent.com/github-production-release-asset/1474043862/40e6c4d0-9ca7-460b-b7b3-78d76712a024?sp=r&sv=2018-11-09&se=2026-12-01T16%3A35%3A31Z&sig=example&jwt=example';
+    final accelerated = harmonyTvvUrlForLocation(signed);
+    expect(accelerated, 'https://tvv.tw/$signed');
+    expect(isAllowedHarmonyUpdateLink(accelerated!), isTrue);
+    expect(harmonyTvvUrlForLocation('https://github.com/NoRegret-L/ClashBrowser/releases/latest/download/clashbrowser-unsigned.hap'), isNull);
+    expect(isAllowedHarmonyUpdateLink('https://tvv.tw/https://github.com/NoRegret-L/ClashBrowser/releases/latest/download/clashbrowser-unsigned.hap'), isFalse);
+    expect(isAllowedHarmonyUpdateLink('https://tvv.tw/https://evil.example/file?token=x'), isFalse);
+  });
   test('HTTPS address normalization', () {
     expect(browserAddress('example.com')?.toString(), 'https://example.com');
     expect(browserAddress('https://example.com/a?q=b')?.host, 'example.com');

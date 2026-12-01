@@ -5,6 +5,7 @@ import 'core/native_probe.dart';
 import 'core/core_adapter.dart';
 import 'core/subscription_link.dart';
 import 'core/saved_subscription.dart';
+import 'core/saved_subscription_file.dart';
 import 'core/saved_node.dart';
 import 'core/browser.dart';
 import 'core/update_link.dart';
@@ -47,8 +48,11 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
   RoutingPolicyStore? _policyStore;
   bool _editingPolicy = false;
   final _savedSubscription = SavedSubscriptionLink();
+  final _savedSubscriptionFile = SavedSubscriptionFile();
+  int? _savedProfileIndex;
   bool _restoringLink = false;
   bool _hasSavedLink = false;
+  bool _hasSavedFile = false;
   String? _storageNotice;
 
   @override
@@ -70,15 +74,27 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
       if (!mounted) return;
       if (SavedSubscriptionLink.supported) await _restoreSubscription();
       if (!mounted) return;
+      if (SavedSubscriptionFile.supported) await _restoreSavedSubscriptionFile();
+      if (!mounted) return;
       final saved = await _savedNode.read();
       if (!mounted || saved == null) return;
-      final profile = SubscriptionProfile.restoreStartupSnapshot(saved);
-      setState(() {
-        _savedNodeSnapshot = saved;
-        _profiles.add(profile);
-        _active = _profiles.length - 1;
-        _selected = profile.nodeNames.single;
-      });
+      final lastNode = SubscriptionProfile.restoreStartupSnapshot(saved);
+      final lastName = lastNode.nodeNames.single;
+      final savedIndex = _savedProfileIndex;
+      if (savedIndex != null && _profiles[savedIndex].nodeNames.contains(lastName)) {
+        setState(() {
+          _savedNodeSnapshot = saved;
+          _active = savedIndex;
+          _selected = lastName;
+        });
+      } else {
+        setState(() {
+          _savedNodeSnapshot = saved;
+          _profiles.add(lastNode);
+          _active = _profiles.length - 1;
+          _selected = lastName;
+        });
+      }
       if (_policyStore == null || !_policyStore!.persistent || _policyStore!.corrupt) {
         setState(() => _nodeNotice = '策略存储不可用，未自动启动；请检查代理策略。');
         return;
@@ -149,13 +165,53 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
     }
   }
 
-  Future<void> _forgetSubscription() async {
-    setState(() { _restoringLink = true; _storageNotice = null; });
+  Future<void> _restoreSavedSubscriptionFile() async {
     try {
-      await _savedSubscription.delete();
-      if (mounted) setState(() { _hasSavedLink = false; _url.clear(); });
+      final source = await _savedSubscriptionFile.read();
+      if (source == null) return;
+      final profile = SubscriptionProfile.parse(source);
+      if (!mounted) return;
+      setState(() {
+        _profiles.add(profile);
+        _savedProfileIndex = _profiles.length - 1;
+        _active = _savedProfileIndex;
+        _selected = profile.nodeNames.first;
+        _hasSavedFile = true;
+      });
     } catch (_) {
-      if (mounted) setState(() => _storageNotice = '删除保存的链接失败，请重试。');
+      if (mounted) setState(() =>
+          _storageNotice = '本地订阅文件读取或校验失败；未自动联网刷新。');
+    }
+  }
+
+  Future<void> _forgetSubscription() async {
+    if (_restoringLink || _downloading || _locked) return;
+    setState(() { _restoringLink = true; _storageNotice = null; });
+    final savedIndex = _savedProfileIndex;
+    try {
+      if (_nodeStorageSupported) await _savedNode.delete();
+      if (SavedSubscriptionFile.supported) await _savedSubscriptionFile.delete();
+      if (SavedSubscriptionLink.supported) await _savedSubscription.delete();
+      if (!mounted) return;
+      setState(() {
+        if (savedIndex != null && savedIndex < _profiles.length) {
+          _profiles.removeAt(savedIndex);
+          if (_active == savedIndex) {
+            _active = _profiles.isEmpty ? null : 0;
+            _selected = _profiles.isEmpty ? null : _profiles.first.nodeNames.first;
+          } else if (_active != null && _active! > savedIndex) {
+            _active = _active! - 1;
+          }
+        }
+        _savedProfileIndex = null;
+        _savedNodeSnapshot = null;
+        _hasSavedLink = false;
+        _hasSavedFile = false;
+        _url.clear();
+      });
+    } catch (_) {
+      if (mounted) setState(() =>
+          _storageNotice = '删除订阅文件或安全存储记录失败；请重试并检查本机存储。');
     } finally {
       if (mounted) setState(() => _restoringLink = false);
     }
@@ -212,36 +268,81 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
   }
   bool get _locked => _restoringNode || _changingCore || _editingPolicy || _core.state != CoreState.offline;
 
-  Future<void> _download() async {
+  Future<void> _download() => _loadSubscription(refresh: false);
+
+  Future<void> _refreshSubscription() => _loadSubscription(refresh: true);
+
+  Future<void> _loadSubscription({required bool refresh}) async {
+    if (_downloading) return;
     setState(() { _downloading = true; _error = null; });
+    var linkSaved = false;
+    var fileSaved = false;
+    String? input;
     try {
-      final input = _url.text.trim();
-      final profile = await SubscriptionLink.fetch(input);
-      if (!mounted) return;
-      var saved = false;
+      input = refresh
+          ? (await _savedSubscription.read() ?? _url.text.trim())
+          : _url.text.trim();
+      final source = await SubscriptionLink.fetchSource(input);
+      final profile = SubscriptionProfile.parse(source);
       if (SavedSubscriptionLink.supported) {
-        try {
-          await _savedSubscription.save(input);
-          saved = true;
-        } catch (_) {
-          if (mounted) setState(() => _storageNotice = '节点已导入，但链接未能安全保存。');
+        await _savedSubscription.save(input);
+        linkSaved = true;
+      }
+      // Clear a removed last node before replacing the saved source. If this
+      // secure deletion fails, retain the old file rather than restore stale credentials.
+      if (_savedNodeSnapshot != null) {
+        final previousName = SubscriptionProfile
+            .restoreStartupSnapshot(_savedNodeSnapshot!).nodeNames.single;
+        if (!profile.nodeNames.contains(previousName)) {
+          if (_nodeStorageSupported) await _savedNode.delete();
+          _savedNodeSnapshot = null;
         }
+      }
+      if (SavedSubscriptionFile.supported) {
+        await _savedSubscriptionFile.save(source);
+        fileSaved = true;
       }
       if (!mounted) return;
       setState(() {
-        _profiles.add(profile);
-        _active = _profiles.length - 1;
-        _selected = profile.nodeNames.first;
-        if (saved) {
-          _hasSavedLink = true;
+        final savedIndex = _savedProfileIndex;
+        if (refresh && savedIndex != null && savedIndex < _profiles.length) {
+          final previousSelection = _active == savedIndex ? _selected : null;
+          _profiles[savedIndex] = profile;
+          if (_active == savedIndex) {
+            _selected = previousSelection != null && profile.nodeNames.contains(previousSelection)
+                ? previousSelection : profile.nodeNames.first;
+          }
+        } else {
+          _profiles.add(profile);
+          _savedProfileIndex = _profiles.length - 1;
+          _active = _savedProfileIndex;
+          _selected = profile.nodeNames.first;
+        }
+        _url.text = input!;
+        _hasSavedLink = linkSaved || (refresh && _hasSavedLink);
+        _hasSavedFile = fileSaved || (refresh && _hasSavedFile);
+        if (SavedSubscriptionFile.supported && !fileSaved) {
+          _storageNotice = '完整订阅文件未能保存；当前节点仅在本次运行中可用。';
+        } else if (SavedSubscriptionLink.supported && !_hasSavedLink) {
+          _storageNotice = '订阅文件已保存，但订阅链接未能安全保存；下次刷新需重新输入链接。';
+        } else {
           _storageNotice = null;
-        } else if (!SavedSubscriptionLink.supported) {
-          _url.clear();
         }
       });
     } catch (_) {
-      if (mounted) setState(() => _error = '订阅下载失败：请检查 HTTPS 链接及 Clash 格式。');
-    } finally { if (mounted) setState(() => _downloading = false); }
+      if (mounted) setState(() {
+        if (linkSaved && input != null) {
+          _hasSavedLink = true;
+          _url.text = input!;
+        }
+        if (linkSaved && SavedSubscriptionFile.supported && !fileSaved) {
+          _storageNotice = '订阅链接已保存，但完整订阅文件写入失败；请再次手动刷新。';
+        }
+        _error = '订阅下载、校验或保存失败；原有本地订阅保持不变。';
+      });
+    } finally {
+      if (mounted) setState(() => _downloading = false);
+    }
   }
 
   Future<void> _toggleCore() async {
@@ -301,6 +402,10 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
   Future<void> _remove() async {
     final active = _active;
     if (active == null || _locked) return;
+    if (_savedProfileIndex == active) {
+      await _forgetSubscription();
+      return;
+    }
     final saved = _savedNodeSnapshot;
     if (saved != null && _profiles[active].nodeNames.any((name) =>
         _profiles[active].startupSnapshot(name) == saved)) {
@@ -309,6 +414,9 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
     }
     setState(() {
       _profiles.removeAt(active);
+      if (_savedProfileIndex != null && _savedProfileIndex! > active) {
+        _savedProfileIndex = _savedProfileIndex! - 1;
+      }
       _active = _profiles.isEmpty ? null : 0;
       _selected = _profiles.isEmpty ? null : _profiles.first.nodeNames.first;
       _error = null;
@@ -352,19 +460,23 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
             if (_nativeStatus != null) Text(_nativeStatus!),
             const SizedBox(height: 16),
             const Text('仅导入 Clash YAML 中的节点，不应用原订阅规则或网络设置。'),
-            Text(SavedSubscriptionLink.supported
-                ? '在本机加密保存最近的订阅链接和最近成功启动的单个节点；重启自动恢复该节点，不自动下载订阅。手动停止仅结束当前会话。'
-                : '仅保存在当前会话。'),
-            const Text('订阅下载由你主动触发，使用直连 HTTPS，不经过浏览器代理。'),
+            Text(SavedSubscriptionFile.supported
+                ? '完整订阅文件保存在本机应用私有目录；订阅链接和上次启动节点使用系统安全存储。重启后可离线恢复全部节点。'
+                : '订阅和节点仅保存在当前会话。'),
+            const Text('切换已保存订阅中的节点只读取本地文件，不重新下载。只有手动刷新才请求订阅服务器。'),
+            const Text('订阅下载使用直连 HTTPS，不经过浏览器代理；原订阅规则和网络设置不会导入。'),
             if (_storageNotice != null) Text(_storageNotice!),
             TextField(controller: _url, enabled: !_locked && !_downloading && !_restoringLink,
               obscureText: true, autocorrect: false, enableSuggestions: false,
               decoration: const InputDecoration(labelText: 'Clash HTTPS 订阅链接')),
             FilledButton(onPressed: _locked || _downloading || _restoringLink ? null : _download,
-              child: Text(_downloading ? '下载中' : '从链接导入')),
-            if (_hasSavedLink) TextButton(
+              child: Text(_downloading ? '下载中' : '下载并保存订阅')),
+            if (_hasSavedLink) OutlinedButton(
+              onPressed: _locked || _downloading || _restoringLink ? null : _refreshSubscription,
+              child: const Text('手动刷新订阅')),
+            if (_hasSavedLink || _hasSavedFile) TextButton(
               onPressed: _locked || _downloading || _restoringLink ? null : _forgetSubscription,
-              child: const Text('忘记保存的订阅链接')),
+              child: const Text('忘记保存的订阅')),
             TextField(
               key: const Key('yaml-input'),
               controller: _yaml,

@@ -114,8 +114,12 @@ export class BrowserPlugin implements FlutterPlugin {
   private async openUpdateLink(call: MethodCall, result: MethodResult): Promise<void> {
     const url = call.args as string;
     const base = 'https://github.com/NoRegret-L/ClashBrowser/releases';
+    const acceleratedPrefix =
+      'https://tvv.tw/https://release-assets.githubusercontent.com/github-production-release-asset/';
+    const accelerated = typeof url === 'string' && url.length <= 16384 &&
+      url.startsWith(acceleratedPrefix) && url.includes('?') && !url.includes('#');
     if (typeof url !== 'string' || (url !== base &&
-        url !== base + '/latest/download/clashbrowser-unsigned.hap')) {
+        url !== base + '/latest/download/clashbrowser-unsigned.hap' && !accelerated)) {
       result.success(false); return;
     }
     try {
