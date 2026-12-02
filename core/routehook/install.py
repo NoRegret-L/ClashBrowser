@@ -28,6 +28,43 @@ path.write_text(source)
 # normal origin 401 (including WWW-Authenticate).
 proxy_path = root / "listener/http/proxy.go"
 proxy_source = proxy_path.read_text()
+challenge_anchor = '\t\tresp.Header.Set("Proxy-Authenticate", "Basic")'
+if proxy_source.count(challenge_anchor) != 1:
+    raise SystemExit("Expected exactly one Mihomo proxy-auth challenge anchor")
+proxy_source = proxy_source.replace(
+    challenge_anchor,
+    '\t\tresp.Header.Set("Proxy-Authenticate", clashBrowserProxyAuthChallenge())',
+    1,
+)
+realm_target = root / "listener/http/clashbrowser_auth_realm.go"
+if realm_target.exists():
+    raise SystemExit("Proxy auth realm hook already installed")
+realm_target.write_text(
+    """package http
+
+import "sync/atomic"
+
+var clashBrowserAuthRealm atomic.Value
+
+// SetClashBrowserAuthRealm scopes browser proxy authentication to one
+// randomly generated runtime session. Empty restores Mihomo's default challenge.
+func SetClashBrowserAuthRealm(realm string) {
+    clashBrowserAuthRealm.Store(realm)
+}
+
+func clashBrowserProxyAuthChallenge() string {
+    value := clashBrowserAuthRealm.Load()
+    if value == nil {
+        return "Basic"
+    }
+    realm, ok := value.(string)
+    if !ok || realm == "" {
+        return "Basic"
+    }
+    return "Basic realm=\"" + realm + "\""
+}
+"""
+)
 anchor = "\t\t\tremoveHopByHopHeaders(resp.Header)"
 if proxy_source.count(anchor) != 1:
     raise SystemExit("Expected exactly one forwarded HTTP response anchor")
