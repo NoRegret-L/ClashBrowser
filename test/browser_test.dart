@@ -17,14 +17,25 @@ void main() {
       expect(isAllowedHarmonyUpdateLink(url), isFalse);
     }
   });
-  test('tvv.tw URL uses the resolved GitHub release-assets redirect', () {
-    const signed = 'https://release-assets.githubusercontent.com/github-production-release-asset/1474043862/40e6c4d0-9ca7-460b-b7b3-78d76712a024?sp=r&sv=2018-11-09&se=2026-12-01T16%3A35%3A31Z&sig=example&jwt=example';
-    final accelerated = harmonyTvvUrlForLocation(signed);
-    expect(accelerated, 'https://tvv.tw/$signed');
+  test('tvv.tw URL uses the validated versioned GitHub release path', () {
+    final accelerated = harmonyTvvUrlForTag('v0.0.4');
+    expect(
+      accelerated,
+      'https://tvv.tw/github.com/NoRegret-L/ClashBrowser/releases/download/v0.0.4/clashbrowser-unsigned.hap',
+    );
     expect(isAllowedHarmonyUpdateLink(accelerated!), isTrue);
-    expect(harmonyTvvUrlForLocation('https://github.com/NoRegret-L/ClashBrowser/releases/latest/download/clashbrowser-unsigned.hap'), isNull);
-    expect(isAllowedHarmonyUpdateLink('https://tvv.tw/https://github.com/NoRegret-L/ClashBrowser/releases/latest/download/clashbrowser-unsigned.hap'), isFalse);
-    expect(isAllowedHarmonyUpdateLink('https://tvv.tw/https://evil.example/file?token=x'), isFalse);
+    expect(harmonyTvvUrlForTag('v0.0.4-rc1'), isNull);
+    expect(harmonyTvvUrlForTag('v0.0.4/../../other'), isNull);
+    expect(
+      isAllowedHarmonyUpdateLink(
+        'https://tvv.tw/https://github.com/NoRegret-L/ClashBrowser/releases/latest/download/clashbrowser-unsigned.hap',
+      ),
+      isFalse,
+    );
+    expect(
+      isAllowedHarmonyUpdateLink('https://tvv.tw/github.com/other/repo/releases/download/v0.0.4/clashbrowser-unsigned.hap'),
+      isFalse,
+    );
   });
   test('HTTPS address normalization', () {
     expect(browserAddress('example.com')?.toString(), 'https://example.com');

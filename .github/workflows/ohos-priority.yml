@@ -102,6 +102,12 @@ jobs:
           jq -n --arg version "$version" --arg sha "$GITHUB_SHA" \
             --arg tag "v$version_name" --argjson code "$version_code" \
             '{version:$version,tag:$tag,versionCode:$code,commit:$sha}' > dist/ohos-priority/version.json
+      - name: Restore runner ownership of Flutter caches
+        if: always()
+        run: |
+          sudo chown -R "$(id -u):$(id -g)" \
+            "$RUNNER_TEMP/ohos-pub-cache" \
+            "$RUNNER_TEMP/ohos-flutter-tool-cache"
       - name: Save immutable input cache for retry
         if: always() && steps.frozen-cache.outputs.cache-hit != 'true'
         continue-on-error: true
