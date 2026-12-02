@@ -1,6 +1,23 @@
 name: HarmonyOS priority build
 on:
   push:
+    branches: ['fix/ohos-startup-release', 'feat/browser-first-experience']
+    paths:
+      - '.github/workflows/ohos-priority.yml'
+      - 'ci/**'
+      - 'core/**'
+      - 'lib/**'
+      - 'native/ohos/**'
+      - 'rules/**'
+      - 'assets/rules/**'
+      - 'assets/icons/**'
+      - 'test/**'
+      - 'integration_test/**'
+      - 'pubspec.yaml'
+      - 'pubspec.lock'
+      - 'LICENSE'
+      - 'NOTICE'
+  pull_request:
     branches: ['fix/ohos-startup-release']
     paths:
       - '.github/workflows/ohos-priority.yml'
@@ -10,6 +27,7 @@ on:
       - 'native/ohos/**'
       - 'rules/**'
       - 'assets/rules/**'
+      - 'assets/icons/**'
       - 'test/**'
       - 'integration_test/**'
       - 'pubspec.yaml'
@@ -24,7 +42,29 @@ concurrency:
   group: ohos-priority-${{ github.ref }}
   cancel-in-progress: true
 jobs:
+  flutter-check:
+    name: Fast Flutter analysis and tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2
+        with:
+          flutter-version: '3.41.10'
+          channel: stable
+          cache: true
+          pub-cache: true
+      - name: Analyze and test before provisioning the HarmonyOS SDK
+        run: |
+          flutter pub get
+          flutter analyze --no-pub lib test
+          flutter test --no-pub
+
   harmonyos:
+    needs: [flutter-check]
     runs-on: ubuntu-latest
     timeout-minutes: 45
     env:
@@ -86,6 +126,7 @@ jobs:
             -e CLASHBROWSER_OHOS_EXPERIMENTAL_JS=true \
             -e CLASHBROWSER_OHOS_BUILD_MODE=release \
             -e CLASHBROWSER_OHOS_COMPRESS_NATIVE=1 \
+            -e CLASHBROWSER_SKIP_FLUTTER_CHECKS=1 \
             -e PUB_CACHE=/root/.pub-cache \
             -v "$RUNNER_TEMP/ohos-pub-cache:/root/.pub-cache" \
             -v "$RUNNER_TEMP/ohos-flutter-tool-cache:/opt/flutter/bin/cache" \
@@ -153,7 +194,10 @@ jobs:
           - Chrome mobile UA compatibility baseline
           - Remembers the last successfully started proxy node
           - Persists ArkWeb website cookies using native storage
-          - Compact, collapsible browser controls
+          - Browser-first home with HTTPS address/search and common-site shortcuts
+          - Automatic restore/start of the last saved proxy node; first saved node is used once if no node choice exists
+          - New HarmonyOS application, launcher and splash icon
+          - Compact browser controls and bottom navigation
           - Built-in updater queries latest official Release metadata through tvv.tw's GitHub API proxy, builds a version-pinned tvv.tw HAP link, and keeps GitHub direct fallback
           - Saves the complete imported Clash subscription in app-private storage; node switching uses the local saved file, and only manual refresh downloads it again
 
