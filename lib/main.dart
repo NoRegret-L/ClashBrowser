@@ -600,18 +600,26 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
       appBar: AppBar(
         leading: IconButton(tooltip: '返回浏览器', onPressed: _returnHome, icon: const Icon(Icons.arrow_back)),
         title: const Text('订阅与代理设置'),
-        actions: [
-        if (isHarmonyUpdatePlatform)
-          IconButton(tooltip: '应用更新', icon: const Icon(Icons.system_update_alt),
-            onPressed: () => showHarmonyUpdate(context)),
-        IconButton(tooltip: '代理策略', icon: const Icon(Icons.tune),
-          onPressed: _policyStore == null || _restoringNode || _editingPolicy || _changingCore || _openingBrowser || _downloading ? null : _editPolicy),
-      ]),
+      ),
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.all(16),
           children: [
             Text('当前策略：${_policy.mode.label}'),
+            OutlinedButton.icon(
+              onPressed: _policyStore == null || _restoringNode || _editingPolicy ||
+                      _changingCore || _openingBrowser || _downloading
+                  ? null
+                  : _editPolicy,
+              icon: const Icon(Icons.tune),
+              label: const Text('编辑代理策略'),
+            ),
+            if (isHarmonyUpdatePlatform)
+              OutlinedButton.icon(
+                onPressed: () => showHarmonyUpdate(context),
+                icon: const Icon(Icons.system_update_alt),
+                label: const Text('检查应用更新'),
+              ),
             if (_restoringNode) const Text('正在恢复上次节点…'),
             if (_nodeNotice != null) Text(_nodeNotice!),
             if (_autoStartDisabled)
