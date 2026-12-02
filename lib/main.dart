@@ -128,11 +128,10 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
         return;
       }
       _endpoint = await _startCore();
-      if (saved == null) await _rememberStartedNode();
-      if (mounted) {
-        setState(() => _nodeNotice = saved == null
-            ? '已自动启动已保存订阅中的首个节点'
-            : '已自动启动上次使用的节点');
+      if (saved == null) {
+        await _rememberStartedNode();
+      } else if (mounted) {
+        setState(() => _nodeNotice = '已自动启动上次使用的节点');
       }
     } catch (_) {
       if (mounted) setState(() {
