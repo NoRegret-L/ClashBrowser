@@ -35,6 +35,11 @@ void main() {
       'proxies: [{name: big, type: http, server: b.example, port: 80, password: ${List.filled(1024, "x").join()}}]');
     await expectLater(store.save(big.startupSnapshot('big')), throwsFormatException);
     expect(await store.read(), snapshot);
+    await store.disableAutoStart();
+    expect(await store.read(), SavedNode.autoStartDisabledMarker);
+    // A deliberate new node save replaces the opt-out marker.
+    await store.save(snapshot);
+    expect(await store.read(), snapshot);
     await store.delete();
     expect(await store.read(), isNull);
   });
