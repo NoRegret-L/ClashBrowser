@@ -25,13 +25,7 @@ void main() {
     expect(find.text('Demo'), findsOneWidget);
     expect(find.text('代理未就绪 · 浏览器网络已禁用'), findsOneWidget);
     final deleteButton = find.widgetWithText(OutlinedButton, '删除配置');
-    // ListView's outer Scrollable is visited before nested editable fields.
-    final pageScroll = find.descendant(
-      of: find.byType(ListView),
-      matching: find.byType(Scrollable),
-    ).first;
-    await tester.scrollUntilVisible(deleteButton,
-        tester.getSize(pageScroll).height / 2, scrollable: pageScroll);
+    await tester.ensureVisible(deleteButton);
     await tester.pumpAndSettle();
     expect(deleteButton.hitTestable(), findsOneWidget);
     await tester.tap(deleteButton.hitTestable());
