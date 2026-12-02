@@ -37,9 +37,17 @@ void main() {
       isFalse,
     );
   });
-  test('HTTPS address normalization', () {
+  test('HTTPS address and port normalization', () {
     expect(browserAddress('example.com')?.toString(), 'https://example.com');
+    expect(browserAddress('example.com:8443/path')?.toString(),
+        'https://example.com:8443/path');
     expect(browserAddress('https://example.com/a?q=b')?.host, 'example.com');
+  });
+  test('search phrases are encoded as HTTPS search URLs', () {
+    final uri = browserAddress('clash browser harmonyos');
+    expect(uri?.scheme, 'https');
+    expect(uri?.host, 'www.google.com');
+    expect(uri?.queryParameters['q'], 'clash browser harmonyos');
   });
   test('rejects cleartext, credentials, local and unsupported schemes', () {
     for (final value in ['http://example.com', 'file:///etc/passwd',
@@ -62,8 +70,13 @@ void main() {
       'proxies: [{name: test, type: http, server: proxy.example, port: 80}]');
     final endpoint = await ChannelCoreAdapter(channel: channel).start(
       profile, selectedNode: 'test');
-    await tester.pumpWidget(MaterialApp(home: BrowserScreen(endpoint: endpoint)));
+    await tester.pumpWidget(MaterialApp(home: BrowserScreen(
+      endpoint: endpoint, initialUrl: 'https://example.com/start')));
     expect(find.byKey(const Key('browser-address')), findsOneWidget);
+    expect(
+      tester.widget<TextField>(find.byKey(const Key('browser-address'))).controller!.text,
+      'https://example.com/start',
+    );
     for (final label in ['打开', '后退', '前进', '刷新', '停止加载']) {
       final button = find.byWidgetPredicate((widget) =>
         widget is IconButton && widget.tooltip == label);

@@ -20,7 +20,20 @@ class ClashBrowser extends StatelessWidget {
   @override
   Widget build(BuildContext context) => MaterialApp(
     title: 'ClashBrowser',
-    theme: ThemeData(colorSchemeSeed: Colors.indigo, useMaterial3: true),
+    theme: ThemeData(
+      colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF2458C7)),
+      useMaterial3: true,
+      scaffoldBackgroundColor: const Color(0xFFF5F7FB),
+      appBarTheme: const AppBarTheme(centerTitle: false),
+      inputDecorationTheme: InputDecorationTheme(
+        filled: true,
+        fillColor: Colors.white,
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.all(Radius.circular(18)),
+          borderSide: BorderSide.none,
+        ),
+      ),
+    ),
     home: const SubscriptionScreen(),
   );
 }
@@ -38,10 +51,13 @@ class SubscriptionScreen extends StatefulWidget {
 class _SubscriptionScreenState extends State<SubscriptionScreen> {
   final _yaml = TextEditingController();
   final _url = TextEditingController();
+  final _homeAddress = TextEditingController();
+  bool _settingsVisible = false;
   late final CoreAdapter _core = widget.core ?? ChannelCoreAdapter();
   late final SavedNode _savedNode = widget.savedNode ?? SavedNode();
   bool get _nodeStorageSupported => widget.savedNode != null || SavedNode.supported;
   bool _restoringNode = false;
+  bool _autoStartDisabled = false;
   String? _savedNodeSnapshot;
   String? _nodeNotice;
   RoutingPolicy _policy = RoutingPolicy();
@@ -77,30 +93,53 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
       if (SavedSubscriptionFile.supported) await _restoreSavedSubscriptionFile();
       if (!mounted) return;
       final saved = await _savedNode.read();
-      if (!mounted || saved == null) return;
-      final lastNode = SubscriptionProfile.restoreStartupSnapshot(saved);
-      final lastName = lastNode.nodeNames.single;
-      final savedIndex = _savedProfileIndex;
-      if (savedIndex != null && _profiles[savedIndex].nodeNames.contains(lastName)) {
+      if (!mounted) return;
+      if (saved == SavedNode.autoStartDisabledMarker) {
         setState(() {
-          _savedNodeSnapshot = saved;
-          _active = savedIndex;
-          _selected = lastName;
+          _autoStartDisabled = true;
+          _nodeNotice = '已关闭自动启动；下次打开不会自动启动代理。';
+        });
+        return;
+      }
+      if (saved != null) {
+        final lastNode = SubscriptionProfile.restoreStartupSnapshot(saved);
+        final lastName = lastNode.nodeNames.single;
+        final savedIndex = _savedProfileIndex;
+        if (savedIndex != null && _profiles[savedIndex].nodeNames.contains(lastName)) {
+          setState(() {
+            _savedNodeSnapshot = saved;
+            _active = savedIndex;
+            _selected = lastName;
+          });
+        } else {
+          setState(() {
+            _savedNodeSnapshot = saved;
+            _profiles.add(lastNode);
+            _active = _profiles.length - 1;
+            _selected = lastName;
+          });
+        }
+      } else if (_savedProfileIndex != null) {
+        // A saved subscription without a saved node starts its first valid
+        // node once; the successful choice is then persisted for next launch.
+        final index = _savedProfileIndex!;
+        setState(() {
+          _active = index;
+          _selected = _profiles[index].nodeNames.first;
         });
       } else {
-        setState(() {
-          _savedNodeSnapshot = saved;
-          _profiles.add(lastNode);
-          _active = _profiles.length - 1;
-          _selected = lastName;
-        });
+        return;
       }
       if (_policyStore == null || !_policyStore!.persistent || _policyStore!.corrupt) {
-        setState(() => _nodeNotice = '策略存储不可用，未自动启动；请检查代理策略。');
+        setState(() => _nodeNotice = '策略存储不可用，代理保持关闭；请检查代理策略。');
         return;
       }
       _endpoint = await _startCore();
-      if (mounted) setState(() => _nodeNotice = '已自动启动上次使用的节点');
+      if (saved == null) {
+        await _rememberStartedNode();
+      } else if (mounted) {
+        setState(() => _nodeNotice = '已自动启动上次使用的节点');
+      }
     } catch (_) {
       if (mounted) setState(() {
         _endpoint = null;
@@ -112,7 +151,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
   }
 
   Future<void> _rememberStartedNode() async {
-    if (!_nodeStorageSupported) return;
+    if (!_nodeStorageSupported || _autoStartDisabled) return;
     final snapshot = _profiles[_active!].startupSnapshot(_selected!);
     try {
       await _savedNode.save(snapshot);
@@ -139,13 +178,40 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
     if (_restoringNode || _changingCore || _editingPolicy || _openingBrowser) return;
     setState(() => _restoringNode = true);
     try {
-      await _savedNode.delete();
+      await _savedNode.disableAutoStart();
       if (mounted) setState(() {
         _savedNodeSnapshot = null;
+        _autoStartDisabled = true;
         _nodeNotice = '已取消下次自动启动；当前连接不受影响。';
       });
     } catch (_) {
       if (mounted) setState(() => _nodeNotice = '清除自动启动记录失败，请重试。');
+    } finally {
+      if (mounted) setState(() => _restoringNode = false);
+    }
+  }
+
+  Future<void> _enableAutoStart() async {
+    if (_restoringNode || _changingCore || _editingPolicy || _openingBrowser || _downloading) return;
+    setState(() => _restoringNode = true);
+    try {
+      if (_active == null || _selected == null) {
+        await _savedNode.delete();
+        if (mounted) setState(() {
+          _autoStartDisabled = false;
+          _nodeNotice = '已恢复自动启动；保存订阅后将自动启动首个节点。';
+        });
+        return;
+      }
+      final snapshot = _profiles[_active!].startupSnapshot(_selected!);
+      await _savedNode.save(snapshot);
+      if (mounted) setState(() {
+        _savedNodeSnapshot = snapshot;
+        _autoStartDisabled = false;
+        _nodeNotice = '已恢复自动启动；下次启动将恢复当前节点。';
+      });
+    } catch (_) {
+      if (mounted) setState(() => _nodeNotice = '恢复自动启动失败，请检查安全存储。');
     } finally {
       if (mounted) setState(() => _restoringNode = false);
     }
@@ -205,6 +271,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
         }
         _savedProfileIndex = null;
         _savedNodeSnapshot = null;
+        _autoStartDisabled = false;
         _hasSavedLink = false;
         _hasSavedFile = false;
         _url.clear();
@@ -252,19 +319,103 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
   bool _openingBrowser = false;
   CoreEndpoint? _endpoint;
 
-  Future<void> _openBrowser() async {
+  Future<void> _openBrowser({
+    String? initialUrl,
+    bool modernRequested = false,
+    bool chromeCompatibility = false,
+  }) async {
     final endpoint = _endpoint;
-    if (endpoint == null || _core.state != CoreState.listenerReady || _openingBrowser || _restoringNode) return;
-    setState(() { _openingBrowser = true; _error = null; });
+    if (endpoint == null || _core.state != CoreState.listenerReady) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('代理尚未就绪；网页访问保持关闭，不会直连。')),
+        );
+      }
+      return;
+    }
+    if (_openingBrowser || _restoringNode) return;
+    setState(() {
+      _openingBrowser = true;
+      _error = null;
+      _settingsVisible = false;
+    });
     var editRequested = false;
     try {
-      editRequested = await BrowserBridge.open(context, endpoint, policyLabel: _policy.mode.label);
+      editRequested = await BrowserBridge.open(
+        context,
+        endpoint,
+        policyLabel: _policy.mode.label,
+        initialUrl: initialUrl,
+        modernRequested: modernRequested,
+        chromeCompatibility: chromeCompatibility,
+      );
     } catch (_) {
       if (mounted) setState(() => _error = '浏览器打开失败：原生代理未就绪或不兼容。');
     } finally {
       if (mounted) setState(() => _openingBrowser = false);
     }
     if (mounted && editRequested) await _editPolicy();
+  }
+
+  void _openSettings() {
+    if (_settingsVisible) return;
+    setState(() => _settingsVisible = true);
+  }
+
+  void _returnHome() {
+    if (!_settingsVisible) return;
+    setState(() => _settingsVisible = false);
+  }
+
+  Future<void> _openHomeAddress() async {
+    final uri = browserAddress(_homeAddress.text);
+    if (uri == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('请输入有效的 HTTPS 网址或搜索内容。')),
+      );
+      return;
+    }
+    if (_endpoint == null || _core.state != CoreState.listenerReady) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('请先导入订阅并启动代理；当前不会尝试直连。')),
+      );
+      return;
+    }
+    await _openBrowser(initialUrl: uri.toString());
+  }
+
+  Future<void> _openQuickLink(String url) async {
+    _homeAddress.text = url;
+    await _openHomeAddress();
+  }
+
+  Widget _quickSite(IconData icon, String label, String url) {
+    return SizedBox(
+      width: 76,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(18),
+        onTap: () => _openQuickLink(url),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 4),
+          child: Column(
+            children: [
+              Container(
+                width: 48,
+                height: 48,
+                decoration: BoxDecoration(
+                  color: Theme.of(context).colorScheme.primaryContainer,
+                  borderRadius: BorderRadius.circular(16),
+                ),
+                child: Icon(icon, color: Theme.of(context).colorScheme.onPrimaryContainer),
+              ),
+              const SizedBox(height: 7),
+              Text(label, maxLines: 1, overflow: TextOverflow.ellipsis,
+                  style: Theme.of(context).textTheme.labelMedium),
+            ],
+          ),
+        ),
+      ),
+    );
   }
   bool get _locked => _restoringNode || _changingCore || _editingPolicy || _core.state != CoreState.offline;
 
@@ -329,6 +480,20 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
           _storageNotice = null;
         }
       });
+      // A newly imported or refreshed saved subscription is ready to use
+      // immediately. Startup still goes through the normal authenticated core
+      // and persisted routing policy; failures leave browser navigation closed.
+      if (mounted && !_autoStartDisabled && _core.state == CoreState.offline &&
+          _policyStore != null && _policyStore!.persistent && !_policyStore!.corrupt) {
+        try {
+          _endpoint = await _startCore();
+          await _rememberStartedNode();
+          if (mounted) setState(() => _settingsVisible = false);
+        } catch (_) {
+          if (mounted) setState(() =>
+              _nodeNotice = '订阅已保存，但代理自动启动失败；网页仍保持关闭，请检查节点。');
+        }
+      }
     } catch (_) {
       if (mounted) setState(() {
         if (linkSaved && input != null) {
@@ -358,7 +523,12 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
       }
     } catch (_) {
       if (mounted) setState(() => _error = '内核操作失败，网页保持禁用。');
-    } finally { if (mounted) setState(() => _changingCore = false); }
+    } finally {
+      if (mounted) setState(() {
+        _changingCore = false;
+        if (_core.state == CoreState.listenerReady) _settingsVisible = false;
+      });
+    }
   }
   final _profiles = <SubscriptionProfile>[];
   int? _active;
@@ -381,6 +551,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
   void dispose() {
     _yaml.dispose();
     _url.dispose();
+    _homeAddress.dispose();
     super.dispose();
   }
 
@@ -423,35 +594,52 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
     });
   }
 
-  @override
-  Widget build(BuildContext context) {
+  Widget _buildSettingsPage() {
     final profile = _active == null ? null : _profiles[_active!];
     return Scaffold(
-      appBar: AppBar(title: const Text('ClashBrowser'), actions: [
-        if (isHarmonyUpdatePlatform)
-          IconButton(tooltip: '应用更新', icon: const Icon(Icons.system_update_alt),
-            onPressed: () => showHarmonyUpdate(context)),
-        IconButton(tooltip: '代理策略', icon: const Icon(Icons.tune),
-          onPressed: _policyStore == null || _restoringNode || _editingPolicy || _changingCore || _openingBrowser || _downloading ? null : _editPolicy),
-      ]),
+      appBar: AppBar(
+        leading: IconButton(tooltip: '返回浏览器', onPressed: _returnHome, icon: const Icon(Icons.arrow_back)),
+        title: const Text('订阅与代理设置'),
+      ),
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.all(16),
           children: [
             Text('当前策略：${_policy.mode.label}'),
+            OutlinedButton(
+              onPressed: _policyStore == null || _restoringNode || _editingPolicy ||
+                      _changingCore || _openingBrowser || _downloading
+                  ? null
+                  : _editPolicy,
+              child: const Text('编辑代理策略'),
+            ),
+            if (isHarmonyUpdatePlatform)
+              TextButton(
+                onPressed: () => showHarmonyUpdate(context),
+                child: const Text('检查应用更新'),
+              ),
             if (_restoringNode) const Text('正在恢复上次节点…'),
             if (_nodeNotice != null) Text(_nodeNotice!),
-            if (_savedNodeSnapshot != null)
-              TextButton(onPressed: _restoringNode || _changingCore || _editingPolicy || _openingBrowser ? null : _forgetSavedNode,
-                child: const Text('取消下次自动启动')),
+            if (_autoStartDisabled)
+              TextButton(
+                onPressed: _restoringNode || _changingCore || _editingPolicy || _openingBrowser || _downloading
+                    ? null : _enableAutoStart,
+                child: const Text('恢复自动启动'),
+              )
+            else if (_savedNodeSnapshot != null)
+              TextButton(
+                onPressed: _restoringNode || _changingCore || _editingPolicy || _openingBrowser
+                    ? null : _forgetSavedNode,
+                child: const Text('取消下次自动启动'),
+              ),
             if (_policyStore?.corrupt == true) const Text('策略文件损坏，已回退严格模式，请检查配置。'),
             if (_core.state != CoreState.listenerReady || _endpoint == null)
               const Text('代理未就绪 · 浏览器网络已禁用')
             else ...[
-              const Text('本地代理已启动 · 浏览器实验模式（仅 HTTPS）'),
-              const Text('需真机验证代理认证及流量隔离；不要用于敏感会话。'),
+              const Text('代理内核已启动 · 浏览器仅接受 HTTPS 网页'),
+              const Text('网页只在 ArkWeb 原生代理确认后加载；失败时不会直连。'),
               FilledButton(onPressed: _restoringNode || _openingBrowser || _changingCore || _editingPolicy ? null : _openBrowser,
-                child: const Text('打开实验浏览器')),
+                child: const Text('打开浏览器')),
             ],
             OutlinedButton(
               onPressed: _probing ? null : _probe,
@@ -481,8 +669,10 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
               key: const Key('yaml-input'),
               controller: _yaml,
               enabled: !_locked && !_downloading,
+              keyboardType: TextInputType.multiline,
+              textInputAction: TextInputAction.newline,
               minLines: 3,
-              maxLines: 6,
+              maxLines: null,
               autocorrect: false,
               enableSuggestions: false,
               decoration: const InputDecoration(labelText: '粘贴 Clash YAML'),
@@ -526,6 +716,230 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
           ],
         ),
       ),
+    );
+  }
+
+  Widget _buildHomePage() {
+    final ready = _endpoint != null && _core.state == CoreState.listenerReady;
+    final hasProfile = _profiles.isNotEmpty;
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('ClashBrowser'),
+        actions: [
+          IconButton(
+            tooltip: '订阅与节点管理',
+            onPressed: _openSettings,
+            icon: const Icon(Icons.settings_outlined),
+          ),
+          PopupMenuButton<String>(
+            tooltip: '更多',
+            onSelected: (value) {
+              switch (value) {
+                case 'settings':
+                  _openSettings();
+                  break;
+                case 'policy':
+                  _editPolicy();
+                  break;
+                case 'modern-native':
+                  _openBrowser(modernRequested: true);
+                  break;
+                case 'modern-chrome':
+                  _openBrowser(modernRequested: true, chromeCompatibility: true);
+                  break;
+                case 'update':
+                  if (isHarmonyUpdatePlatform) showHarmonyUpdate(context);
+                  break;
+              }
+            },
+            itemBuilder: (context) => [
+              const PopupMenuItem(value: 'settings', child: Text('订阅与节点管理')),
+              const PopupMenuItem(value: 'policy', child: Text('代理策略')),
+              if (ohosExperimentalJavaScript)
+                const PopupMenuItem(value: 'modern-native', child: Text('现代网页模式 · 鸿蒙 UA（实验）')),
+              if (ohosExperimentalJavaScript)
+                const PopupMenuItem(value: 'modern-chrome', child: Text('现代网页模式 · Chrome 移动 UA（实验）')),
+              if (isHarmonyUpdatePlatform)
+                const PopupMenuItem(value: 'update', child: Text('检查应用更新')),
+            ],
+          ),
+        ],
+      ),
+      body: SafeArea(
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(18, 12, 18, 24),
+          children: [
+            Card(
+              elevation: 0,
+              color: ready
+                  ? const Color(0xFFEAF6EF)
+                  : Theme.of(context).colorScheme.surfaceContainerHighest,
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
+              child: ListTile(
+                contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                isThreeLine: true,
+                leading: Icon(
+                  ready ? Icons.shield_rounded : Icons.shield_outlined,
+                  size: 34,
+                  color: ready ? const Color(0xFF16834A) : Theme.of(context).colorScheme.primary,
+                ),
+                title: Text(
+                  _restoringNode
+                      ? '正在恢复代理'
+                      : ready ? '代理内核已就绪' : '代理未就绪',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: Theme.of(context).textTheme.titleMedium,
+                ),
+                subtitle: Text(
+                  ready
+                      ? (_selected ?? '已连接') + ' · 网页在原生代理确认后加载'
+                      : '网页访问保持关闭；不会自动切换到直连',
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+                trailing: _restoringNode
+                    ? const SizedBox(
+                        width: 22,
+                        height: 22,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : IconButton(
+                        tooltip: '代理设置',
+                        onPressed: _openSettings,
+                        icon: const Icon(Icons.tune),
+                      ),
+              ),
+            ),
+            if (_nodeNotice != null) ...[
+              const SizedBox(height: 8),
+              Text(_nodeNotice!, style: Theme.of(context).textTheme.bodySmall),
+            ],
+            if (_policyStore?.corrupt == true)
+              const Padding(
+                padding: EdgeInsets.only(top: 8),
+                child: Text('代理策略文件异常，已保持严格关闭。请进入设置检查。'),
+              ),
+            const SizedBox(height: 24),
+            Text('搜索或输入网址', style: Theme.of(context).textTheme.titleLarge),
+            const SizedBox(height: 10),
+            Card(
+              elevation: 0,
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                child: TextField(
+                  key: const Key('home-address'),
+                  controller: _homeAddress,
+                  keyboardType: TextInputType.text,
+                  textInputAction: TextInputAction.go,
+                  autocorrect: false,
+                  enableSuggestions: false,
+                  onSubmitted: (_) => _openHomeAddress(),
+                  decoration: InputDecoration(
+                    hintText: '输入网址或搜索内容',
+                    prefixIcon: const Icon(Icons.search),
+                    suffixIcon: IconButton(
+                      tooltip: '清空输入',
+                      onPressed: _homeAddress.clear,
+                      icon: const Icon(Icons.close),
+                    ),
+                    border: InputBorder.none,
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(height: 12),
+            FilledButton.icon(
+              onPressed: ready ? _openHomeAddress : null,
+              icon: const Icon(Icons.open_in_browser),
+              label: const Text('打开网页'),
+              style: FilledButton.styleFrom(
+                minimumSize: const Size.fromHeight(50),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+              ),
+            ),
+            if (!ready) ...[
+              const SizedBox(height: 10),
+              OutlinedButton.icon(
+                onPressed: _openSettings,
+                icon: const Icon(Icons.add_link),
+                label: Text(hasProfile ? '管理节点并启动代理' : '导入订阅或节点'),
+                style: OutlinedButton.styleFrom(
+                  minimumSize: const Size.fromHeight(48),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                ),
+              ),
+            ],
+            const SizedBox(height: 28),
+            Text('常用网站', style: Theme.of(context).textTheme.titleMedium),
+            const SizedBox(height: 8),
+            Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              children: [
+                _quickSite(Icons.search, 'Google', 'https://www.google.com'),
+                _quickSite(Icons.play_circle_outline, 'YouTube', 'https://www.youtube.com'),
+                _quickSite(Icons.code, 'GitHub', 'https://github.com'),
+                _quickSite(Icons.menu_book_outlined, 'Wikipedia', 'https://www.wikipedia.org'),
+              ],
+            ),
+            const SizedBox(height: 22),
+            Card(
+              elevation: 0,
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+              child: Column(
+                children: [
+                  ListTile(
+                    leading: const Icon(Icons.tune),
+                    title: const Text('代理策略'),
+                    subtitle: Text(_policy.mode.label),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: _editPolicy,
+                  ),
+                  const Divider(height: 1, indent: 16, endIndent: 16),
+                  ListTile(
+                    leading: const Icon(Icons.settings_outlined),
+                    title: const Text('订阅、节点与高级设置'),
+                    subtitle: const Text('导入订阅、切换节点、检查原生内核'),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: _openSettings,
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 12),
+            Text(
+              'ClashBrowser 只代理应用内网页流量，不接管设备上的其他应用。代理未确认时不会加载网页。',
+              textAlign: TextAlign.center,
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
+          ],
+        ),
+      ),
+      bottomNavigationBar: NavigationBar(
+        selectedIndex: 0,
+        onDestinationSelected: (index) {
+          if (index == 1) _editPolicy();
+          if (index == 2) _openSettings();
+        },
+        destinations: const [
+          NavigationDestination(icon: Icon(Icons.public), label: '浏览'),
+          NavigationDestination(icon: Icon(Icons.tune), label: '代理'),
+          NavigationDestination(icon: Icon(Icons.settings_outlined), label: '设置'),
+        ],
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return PopScope(
+      canPop: !_settingsVisible,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop && _settingsVisible) _returnHome();
+      },
+      child: _settingsVisible ? _buildSettingsPage() : _buildHomePage(),
     );
   }
 }

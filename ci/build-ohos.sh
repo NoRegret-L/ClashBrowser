@@ -1,6 +1,11 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+command -v python3 >/dev/null || {
+  echo "ERROR: Python 3 is required for HarmonyOS JSON5 branding configuration." >&2
+  exit 127
+}
+python3 --version
 flutter --version
 # Single version source shared by pubspec, app UI and the packed HAP.
 version="$(sed -nE 's/^version: ([0-9]+\.[0-9]+\.[0-9]+\+[0-9]+)$/\1/p' pubspec.yaml)"
@@ -13,6 +18,15 @@ test "$sdk_version" = "26.0.0"
 if [[ ! -d ohos ]]; then
   flutter create --no-pub --platforms=ohos --project-name=clashbrowser --org io.github.noregretl .
 fi
+
+# Use one source asset for the HarmonyOS app, launcher and splash icon.
+icon_source=assets/icons/clashbrowser.png
+test -s "$icon_source"
+mkdir -p ohos/AppScope/resources/base/media ohos/entry/src/main/resources/base/media
+install -m 0644 "$icon_source" ohos/AppScope/resources/base/media/app_icon.png
+install -m 0644 "$icon_source" ohos/entry/src/main/resources/base/media/icon.png
+install -m 0644 "$icon_source" ohos/entry/src/main/resources/base/media/icon_startwindow.png
+python3 ci/configure-ohos-branding.py ohos/AppScope/app.json5 ohos/entry/src/main/module.json5
 
 profile=ohos/build-profile.json5
 if ! grep -q '"compileSdkVersion"' "$profile"; then
@@ -88,8 +102,12 @@ if [[ "${CLASHBROWSER_EMBED_OHOS:-0}" == 1 ]]; then
 fi
 rm -f analysis_options.yaml
 flutter pub get
-flutter analyze --no-pub lib test
-flutter test --no-pub
+if [[ "${CLASHBROWSER_SKIP_FLUTTER_CHECKS:-0}" != 1 ]]; then
+  flutter analyze --no-pub lib test
+  flutter test --no-pub
+else
+  echo "Flutter analysis and tests were completed by the fast-check job."
+fi
 # When embedded CI has no explicit override, compile both variants in the
 # same generated project/container and reuse the native library and Pub graph.
 # Explicit true/false remains a single-variant local build.
@@ -108,6 +126,10 @@ build_variant() {
   [[ "${#haps[@]}" -eq 1 ]]
   test -s "${haps[0]}"
   unzip -tq "${haps[0]}"
+  zip_entries="$(unzip -Z1 "${haps[0]}")"
+  grep -Eq '(^|/)resources/base/media/app_icon\.png$' <<< "$zip_entries"
+  grep -Eq '(^|/)resources/base/media/icon\.png$' <<< "$zip_entries"
+  grep -Eq '(^|/)resources/base/media/icon_startwindow\.png$' <<< "$zip_entries"
   unzip -p "${haps[0]}" module.json | jq -e --arg name "$version_name" --argjson code "$version_code" \
     '.app.versionName == $name and .app.versionCode == $code'
   echo "HAP version verified: $version"

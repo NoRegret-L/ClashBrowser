@@ -25,6 +25,7 @@ void main() {
     var starts = 0;
     messenger.setMockMethodCallHandler(storage, (call) async {
       if (call.method == 'lastNodeRead') return secret;
+      if (call.method == 'lastNodeSave') { secret = call.arguments as String; return true; }
       if (call.method == 'lastNodeDelete') { secret = null; return true; }
       throw MissingPluginException();
     });
@@ -49,9 +50,11 @@ void main() {
     expect(starts, 1);
     expect(core.state, CoreState.listenerReady);
     expect(find.text('已自动启动上次使用的节点'), findsOneWidget);
+    await tester.tap(find.byTooltip('订阅与节点管理'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('取消下次自动启动'));
     await tester.pumpAndSettle();
-    expect(secret, isNull);
+    expect(secret, SavedNode.autoStartDisabledMarker);
     expect(core.state, CoreState.listenerReady);
     await tester.pumpWidget(const SizedBox.shrink());
     final nextCore = ChannelCoreAdapter(channel: native);
