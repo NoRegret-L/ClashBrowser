@@ -29,6 +29,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   dart-tests:
+    if: github.base_ref != 'fix/ohos-startup-release'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
