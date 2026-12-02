@@ -18,6 +18,23 @@ void main() {
     await tester.pumpWidget(const ClashBrowser());
     await tester.tap(find.byTooltip('订阅与节点管理'));
     await tester.pumpAndSettle();
+    final settingsError = tester.takeException();
+    if (settingsError != null) {
+      for (final element in tester.allElements) {
+        final render = element.renderObject;
+        if (render is RenderFlex) {
+          final ancestors = <String>[];
+          element.visitAncestorElements((ancestor) {
+            ancestors.add(ancestor.widget.toStringShort());
+            return true;
+          });
+          debugPrint('SETTINGS FLEX ${element.widget.runtimeType} size=${render.size} constraints=${render.constraints}');
+          debugPrint('SETTINGS FLEX PATH ${ancestors.join(' <- ')}');
+          debugPrint(element.toStringDeep());
+        }
+      }
+    }
+    expect(settingsError, isNull, reason: 'settings initial layout');
     await tester.enterText(find.byKey(const Key('yaml-input')),
       'proxies: [{name: Demo, type: http, server: proxy.example, port: 80}]');
     await tester.pump();
