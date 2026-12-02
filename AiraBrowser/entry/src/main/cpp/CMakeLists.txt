@@ -150,3 +150,14 @@ target_link_libraries(aira_download PRIVATE
   MbedTLS::mbedcrypto
   libace_napi.z.so
 )
+
+# Mihomo browser-only loopback transport. The Go shared library is built
+# separately for the same ARM64 ABI by ci/build-aira-lite.sh.
+set(AIRA_CLASH_CORE "${CMAKE_CURRENT_SOURCE_DIR}/../../../libs/${OHOS_ARCH}/libclash.so")
+if(NOT EXISTS "${AIRA_CLASH_CORE}")
+  message(FATAL_ERROR "Mihomo core not found: ${AIRA_CLASH_CORE}; run ci/build-aira-lite.sh")
+endif()
+
+add_library(aira_mihomo SHARED mihomo_napi.cpp)
+target_include_directories(aira_mihomo PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
+target_link_libraries(aira_mihomo PRIVATE libace_napi.z.so "${AIRA_CLASH_CORE}")
