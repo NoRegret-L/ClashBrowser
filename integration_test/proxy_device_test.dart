@@ -43,7 +43,8 @@ void main() {
       final open = find.byWidgetPredicate(
           (w) => w is IconButton && w.tooltip == '打开');
       await waitFor(tester,
-          () => tester.widget<IconButton>(open).onPressed != null,
+          () => open.tryEvaluate() &&
+              tester.widget<IconButton>(open).onPressed != null,
           'Native WebView proxy never became ready');
       print('TEST: native WebView ready');
 
@@ -51,8 +52,9 @@ void main() {
       await tester.enterText(address, 'https://browser-tls-probe.invalid/start');
       await tester.tap(open);
       await waitFor(tester,
-          () => tester.widget<TextField>(address).controller!.text ==
-              'https://browser-tls-probe.invalid/verified',
+          () => address.tryEvaluate() &&
+              tester.widget<TextField>(address).controller!.text ==
+                  'https://browser-tls-probe.invalid/verified',
           'Authenticated TLS navigation and redirect did not complete');
       expect(find.text('网页加载完成 · 应用内代理'), findsOneWidget);
       print('TEST: authenticated TLS redirect reached /verified');
