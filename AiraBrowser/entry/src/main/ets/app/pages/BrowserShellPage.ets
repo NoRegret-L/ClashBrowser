@@ -1,5 +1,6 @@
 import { common } from '@kit.AbilityKit';
 import { webview } from '@kit.ArkWeb';
+import { sharedMihomoBrowserProxyRuntime } from '../../services/proxy/MihomoBrowserProxyRuntime';
 import { loginComponentManager } from '@kit.AccountKit';
 import { BusinessError } from '@kit.BasicServicesKit';
 import { AiraNavForensicsProbe } from '../../common/debug/AiraNavForensicsProbe';
@@ -13000,11 +13001,50 @@ struct BrowserShellPage {
         }
         this.browserWebCapabilityPromptApplicationCoordinator.handleSslErrorEvent(tabId, event);
       },
-      onLoadIntercept: (tabId: string, event: OnLoadInterceptEvent): boolean =>
-        this.browserWebTabsController.onLoadIntercept(tabId, event),
-      onInterceptRequest: (tabId: string, event: OnInterceptRequestEvent) => this.handleInterceptRequest(tabId, event),
-      onOverrideUrlLoading: (tabId: string, request: WebResourceRequest): boolean =>
-        this.browserWebTabsController.onOverrideUrlLoading(tabId, request),
+      onLoadIntercept: (tabId: string, event: OnLoadInterceptEvent): boolean => {
+        let requestUrl = '';
+        try {
+          requestUrl = event.data.getRequestUrl();
+        } catch (_error) {
+          requestUrl = '';
+        }
+        if (!sharedMihomoBrowserProxyRuntime.canLoadUrl(requestUrl)) {
+          return true;
+        }
+        return this.browserWebTabsController.onLoadIntercept(tabId, event);
+      },
+      onInterceptRequest: (tabId: string, event: OnInterceptRequestEvent): WebResourceResponse | null => {
+        let requestUrl = '';
+        try {
+          requestUrl = event.request.getRequestUrl();
+        } catch (_error) {
+          requestUrl = '';
+        }
+        if (!sharedMihomoBrowserProxyRuntime.canLoadUrl(requestUrl)) {
+          const response = new WebResourceResponse();
+          response.setResponseHeader([{ headerKey: 'Cache-Control', headerValue: 'no-store' }]);
+          response.setResponseData('');
+          response.setResponseEncoding('utf-8');
+          response.setResponseMimeType('text/plain');
+          response.setResponseCode(503);
+          response.setReasonMessage('Mihomo proxy is not ready');
+          response.setResponseIsReady(true);
+          return response;
+        }
+        return this.handleInterceptRequest(tabId, event);
+      },
+      onOverrideUrlLoading: (tabId: string, request: WebResourceRequest): boolean => {
+        let requestUrl = '';
+        try {
+          requestUrl = request.getRequestUrl();
+        } catch (_error) {
+          requestUrl = '';
+        }
+        if (!sharedMihomoBrowserProxyRuntime.canLoadUrl(requestUrl)) {
+          return true;
+        }
+        return this.browserWebTabsController.onOverrideUrlLoading(tabId, request);
+      },
       onDownloadStart: (tabId: string, event: OnDownloadStartEvent) => this.handleDownloadStart(tabId, event),
       onUserScriptInstallRequest: (_tabId: string, url: string) =>
         this.browserUserScriptApplicationCoordinator.handleInstallCandidate(url),
