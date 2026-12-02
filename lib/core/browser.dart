@@ -576,7 +576,6 @@ class _BrowserScreenState extends State<BrowserScreen> with WidgetsBindingObserv
             Expanded(child: KeyedSubtree(key: ValueKey(_generation), child: _surface())),
           ]),
         ),
-      ),
       bottomNavigationBar: SafeArea(
         top: false,
         child: BottomAppBar(
@@ -632,6 +631,7 @@ class _BrowserScreenState extends State<BrowserScreen> with WidgetsBindingObserv
             ],
           ),
         ),
+      ),
       ),
     );
   }
