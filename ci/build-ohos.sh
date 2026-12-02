@@ -14,6 +14,15 @@ if [[ ! -d ohos ]]; then
   flutter create --no-pub --platforms=ohos --project-name=clashbrowser --org io.github.noregretl .
 fi
 
+# Use one source asset for the HarmonyOS app, launcher and splash icon.
+icon_source=assets/icons/clashbrowser.png
+test -s "$icon_source"
+mkdir -p ohos/AppScope/resources/base/media ohos/entry/src/main/resources/base/media
+install -m 0644 "$icon_source" ohos/AppScope/resources/base/media/app_icon.png
+install -m 0644 "$icon_source" ohos/entry/src/main/resources/base/media/icon.png
+install -m 0644 "$icon_source" ohos/entry/src/main/resources/base/media/icon_startwindow.png
+python3 ci/configure-ohos-branding.py ohos/AppScope/app.json5 ohos/entry/src/main/module.json5
+
 profile=ohos/build-profile.json5
 if ! grep -q '"compileSdkVersion"' "$profile"; then
   # Template is JSON5; preserve trailing commas and comments.
@@ -88,8 +97,12 @@ if [[ "${CLASHBROWSER_EMBED_OHOS:-0}" == 1 ]]; then
 fi
 rm -f analysis_options.yaml
 flutter pub get
-flutter analyze --no-pub lib test
-flutter test --no-pub
+if [[ "${CLASHBROWSER_SKIP_FLUTTER_CHECKS:-0}" != 1 ]]; then
+  flutter analyze --no-pub lib test
+  flutter test --no-pub
+else
+  echo "Flutter analysis and tests were completed by the fast-check job."
+fi
 # When embedded CI has no explicit override, compile both variants in the
 # same generated project/container and reuse the native library and Pub graph.
 # Explicit true/false remains a single-variant local build.
@@ -108,6 +121,202 @@ build_variant() {
   [[ "${#haps[@]}" -eq 1 ]]
   test -s "${haps[0]}"
   unzip -tq "${haps[0]}"
+  zip_entries="$(unzip -Z1 "${haps[0]}")"
+  grep -Eq '(^|/)resources/base/media/app_icon\.png --arg name "$version_name" --argjson code "$version_code" \
+    '.app.versionName == $name and .app.versionCode == $code'
+  echo "HAP version verified: $version"
+  # Check the actual packed permission manifest, not just the input template.
+  if [[ "${CLASHBROWSER_EMBED_OHOS:-0}" == 1 ]]; then
+    unzip -p "${haps[0]}" module.json | jq -e '[.module.requestPermissions[].name] | (index("ohos.permission.INTERNET") != null and index("ohos.permission.GET_NETWORK_INFO") != null)'
+    echo "HAP network permissions verified"
+  fi
+  ls -lh "${haps[0]}"
+  # Print exact size and digests for diagnostics; the independent
+  # workflow integrity gate must still pass before any upload.
+  if [[ "${CLASHBROWSER_OHOS_COMPRESS_NATIVE:-0}" == 1 ]]; then
+    stat -c 'HAP bytes: %s' "${haps[0]}"
+    sha256sum "${haps[0]}" sdk-input/libclash.so
+    unzip -p "${haps[0]}" libs/arm64-v8a/libclash.so | sha256sum
+    # Locate the exact transformation instead of guessing from file sizes.
+    (cd sdk-input && sha256sum -c SHA256SUMS)
+    echo "Effective module and project build profiles:"
+    cat ohos/entry/build-profile.json5 ohos/build-profile.json5
+    echo "Staged and intermediate libclash.so digests:"
+    find ohos/entry build/ohos -type f -name libclash.so -exec sha256sum {} +
+    (
+      temp_dir="$(mktemp -d)"
+      trap 'rm -rf "$temp_dir"' EXIT
+      unzip -p "${haps[0]}" libs/arm64-v8a/libclash.so > "$temp_dir/libclash.so"
+      if ! cmp -s sdk-input/libclash.so "$temp_dir/libclash.so"; then
+        echo "SDK/HAP core bytes differ; recording ELF metadata for diagnosis"
+        if command -v readelf >/dev/null; then
+          readelf -W -h -l -S sdk-input/libclash.so > "$temp_dir/source.txt"
+          readelf -W -h -l -S "$temp_dir/libclash.so" > "$temp_dir/packed.txt"
+          diff -u "$temp_dir/source.txt" "$temp_dir/packed.txt" || true
+        fi
+      fi
+    )
+  fi
+}
+if [[ "$experimental_js" == auto && "${CLASHBROWSER_EMBED_OHOS:-0}" == 1 ]]; then
+  build_variant false
+  baseline="${haps[0]}"
+  mkdir -p dist/native-app
+  # The SDK container runs as root; the runner must be able to attach
+  # baseline HAP and provenance after the container exits.
+  if [[ "$(id -u)" == 0 ]]; then
+    chown --reference=. dist dist/native-app
+  fi
+  saved="$(mktemp)"
+  trap 'rm -f "$saved"' EXIT
+  cp "$baseline" "$saved"
+  build_variant true
+  cp "${haps[0]}" dist/native-app/clashbrowser-experimental-js.hap
+  # Verify the second variant independently; it must not overwrite baseline.
+  unzip -Z1 dist/native-app/clashbrowser-experimental-js.hap > dist/native-app/experimental-hap-list.txt
+  grep -E '(^|/)libclash\.so$' dist/native-app/experimental-hap-list.txt
+  cp "$saved" "$baseline"
+  unzip -tq "$baseline"
+  sha256sum "$baseline" dist/native-app/clashbrowser-experimental-js.hap
+  # Reject identical outputs (e.g. tool ignored the Dart flag).
+  if cmp -s "$saved" dist/native-app/clashbrowser-experimental-js.hap; then
+    echo "Experimental and static HAPs are identical" >&2; exit 1
+  fi
+else
+  [[ "$experimental_js" != auto ]] || experimental_js=false
+  build_variant "$experimental_js"
+fi
+ <<< "$zip_entries"
+  grep -Eq '(^|/)resources/base/media/icon\.png --arg name "$version_name" --argjson code "$version_code" \
+    '.app.versionName == $name and .app.versionCode == $code'
+  echo "HAP version verified: $version"
+  # Check the actual packed permission manifest, not just the input template.
+  if [[ "${CLASHBROWSER_EMBED_OHOS:-0}" == 1 ]]; then
+    unzip -p "${haps[0]}" module.json | jq -e '[.module.requestPermissions[].name] | (index("ohos.permission.INTERNET") != null and index("ohos.permission.GET_NETWORK_INFO") != null)'
+    echo "HAP network permissions verified"
+  fi
+  ls -lh "${haps[0]}"
+  # Print exact size and digests for diagnostics; the independent
+  # workflow integrity gate must still pass before any upload.
+  if [[ "${CLASHBROWSER_OHOS_COMPRESS_NATIVE:-0}" == 1 ]]; then
+    stat -c 'HAP bytes: %s' "${haps[0]}"
+    sha256sum "${haps[0]}" sdk-input/libclash.so
+    unzip -p "${haps[0]}" libs/arm64-v8a/libclash.so | sha256sum
+    # Locate the exact transformation instead of guessing from file sizes.
+    (cd sdk-input && sha256sum -c SHA256SUMS)
+    echo "Effective module and project build profiles:"
+    cat ohos/entry/build-profile.json5 ohos/build-profile.json5
+    echo "Staged and intermediate libclash.so digests:"
+    find ohos/entry build/ohos -type f -name libclash.so -exec sha256sum {} +
+    (
+      temp_dir="$(mktemp -d)"
+      trap 'rm -rf "$temp_dir"' EXIT
+      unzip -p "${haps[0]}" libs/arm64-v8a/libclash.so > "$temp_dir/libclash.so"
+      if ! cmp -s sdk-input/libclash.so "$temp_dir/libclash.so"; then
+        echo "SDK/HAP core bytes differ; recording ELF metadata for diagnosis"
+        if command -v readelf >/dev/null; then
+          readelf -W -h -l -S sdk-input/libclash.so > "$temp_dir/source.txt"
+          readelf -W -h -l -S "$temp_dir/libclash.so" > "$temp_dir/packed.txt"
+          diff -u "$temp_dir/source.txt" "$temp_dir/packed.txt" || true
+        fi
+      fi
+    )
+  fi
+}
+if [[ "$experimental_js" == auto && "${CLASHBROWSER_EMBED_OHOS:-0}" == 1 ]]; then
+  build_variant false
+  baseline="${haps[0]}"
+  mkdir -p dist/native-app
+  # The SDK container runs as root; the runner must be able to attach
+  # baseline HAP and provenance after the container exits.
+  if [[ "$(id -u)" == 0 ]]; then
+    chown --reference=. dist dist/native-app
+  fi
+  saved="$(mktemp)"
+  trap 'rm -f "$saved"' EXIT
+  cp "$baseline" "$saved"
+  build_variant true
+  cp "${haps[0]}" dist/native-app/clashbrowser-experimental-js.hap
+  # Verify the second variant independently; it must not overwrite baseline.
+  unzip -Z1 dist/native-app/clashbrowser-experimental-js.hap > dist/native-app/experimental-hap-list.txt
+  grep -E '(^|/)libclash\.so$' dist/native-app/experimental-hap-list.txt
+  cp "$saved" "$baseline"
+  unzip -tq "$baseline"
+  sha256sum "$baseline" dist/native-app/clashbrowser-experimental-js.hap
+  # Reject identical outputs (e.g. tool ignored the Dart flag).
+  if cmp -s "$saved" dist/native-app/clashbrowser-experimental-js.hap; then
+    echo "Experimental and static HAPs are identical" >&2; exit 1
+  fi
+else
+  [[ "$experimental_js" != auto ]] || experimental_js=false
+  build_variant "$experimental_js"
+fi
+ <<< "$zip_entries"
+  grep -Eq '(^|/)resources/base/media/icon_startwindow\.png --arg name "$version_name" --argjson code "$version_code" \
+    '.app.versionName == $name and .app.versionCode == $code'
+  echo "HAP version verified: $version"
+  # Check the actual packed permission manifest, not just the input template.
+  if [[ "${CLASHBROWSER_EMBED_OHOS:-0}" == 1 ]]; then
+    unzip -p "${haps[0]}" module.json | jq -e '[.module.requestPermissions[].name] | (index("ohos.permission.INTERNET") != null and index("ohos.permission.GET_NETWORK_INFO") != null)'
+    echo "HAP network permissions verified"
+  fi
+  ls -lh "${haps[0]}"
+  # Print exact size and digests for diagnostics; the independent
+  # workflow integrity gate must still pass before any upload.
+  if [[ "${CLASHBROWSER_OHOS_COMPRESS_NATIVE:-0}" == 1 ]]; then
+    stat -c 'HAP bytes: %s' "${haps[0]}"
+    sha256sum "${haps[0]}" sdk-input/libclash.so
+    unzip -p "${haps[0]}" libs/arm64-v8a/libclash.so | sha256sum
+    # Locate the exact transformation instead of guessing from file sizes.
+    (cd sdk-input && sha256sum -c SHA256SUMS)
+    echo "Effective module and project build profiles:"
+    cat ohos/entry/build-profile.json5 ohos/build-profile.json5
+    echo "Staged and intermediate libclash.so digests:"
+    find ohos/entry build/ohos -type f -name libclash.so -exec sha256sum {} +
+    (
+      temp_dir="$(mktemp -d)"
+      trap 'rm -rf "$temp_dir"' EXIT
+      unzip -p "${haps[0]}" libs/arm64-v8a/libclash.so > "$temp_dir/libclash.so"
+      if ! cmp -s sdk-input/libclash.so "$temp_dir/libclash.so"; then
+        echo "SDK/HAP core bytes differ; recording ELF metadata for diagnosis"
+        if command -v readelf >/dev/null; then
+          readelf -W -h -l -S sdk-input/libclash.so > "$temp_dir/source.txt"
+          readelf -W -h -l -S "$temp_dir/libclash.so" > "$temp_dir/packed.txt"
+          diff -u "$temp_dir/source.txt" "$temp_dir/packed.txt" || true
+        fi
+      fi
+    )
+  fi
+}
+if [[ "$experimental_js" == auto && "${CLASHBROWSER_EMBED_OHOS:-0}" == 1 ]]; then
+  build_variant false
+  baseline="${haps[0]}"
+  mkdir -p dist/native-app
+  # The SDK container runs as root; the runner must be able to attach
+  # baseline HAP and provenance after the container exits.
+  if [[ "$(id -u)" == 0 ]]; then
+    chown --reference=. dist dist/native-app
+  fi
+  saved="$(mktemp)"
+  trap 'rm -f "$saved"' EXIT
+  cp "$baseline" "$saved"
+  build_variant true
+  cp "${haps[0]}" dist/native-app/clashbrowser-experimental-js.hap
+  # Verify the second variant independently; it must not overwrite baseline.
+  unzip -Z1 dist/native-app/clashbrowser-experimental-js.hap > dist/native-app/experimental-hap-list.txt
+  grep -E '(^|/)libclash\.so$' dist/native-app/experimental-hap-list.txt
+  cp "$saved" "$baseline"
+  unzip -tq "$baseline"
+  sha256sum "$baseline" dist/native-app/clashbrowser-experimental-js.hap
+  # Reject identical outputs (e.g. tool ignored the Dart flag).
+  if cmp -s "$saved" dist/native-app/clashbrowser-experimental-js.hap; then
+    echo "Experimental and static HAPs are identical" >&2; exit 1
+  fi
+else
+  [[ "$experimental_js" != auto ]] || experimental_js=false
+  build_variant "$experimental_js"
+fi
+ <<< "$zip_entries"
   unzip -p "${haps[0]}" module.json | jq -e --arg name "$version_name" --argjson code "$version_code" \
     '.app.versionName == $name and .app.versionCode == $code'
   echo "HAP version verified: $version"
