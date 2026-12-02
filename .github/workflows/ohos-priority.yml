@@ -75,8 +75,10 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
-      - name: Run offline security and branding verifier tests before SDK setup
+      - name: Run offline security, branding and shell syntax checks before SDK setup
         run: |
+          set -euo pipefail
+          bash -n ci/build-ohos.sh
           python3 ci/test-ohos-isolation-verifier.py
           python3 ci/test-ohos-branding.py
       - name: Prepare persistent cache directories
