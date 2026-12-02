@@ -30,6 +30,7 @@ void main() {
           });
           debugPrint('SETTINGS FLEX ${element.widget.runtimeType} size=${render.size} constraints=${render.constraints}');
           debugPrint('SETTINGS FLEX PATH ${ancestors.join(' <- ')}');
+          debugPrint(render.toStringDeep());
           debugPrint(element.toStringDeep());
         }
       }
