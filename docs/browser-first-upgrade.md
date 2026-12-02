@@ -21,7 +21,7 @@ Startup order remains security-first:
 5. Persist the selected node only after a successful core start.
 6. Enable external navigation only after the native proxy endpoint and ArkWeb proxy acknowledgement are ready.
 
-A corrupt or non-persistent policy store prevents automatic startup. An unavailable secure-storage read is not treated as an empty store. There is no direct-network fallback. Other applications are not routed through this browser proxy.
+A corrupt or non-persistent policy store prevents automatic startup. An unavailable secure-storage read is not treated as an empty store. The user's explicit auto-start opt-out is stored as an encrypted marker, so removing the last-node snapshot cannot accidentally trigger the first-subscription-node fallback. The opt-out remains in force through subscription refreshes until the user explicitly re-enables it. There is no direct-network fallback. Other applications are not routed through this browser proxy.
 
 The browser home itself does not instantiate ArkWeb. The native WebView is created only when the user opens a URL, preserving the one-active-renderer design and avoiding background preconnect or hidden page loads. The existing M144 modern JavaScript mode remains an explicit opt-in menu action on builds that include the experimental security gate; static mode remains the default.
 
