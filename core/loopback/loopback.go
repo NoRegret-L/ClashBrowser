@@ -160,13 +160,13 @@ func Command(input string)(out string) {
  if r.Action=="fetchSubscription" { return fetchSubscription(r.URL) }
  lifecycle.Lock();defer lifecycle.Unlock()
  var pending *session
- defer func(){if recover()!=nil {tunnel.SetClashBrowserRouteObserver(nil);if pending!=nil{pending.close()};if active!=nil{active.close();active=nil};tunnel.OnSuspend();out=failure()}}()
+ defer func(){if recover()!=nil {tunnel.SetClashBrowserRouteObserver(nil);proxyhttp.SetClashBrowserAuthRealm("");if pending!=nil{pending.close()};if active!=nil{active.close();active=nil};tunnel.OnSuspend();out=failure()}}()
  switch r.Action {
  case "observedRoute":
   if active==nil{return failure()}
   return active.routes.reply(r.Host)
  case "stop":
-  if active!=nil {tunnel.SetClashBrowserRouteObserver(nil);s:=active;active=nil;err:=s.close();tunnel.OnSuspend();if err!=nil{return failure()}}
+  if active!=nil {tunnel.SetClashBrowserRouteObserver(nil);s:=active;active=nil;err:=s.close();proxyhttp.SetClashBrowserAuthRealm("");tunnel.OnSuspend();if err!=nil{return failure()}}
   return reply(map[string]any{"stopped":true})
  case "start":
   if active!=nil || !filepath.IsAbs(r.HomeDir){return failure()}
@@ -179,9 +179,10 @@ func Command(input string)(out string) {
   if err=os.MkdirAll(r.HomeDir,0700);err!=nil{return failure()}
   C.SetHomeDir(r.HomeDir)
   cfg,err:=executor.ParseWithBytes(cfgBytes);if err!=nil||cfg.General.Tun.Enable{return failure()}
-  secret:=make([]byte,40);if _,err=rand.Read(secret);err!=nil{return failure()}
+  secret:=make([]byte,56);if _,err=rand.Read(secret);err!=nil{return failure()}
   username:="cb-"+hex.EncodeToString(secret[:8])
-  password:=hex.EncodeToString(secret[8:])
+  password:=hex.EncodeToString(secret[8:40])
+  realm:="ClashBrowser-"+hex.EncodeToString(secret[40:])
   pending=&session{clients:map[*tracked]struct{}{}}
   for _,p:=range cfg.RuleProviders {
    if c,ok:=p.(interface{Close() error});ok {pending.providers=append(pending.providers,c.Close)}
@@ -207,8 +208,9 @@ func Command(input string)(out string) {
   observedSession:=pending
   tunnel.SetClashBrowserRouteObserver(func(m *C.Metadata,p C.Proxy,r C.Rule){observedSession.routes.observe(observedSession.inboundName,m,p,r)})
   active=pending;pending=nil
+  proxyhttp.SetClashBrowserAuthRealm(realm)
   go active.serve(store)
-  return reply(map[string]any{"ready":true,"host":"127.0.0.1","port":port,"tunEnabled":false,"username":username,"password":password,"localOnly":localPolicy!=nil})
+  return reply(map[string]any{"ready":true,"host":"127.0.0.1","port":port,"tunEnabled":false,"username":username,"password":password,"realm":realm,"localOnly":localPolicy!=nil})
  default:return failure()
  }
 }
