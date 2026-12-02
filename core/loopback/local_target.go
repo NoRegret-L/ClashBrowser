@@ -54,8 +54,14 @@ func(p *localTargetPolicy)matchesStrictProjection(data []byte)bool{
   expected[typ+","+netip.PrefixFrom(ip,ip.BitLen()).String()+",DIRECT,no-resolve"]=true
  }
  for _,rule:=range cfg.Rules[:len(cfg.Rules)-1]{
-  if !expected[rule]{return false}
-  delete(expected,rule)
+  if expected[rule]{
+   delete(expected,rule)
+   continue
+  }
+  // User rules may still select the browser proxy or reject. A local-target
+  // session must never introduce an additional DIRECT rule or a provider.
+  parts:=strings.Split(rule,",")
+  if len(parts)<3 || (parts[2]!="BROWSER-PROXY" && parts[2]!="REJECT"){return false}
  }
  return len(expected)==0
 }
