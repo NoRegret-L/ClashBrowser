@@ -121,7 +121,7 @@ build_variant() {
   [[ "${#haps[@]}" -eq 1 ]]
   test -s "${haps[0]}"
   unzip -tq "${haps[0]}"
-  zip_entries="$(unzip -Z1 "\${haps[0]}")"
+  zip_entries="$(unzip -Z1 "${haps[0]}")"
   grep -Eq '(^|/)resources/base/media/app_icon\.png$' <<< "$zip_entries"
   grep -Eq '(^|/)resources/base/media/icon\.png$' <<< "$zip_entries"
   grep -Eq '(^|/)resources/base/media/icon_startwindow\.png$' <<< "$zip_entries"
