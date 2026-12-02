@@ -64,6 +64,7 @@ jobs:
           flutter test --no-pub
 
   harmonyos:
+    if: github.event_name != 'pull_request'
     needs: [flutter-check]
     runs-on: ubuntu-latest
     timeout-minutes: 45
