@@ -298,7 +298,11 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
       return;
     }
     if (_openingBrowser || _restoringNode) return;
-    setState(() { _openingBrowser = true; _error = null; });
+    setState(() {
+      _openingBrowser = true;
+      _error = null;
+      _settingsVisible = false;
+    });
     var editRequested = false;
     try {
       editRequested = await BrowserBridge.open(
@@ -614,8 +618,10 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
               key: const Key('yaml-input'),
               controller: _yaml,
               enabled: !_locked && !_downloading,
+              keyboardType: TextInputType.multiline,
+              textInputAction: TextInputAction.newline,
               minLines: 3,
-              maxLines: 6,
+              maxLines: null,
               autocorrect: false,
               enableSuggestions: false,
               decoration: const InputDecoration(labelText: '粘贴 Clash YAML'),
@@ -671,7 +677,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
           children: [
             Image.asset('assets/icons/clashbrowser.png', width: 32, height: 32),
             const SizedBox(width: 10),
-            const Text('ClashBrowser'),
+            const Expanded(child: Text('ClashBrowser', maxLines: 1, overflow: TextOverflow.ellipsis)),
           ],
         ),
         actions: [
