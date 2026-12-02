@@ -581,10 +581,10 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
             if (_core.state != CoreState.listenerReady || _endpoint == null)
               const Text('代理未就绪 · 浏览器网络已禁用')
             else ...[
-              const Text('本地代理已启动 · 浏览器实验模式（仅 HTTPS）'),
-              const Text('需真机验证代理认证及流量隔离；不要用于敏感会话。'),
+              const Text('代理内核已启动 · 浏览器仅接受 HTTPS 网页'),
+              const Text('网页只在 ArkWeb 原生代理确认后加载；失败时不会直连。'),
               FilledButton(onPressed: _restoringNode || _openingBrowser || _changingCore || _editingPolicy ? null : _openBrowser,
-                child: const Text('打开实验浏览器')),
+                child: const Text('打开浏览器')),
             ],
             OutlinedButton(
               onPressed: _probing ? null : _probe,
