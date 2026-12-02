@@ -1,0 +1,50 @@
+name: Aira Lite migration
+
+on:
+  push:
+    branches: [feat/aira-lite-mihomo-migration]
+    paths:
+      - 'ci/**'
+      - 'docs/aira-lite-migration.md'
+      - 'AiraBrowser/**'
+      - 'scripts/**'
+      - 'licenses/**'
+      - '.github/workflows/aira-lite-migration.yml'
+  pull_request:
+    branches: [feat/aira-lite-mihomo-migration]
+    paths:
+      - 'ci/**'
+      - 'docs/aira-lite-migration.md'
+      - 'AiraBrowser/**'
+      - 'scripts/**'
+      - 'licenses/**'
+      - '.github/workflows/aira-lite-migration.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: aira-lite-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  source-contracts:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: false
+      - name: Check imported source contracts
+        run: python3 ci/test-aira-lite-import.py
+      - name: Check scripts and patch whitespace
+        run: |
+          bash -n ci/import-aira-lite.sh
+          python3 -m py_compile ci/configure-aira-lite.py ci/test-aira-lite-import.py
+          git diff --check
