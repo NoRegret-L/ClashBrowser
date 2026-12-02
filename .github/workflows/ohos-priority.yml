@@ -74,8 +74,10 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
-      - name: Run offline isolation evidence verifier tests before SDK setup
-        run: python3 ci/test-ohos-isolation-verifier.py
+      - name: Run offline security and branding verifier tests before SDK setup
+        run: |
+          python3 ci/test-ohos-isolation-verifier.py
+          python3 ci/test-ohos-branding.py
       - name: Prepare persistent cache directories
         run: mkdir -p "$RUNNER_TEMP/ohos-frozen-cache" "$RUNNER_TEMP/ohos-pub-cache" "$RUNNER_TEMP/ohos-flutter-tool-cache"
       - name: Restore immutable HarmonyOS input archives
