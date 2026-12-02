@@ -32,6 +32,7 @@ void main() {
 
   testWidgets('import and delete a local node without enabling network', (tester) async {
     await tester.pumpWidget(const ClashBrowser());
+    expect(tester.takeException(), isNull, reason: 'home initial layout');
     await tester.tap(find.byTooltip('订阅与节点管理'));
     final tapError = tester.takeException();
     if (tapError != null) dumpFlexes(tester, 'AFTER TAP');
