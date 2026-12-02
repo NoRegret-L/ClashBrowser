@@ -13,7 +13,7 @@ Uri? browserAddress(String value) {
   // Distinguish a bare domain (including an optional numeric port) from a
   // scheme-like string such as javascript:alert(1) or file:/etc/passwd.
   final looksLikeDomain = !text.contains(RegExp(r'\s')) &&
-      RegExp(r'^[a-zA-Z0-9-]+(\.[a-zA-Z0-9-]+)+(?:\:\d+)?(?:[/?#].*)?$')
+      RegExp(r'^[a-zA-Z0-9-]+(\.[a-zA-Z0-9-]+)+(?::\d+)?(?:[/?#].*)?$')
           .hasMatch(text);
   final hasScheme = RegExp(r'^[a-zA-Z][a-zA-Z0-9+.-]*:').hasMatch(text);
   if (hasScheme && !looksLikeDomain) return null;
