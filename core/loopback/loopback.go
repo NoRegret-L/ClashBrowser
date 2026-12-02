@@ -179,8 +179,9 @@ func Command(input string)(out string) {
   if err=os.MkdirAll(r.HomeDir,0700);err!=nil{return failure()}
   C.SetHomeDir(r.HomeDir)
   cfg,err:=executor.ParseWithBytes(cfgBytes);if err!=nil||cfg.General.Tun.Enable{return failure()}
-  secret:=make([]byte,32);if _,err=rand.Read(secret);err!=nil{return failure()}
-  password:=hex.EncodeToString(secret)
+  secret:=make([]byte,40);if _,err=rand.Read(secret);err!=nil{return failure()}
+  username:="cb-"+hex.EncodeToString(secret[:8])
+  password:=hex.EncodeToString(secret[8:])
   pending=&session{clients:map[*tracked]struct{}{}}
   for _,p:=range cfg.RuleProviders {
    if c,ok:=p.(interface{Close() error});ok {pending.providers=append(pending.providers,c.Close)}
@@ -200,14 +201,14 @@ func Command(input string)(out string) {
    pending.localTargets=localPolicy
   }
   // No imported listening ports, TUN, external controller, or VPN setup.
-  store:=authstore.NewAuthStore(auth.NewAuthenticator([]auth.AuthUser{{User:"browser",Pass:password}}))
+  store:=authstore.NewAuthStore(auth.NewAuthenticator([]auth.AuthUser{{User:username,Pass:password}}))
   sessionSequence++
   pending.inboundName="CLASHBROWSER-"+strconv.FormatUint(sessionSequence,10)
   observedSession:=pending
   tunnel.SetClashBrowserRouteObserver(func(m *C.Metadata,p C.Proxy,r C.Rule){observedSession.routes.observe(observedSession.inboundName,m,p,r)})
   active=pending;pending=nil
   go active.serve(store)
-  return reply(map[string]any{"ready":true,"host":"127.0.0.1","port":port,"tunEnabled":false,"username":"browser","password":password,"localOnly":localPolicy!=nil})
+  return reply(map[string]any{"ready":true,"host":"127.0.0.1","port":port,"tunEnabled":false,"username":username,"password":password,"localOnly":localPolicy!=nil})
  default:return failure()
  }
 }
