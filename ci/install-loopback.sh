@@ -26,7 +26,9 @@ case "$platform" in
   )
   ;;
  harmonyos)
-  printf '\npython3 %q "$DEST" github.com/metacubex/mihomo\n' "$root/core/routehook/install.py" >> vendor/arkclash/scripts/prepare-mihomo.sh
+  if ! grep -Fq "$root/core/routehook/install.py" vendor/arkclash/scripts/prepare-mihomo.sh; then
+   printf '\npython3 %q "$DEST" github.com/metacubex/mihomo\n' "$root/core/routehook/install.py" >> vendor/arkclash/scripts/prepare-mihomo.sh
+  fi
   ;;
  ios|host)
   python3 "$root/core/routehook/install.py" "$module" github.com/ProjectClash/Clash
