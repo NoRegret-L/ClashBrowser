@@ -41,11 +41,13 @@ void main() {
     final settingsError = tester.takeException();
     if (settingsError != null) dumpFlexes(tester, 'AFTER SETTLE');
     expect(settingsError, isNull, reason: 'settings initial layout');
-    const yaml = 'proxies:\\n'
-        '  - name: Demo\\n'
-        '    type: http\\n'
-        '    server: proxy.example\\n'
-        '    port: 80';
+    const yaml = '''
+proxies:
+  - name: Demo
+    type: http
+    server: proxy.example
+    port: 80
+''';
     await tester.enterText(find.byKey(const Key('yaml-input')), yaml);
     expect(
       tester.widget<TextField>(find.byKey(const Key('yaml-input'))).controller!.text,
