@@ -3,6 +3,22 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+void dumpFlexes(WidgetTester tester, String stage) {
+  for (final element in tester.allElements) {
+    final render = element.renderObject;
+    if (render is RenderFlex) {
+      final ancestors = <String>[];
+      element.visitAncestorElements((ancestor) {
+        ancestors.add(ancestor.widget.toStringShort());
+        return true;
+      });
+      debugPrint('$stage FLEX size=${render.size} constraints=${render.constraints}');
+      debugPrint('$stage FLEX PATH ${ancestors.join(' <- ')}');
+      debugPrint(render.toStringDeep());
+    }
+  }
+}
+
 void main() {
   testWidgets('bootstrap opens the browser home instead of subscription settings', (tester) async {
     await tester.pumpWidget(const ClashBrowser());
@@ -17,23 +33,12 @@ void main() {
   testWidgets('import and delete a local node without enabling network', (tester) async {
     await tester.pumpWidget(const ClashBrowser());
     await tester.tap(find.byTooltip('订阅与节点管理'));
+    final tapError = tester.takeException();
+    if (tapError != null) dumpFlexes(tester, 'AFTER TAP');
+    expect(tapError, isNull, reason: 'settings tap layout');
     await tester.pumpAndSettle();
     final settingsError = tester.takeException();
-    if (settingsError != null) {
-      for (final element in tester.allElements) {
-        final render = element.renderObject;
-        if (render is RenderFlex) {
-          final ancestors = <String>[];
-          element.visitAncestorElements((ancestor) {
-            ancestors.add(ancestor.widget.toStringShort());
-            return true;
-          });
-          debugPrint('SETTINGS FLEX size=${render.size} constraints=${render.constraints}');
-          debugPrint('SETTINGS FLEX PATH ${ancestors.join(' <- ')}');
-          debugPrint(render.toStringDeep());
-        }
-      }
-    }
+    if (settingsError != null) dumpFlexes(tester, 'AFTER SETTLE');
     expect(settingsError, isNull, reason: 'settings initial layout');
     await tester.enterText(find.byKey(const Key('yaml-input')),
       'proxies: [{name: Demo, type: http, server: proxy.example, port: 80}]');
