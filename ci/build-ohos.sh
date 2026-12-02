@@ -1,6 +1,11 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+command -v python3 >/dev/null || {
+  echo "ERROR: Python 3 is required for HarmonyOS JSON5 branding configuration." >&2
+  exit 127
+}
+python3 --version
 flutter --version
 # Single version source shared by pubspec, app UI and the packed HAP.
 version="$(sed -nE 's/^version: ([0-9]+\.[0-9]+\.[0-9]+\+[0-9]+)$/\1/p' pubspec.yaml)"
