@@ -40,7 +40,8 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-          cache: false
+      - name: Import pinned Aira browser source
+        run: bash ci/import-aira-lite.sh
       - name: Check imported source contracts
         run: python3 ci/test-aira-lite-import.py
       - name: Check scripts and patch whitespace
