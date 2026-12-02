@@ -232,7 +232,7 @@ class _BrowserScreenState extends State<BrowserScreen> with WidgetsBindingObserv
     setState(() {
       if (state == 'ready') {
         _ready = true;
-        _status = '应用内代理 · 实验模式';
+        _status = '应用内代理已就绪';
       } else if (state == 'pending' || (state?.startsWith('pending:') ?? false)) {
         _ready = false;
         _status = switch (state) {
