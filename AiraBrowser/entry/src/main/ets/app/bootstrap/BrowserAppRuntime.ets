@@ -972,7 +972,12 @@ export function initializeBrowserAppRuntime(abilityContext: common.UIAbilityCont
   if (runtimeInitializationPromise === undefined) {
     runtimeInitializationPromise = measureStartupStep('runtime_core_total', () =>
       initializeBrowserAppLaunchReadiness(abilityContext)
-      .then(() => {
+      .then(async () => {
+        try {
+          await sharedMihomoBrowserProxyRuntime.initialize(abilityContext);
+        } catch (error) {
+          hilog.warn(DOMAIN, TAG, 'Mihomo proxy bootstrap skipped: %{public}s', JSON.stringify(error));
+        }
         scheduleRuntimeIdleWarmup();
         hilog.info(
           DOMAIN,
@@ -1370,21 +1375,13 @@ export function getBrowserAppRuntimeInitializationPromise(): Promise<void> | und
 }
 
 export function restoreArkWebAppProxyAfterForeground(): void {
-  const experiments = sharedPreferencesRepository.getPreferences().experiments;
-  sharedArkWebAppProxyService.forceApplyFromExperimentSettings(experiments)
-    .then((result) => {
-      hilog.info(
-        DOMAIN,
-        TAG,
-        'ArkWeb proxy foreground restore completed status=%{public}s rule=%{public}s',
-        result.status,
-        result.proxyRule
-      );
+  sharedMihomoBrowserProxyRuntime.restoreAfterForeground()
+    .then(() => {
       sharedSearchEngineRoutingService.invalidateAvailabilityCache();
       scheduleSearchEngineFallbackWarmup(1200);
     })
     .catch((error: Error) => {
-      hilog.warn(DOMAIN, TAG, 'ArkWeb proxy foreground restore failed: %{public}s', JSON.stringify(error));
+      hilog.warn(DOMAIN, TAG, 'Mihomo proxy foreground restore failed: %{public}s', JSON.stringify(error));
     });
 }
 
