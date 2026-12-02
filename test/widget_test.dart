@@ -19,8 +19,29 @@ void main() {
     await tester.pumpAndSettle();
     await tester.enterText(find.byKey(const Key('yaml-input')),
       'proxies: [{name: Demo, type: http, server: proxy.example, port: 80}]');
+    await tester.pump();
+    final editorError = tester.takeException();
+    if (editorError != null) {
+      for (final element in tester.allElements) {
+        final render = element.renderObject;
+        if (render is RenderFlex) {
+          debugPrint('EDITOR FLEX ${element.widget.runtimeType} size=${render.size} constraints=${render.constraints}');
+        }
+      }
+    }
+    expect(editorError, isNull, reason: 'YAML editor layout before import');
     await tester.tap(find.text('导入节点'));
     await tester.pumpAndSettle();
+    final importError = tester.takeException();
+    if (importError != null) {
+      for (final element in tester.allElements) {
+        final render = element.renderObject;
+        if (render is RenderFlex) {
+          debugPrint('IMPORT FLEX ${element.widget.runtimeType} size=${render.size} constraints=${render.constraints}');
+        }
+      }
+    }
+    expect(importError, isNull, reason: 'settings layout after importing YAML');
     expect(find.text('已导入 1 个节点'), findsOneWidget);
     expect(find.text('Demo'), findsOneWidget);
     expect(find.text('代理未就绪 · 浏览器网络已禁用'), findsOneWidget);
