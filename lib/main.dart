@@ -724,13 +724,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
     final hasProfile = _profiles.isNotEmpty;
     return Scaffold(
       appBar: AppBar(
-        title: Row(
-          children: [
-            Image.asset('assets/icons/clashbrowser.png', width: 32, height: 32),
-            const SizedBox(width: 10),
-            const Expanded(child: Text('ClashBrowser', maxLines: 1, overflow: TextOverflow.ellipsis)),
-          ],
-        ),
+        title: const Text('ClashBrowser'),
         actions: [
           IconButton(
             tooltip: '订阅与节点管理',
@@ -781,50 +775,41 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
                   ? const Color(0xFFEAF6EF)
                   : Theme.of(context).colorScheme.surfaceContainerHighest,
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
-              child: Padding(
-                padding: const EdgeInsets.all(16),
-                child: Row(
-                  children: [
-                    Icon(
-                      ready ? Icons.shield_rounded : Icons.shield_outlined,
-                      size: 34,
-                      color: ready ? const Color(0xFF16834A) : Theme.of(context).colorScheme.primary,
-                    ),
-                    const SizedBox(width: 14),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            _restoringNode
-                                ? '正在恢复代理'
-                                : ready ? '代理内核已就绪' : '代理未就绪',
-                            style: Theme.of(context).textTheme.titleMedium,
-                          ),
-                          const SizedBox(height: 3),
-                          Text(
-                            ready
-                                ? (_selected ?? '已连接') + ' · 网页在原生代理确认后加载'
-                                : '网页访问保持关闭；不会自动切换到直连',
-                            style: Theme.of(context).textTheme.bodySmall,
-                          ),
-                        ],
-                      ),
-                    ),
-                    if (_restoringNode)
-                      const SizedBox(
+              child: ListTile(
+                contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                isThreeLine: true,
+                leading: Icon(
+                  ready ? Icons.shield_rounded : Icons.shield_outlined,
+                  size: 34,
+                  color: ready ? const Color(0xFF16834A) : Theme.of(context).colorScheme.primary,
+                ),
+                title: Text(
+                  _restoringNode
+                      ? '正在恢复代理'
+                      : ready ? '代理内核已就绪' : '代理未就绪',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: Theme.of(context).textTheme.titleMedium,
+                ),
+                subtitle: Text(
+                  ready
+                      ? (_selected ?? '已连接') + ' · 网页在原生代理确认后加载'
+                      : '网页访问保持关闭；不会自动切换到直连',
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+                trailing: _restoringNode
+                    ? const SizedBox(
                         width: 22,
                         height: 22,
                         child: CircularProgressIndicator(strokeWidth: 2),
                       )
-                    else
-                      IconButton(
+                    : IconButton(
                         tooltip: '代理设置',
                         onPressed: _openSettings,
                         icon: const Icon(Icons.tune),
                       ),
-                  ],
-                ),
               ),
             ),
             if (_nodeNotice != null) ...[
