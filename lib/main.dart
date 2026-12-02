@@ -57,6 +57,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
   late final SavedNode _savedNode = widget.savedNode ?? SavedNode();
   bool get _nodeStorageSupported => widget.savedNode != null || SavedNode.supported;
   bool _restoringNode = false;
+  bool _autoStartDisabled = false;
   String? _savedNodeSnapshot;
   String? _nodeNotice;
   RoutingPolicy _policy = RoutingPolicy();
@@ -93,6 +94,13 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
       if (!mounted) return;
       final saved = await _savedNode.read();
       if (!mounted) return;
+      if (saved == SavedNode.autoStartDisabledMarker) {
+        setState(() {
+          _autoStartDisabled = true;
+          _nodeNotice = '已关闭自动启动；下次打开不会自动启动代理。';
+        });
+        return;
+      }
       if (saved != null) {
         final lastNode = SubscriptionProfile.restoreStartupSnapshot(saved);
         final lastName = lastNode.nodeNames.single;
@@ -143,7 +151,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
   }
 
   Future<void> _rememberStartedNode() async {
-    if (!_nodeStorageSupported) return;
+    if (!_nodeStorageSupported || _autoStartDisabled) return;
     final snapshot = _profiles[_active!].startupSnapshot(_selected!);
     try {
       await _savedNode.save(snapshot);
@@ -170,13 +178,40 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
     if (_restoringNode || _changingCore || _editingPolicy || _openingBrowser) return;
     setState(() => _restoringNode = true);
     try {
-      await _savedNode.delete();
+      await _savedNode.disableAutoStart();
       if (mounted) setState(() {
         _savedNodeSnapshot = null;
+        _autoStartDisabled = true;
         _nodeNotice = '已取消下次自动启动；当前连接不受影响。';
       });
     } catch (_) {
       if (mounted) setState(() => _nodeNotice = '清除自动启动记录失败，请重试。');
+    } finally {
+      if (mounted) setState(() => _restoringNode = false);
+    }
+  }
+
+  Future<void> _enableAutoStart() async {
+    if (_restoringNode || _changingCore || _editingPolicy || _openingBrowser || _downloading) return;
+    setState(() => _restoringNode = true);
+    try {
+      if (_active == null || _selected == null) {
+        await _savedNode.delete();
+        if (mounted) setState(() {
+          _autoStartDisabled = false;
+          _nodeNotice = '已恢复自动启动；保存订阅后将自动启动首个节点。';
+        });
+        return;
+      }
+      final snapshot = _profiles[_active!].startupSnapshot(_selected!);
+      await _savedNode.save(snapshot);
+      if (mounted) setState(() {
+        _savedNodeSnapshot = snapshot;
+        _autoStartDisabled = false;
+        _nodeNotice = '已恢复自动启动；下次启动将恢复当前节点。';
+      });
+    } catch (_) {
+      if (mounted) setState(() => _nodeNotice = '恢复自动启动失败，请检查安全存储。');
     } finally {
       if (mounted) setState(() => _restoringNode = false);
     }
@@ -236,6 +271,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
         }
         _savedProfileIndex = null;
         _savedNodeSnapshot = null;
+        _autoStartDisabled = false;
         _hasSavedLink = false;
         _hasSavedFile = false;
         _url.clear();
@@ -447,7 +483,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
       // A newly imported or refreshed saved subscription is ready to use
       // immediately. Startup still goes through the normal authenticated core
       // and persisted routing policy; failures leave browser navigation closed.
-      if (mounted && _core.state == CoreState.offline &&
+      if (mounted && !_autoStartDisabled && _core.state == CoreState.offline &&
           _policyStore != null && _policyStore!.persistent && !_policyStore!.corrupt) {
         try {
           _endpoint = await _startCore();
@@ -578,9 +614,18 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
             Text('当前策略：${_policy.mode.label}'),
             if (_restoringNode) const Text('正在恢复上次节点…'),
             if (_nodeNotice != null) Text(_nodeNotice!),
-            if (_savedNodeSnapshot != null)
-              TextButton(onPressed: _restoringNode || _changingCore || _editingPolicy || _openingBrowser ? null : _forgetSavedNode,
-                child: const Text('取消下次自动启动')),
+            if (_autoStartDisabled)
+              TextButton(
+                onPressed: _restoringNode || _changingCore || _editingPolicy || _openingBrowser || _downloading
+                    ? null : _enableAutoStart,
+                child: const Text('恢复自动启动'),
+              )
+            else if (_savedNodeSnapshot != null)
+              TextButton(
+                onPressed: _restoringNode || _changingCore || _editingPolicy || _openingBrowser
+                    ? null : _forgetSavedNode,
+                child: const Text('取消下次自动启动'),
+              ),
             if (_policyStore?.corrupt == true) const Text('策略文件损坏，已回退严格模式，请检查配置。'),
             if (_core.state != CoreState.listenerReady || _endpoint == null)
               const Text('代理未就绪 · 浏览器网络已禁用')
