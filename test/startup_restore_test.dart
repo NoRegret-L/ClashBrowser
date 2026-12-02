@@ -49,6 +49,8 @@ void main() {
     expect(starts, 1);
     expect(core.state, CoreState.listenerReady);
     expect(find.text('已自动启动上次使用的节点'), findsOneWidget);
+    await tester.tap(find.byTooltip('订阅与节点管理'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('取消下次自动启动'));
     await tester.pumpAndSettle();
     expect(secret, isNull);
