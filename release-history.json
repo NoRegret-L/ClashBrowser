@@ -1,0 +1,852 @@
+{
+  "latestAppGalleryRelease": {
+    "versionName": "3.9.4",
+    "versionCode": 1000571,
+    "releasedAt": "2026-11-03",
+    "source": "formal-package-generated",
+    "notes": "Generated the Official 3.9.4 (1000571) AppGallery candidate from committed HEAD 87154406728e3da9c16451197f8cb3e3dbb4c34a, with the version and paired Chinese/English release-note changes in the same working tree. Includes bookmark sorting and folder-switch crash fixes, selected-text search in a foreground tab, Forward return from Home, and user script runtime and persistence improvements. Built as Official/release/APP for com.aira.browser using the release signing configuration. Build contract checks, the release APP build, hap-sign-tool verify-app, and verify-profile for the embedded AppGallery release Profile passed. The APP certificate and embedded Profile match the configured release signing inputs. Package metadata confirms version 3.9.4 (1000571), debug=false, bundled private AGConnect configuration, paired Chinese/English release notes, and no packaged source maps. Exact-build ArkTS and native crash symbols were archived and all three symbol artifact hashes verified. Source distribution and packaging identity were restored to Community after building. This records a locally generated formal package and does not claim AppGallery review approval or publication.",
+    "artifact": "dist/packages/Aira-official-v3.9.4-1000571.app",
+    "sha256": "9a6fe07306ac4aa9fc33fa2a57aeb52b479cfefd138e3b98b8e936af36fbd6a2"
+  },
+  "history": [
+    {
+      "versionName": "3.9.9",
+      "versionCode": 1000595,
+      "releasedAt": "2026-11-23",
+      "source": "formal-package-generated",
+      "notes": "Generated the Official 3.9.9 (1000595) AppGallery candidate from source commit 562c74ca7d9950b49092ffa16776fdb9e39e90a7 with the version bump and paired Chinese and English release notes in the working tree. Includes refreshed web security switches, dark-mode site permission buttons, manual bookmark creation, and up to five app clones. The official release build and compiled regression checks passed. Verified the APP signature against the configured release certificate and confirmed that the embedded AppGallery release Profile matches the configured Profile. Verified com.aira.browser, version 3.9.9 (1000595), API 26, debug=false, all six packaged bilingual release-note files, the intended AGConnect configuration, and absence of packaged source maps. Three exact-build crash symbol artifacts and the canonical APP copy were hash-verified. The tracked source configuration was restored to Community. This entry records local package generation.",
+      "artifact": "dist/packages/Aira-official-v3.9.9-1000595.app",
+      "sha256": "d9cbd08612aa8898a3c36f70a412f34d69e72fe513ee85def2048dee2eec0a4e"
+    },
+    {
+      "versionName": "3.9.9",
+      "versionCode": 1000592,
+      "releasedAt": "2026-11-17",
+      "source": "formal-package-generated",
+      "notes": "Locally generated Official 3.9.9 (1000592) APP from source commit d09beb1f6651f4511b9f513cca5ffd00e508fe95 with the version, paired Chinese/English release notes, and download-folder localization mapping correction in the working tree. Includes download ownership, recovery, destination and file-operation improvements, the manual PDF prompt fix, and ad-block startup synchronization. The full release wrapper stopped at WebDAV localhost fixtures with listen EPERM; real download HTTP/HLS/proxy checks also remain blocked by the execution environment. Remaining non-network release checks passed after correcting the localization mapping. Packaging used the existing distribution, release pruning, profile validation, signing and symbol archival steps, with compiled UI regression checks passing. Verified the APP release certificate against the configured certificate, the exact embedded AppGallery release Profile, com.aira.browser, version, API 26, debug=false, matching bundled AGConnect and Huawei OAuth metadata, compiled Official account/cloud capabilities, disabled local test authentication and development diagnostics, all six bilingual release-note files, and absence of packaged source maps. Three exact-build crash symbol artifacts and the canonical APP copy were hash-verified. Community source configuration was restored. Device login and real network acceptance were not performed. This records a generated package, not complete release-gate acceptance, AppGallery approval or publication; latestAppGalleryRelease remains unchanged.",
+      "artifact": "dist/packages/Aira-official-v3.9.9-1000592.app",
+      "sha256": "d01fdf5fd066b9c17f594a380562a4ee4447c3aec976c2e9ea1d43da0b868f73"
+    },
+    {
+      "versionName": "3.9.7",
+      "versionCode": 1000585,
+      "releasedAt": "2026-11-11",
+      "source": "formal-package-generated",
+      "notes": "Locally generated Official 3.9.7 (1000585) AppGallery candidate from committed source 0af6ec52ef225b1dea1b966d1bf8491079c39e05. Includes unified search input handling, recently closed bulk deletion, and expanded app recommendations with paired Chinese/English release notes. The Official release APP build and compiled regression checks passed. Verified the configured release certificate, the embedded AppGallery release Profile, com.aira.browser, package version, API 26, debug=false, all six packaged changelog and notice files, and absence of packaged source maps. Archived and hash-verified the three exact-build crash symbol artifacts. The Community unsigned HAP was built from the same source commit. This records a generated package and does not claim AppGallery approval or publication; latestAppGalleryRelease remains unchanged.",
+      "artifact": "dist/packages/Aira-official-v3.9.7-1000585.app",
+      "sha256": "b5307655408d949fdd5dd853247e58856a90aee21f2b6eef01bb73b7de10c1dd"
+    },
+    {
+      "versionName": "3.9.6",
+      "versionCode": 1000580,
+      "releasedAt": "2026-11-10",
+      "source": "formal-package-generated",
+      "notes": "Locally generated Official 3.9.6 (1000580) AppGallery candidate from base commit 032f1ad55f31b9157a946bc095882067d7bd2b4e with renderer recovery, the version bump, and paired release notes in the working tree. The release build and compiled vertical-tab and renderer recovery checks passed. Verified the release certificate, embedded AppGallery release Profile, package version, API 26, and all six packaged changelog and notice files. Archived and hash-verified the exact-build crash symbols.",
+      "artifact": "dist/packages/Aira-official-v3.9.6-1000580.app",
+      "sha256": "bb7335cb88c97b61c789bdd64deaac4282f42a1ac12e786fce855dd2ad1d67ef"
+    },
+    {
+      "versionName": "3.9.6",
+      "versionCode": 1000579,
+      "releasedAt": "2026-11-10",
+      "source": "formal-package-generated",
+      "notes": "Locally generated Official 3.9.6 (1000579) AppGallery candidate from base commit 06801971834da5d64d89ccb8503788e8719f90b1 with the API 26 baseline, version and bilingual changelog and notice changes in the working tree. Verified the release certificate, embedded AppGallery release Profile, package version, minimum and target API 26, debug=false, and all six packaged changelog and notice files. Archived and hash-verified the exact-build ArkTS and native crash symbols.",
+      "artifact": "dist/packages/Aira-official-v3.9.6-1000579.app",
+      "sha256": "54ef60dcf3fa3098b305a43f1c5dcc09354ea2cecd1f3cb2615e0f03f0f6c718"
+    },
+    {
+      "versionName": "3.9.6",
+      "versionCode": 1000578,
+      "releasedAt": "2026-11-09",
+      "source": "formal-package-generated",
+      "notes": "Locally generated Official 3.9.6 (1000578) AppGallery candidate from base commit 22562611acfea005c805c649bcf236cd4b2fcaef with release source tree 186c931c6bbfa4e29167536e21f8e79374e64e1b. Includes shared membership, launcher search on cold start, automatic external-app prompt dismissal, the floating video toolbar, and bookmark and recently closed fixes. The Official release APP build, configured release certificate, embedded AppGallery release Profile, package version and debug=false, and all six packaged changelog and notice files were verified. Exact-build ArkTS and native crash symbols were archived and their hashes verified.",
+      "artifact": "dist/packages/Aira-official-v3.9.6-1000578.app",
+      "sha256": "443fcda5b6b39f1a38c24dd96efb4b3d98d4445c5bbe9cf933af2390f5c51bbf"
+    },
+    {
+      "versionName": "3.9.5",
+      "versionCode": 1000575,
+      "releasedAt": "2026-11-05",
+      "source": "formal-package-generated",
+      "notes": "Locally generated Official 3.9.5 (1000575) AppGallery candidate from committed HEAD d07420e0f4abd6d15c85d683a5b69c111fd2f58d. Includes scrollable link context menus that close on tab changes, in-page link text selection with copy/share/browser search, international domain navigation in address entry and paste flows, remembered bookmark browse location, and private-page automatic muting and Home navigation fixes. Built as Official/release/APP for com.aira.browser with the release signing configuration. All build contract checks, release APP compilation, hap-sign-tool verify-app, and verify-profile for the embedded AppGallery release Profile passed. The APP signing certificate matches the configured release certificate. Package metadata confirms debug=false, version 3.9.5 (1000575), matching Official Huawei app/client identity, bundled AGConnect configuration, and paired Chinese/English release notes. Exact-build ArkTS and native crash symbols were archived and all symbol hashes verified. The canonical APP copy was hash-verified. This records a generated candidate and does not claim AppGallery approval or publication; latestAppGalleryRelease remains unchanged.",
+      "artifact": "dist/packages/Aira-official-v3.9.5-1000575.app",
+      "sha256": "b63fdb2bc1d2bf495f3c686157600d43e1871a658f9cd093f20aeb9e7b3ea3dd"
+    },
+    {
+      "versionName": "3.9.4",
+      "versionCode": 1000571,
+      "releasedAt": "2026-11-03",
+      "source": "formal-package-generated",
+      "notes": "Generated the Official 3.9.4 (1000571) AppGallery candidate from committed HEAD 87154406728e3da9c16451197f8cb3e3dbb4c34a, with the version and paired Chinese/English release-note changes in the same working tree. Includes bookmark sorting and folder-switch crash fixes, selected-text search in a foreground tab, Forward return from Home, and user script runtime and persistence improvements. Built as Official/release/APP for com.aira.browser using the release signing configuration. Build contract checks, the release APP build, hap-sign-tool verify-app, and verify-profile for the embedded AppGallery release Profile passed. The APP certificate and embedded Profile match the configured release signing inputs. Package metadata confirms version 3.9.4 (1000571), debug=false, bundled private AGConnect configuration, paired Chinese/English release notes, and no packaged source maps. Exact-build ArkTS and native crash symbols were archived and all three symbol artifact hashes verified. Source distribution and packaging identity were restored to Community after building. This records a locally generated formal package and does not claim AppGallery review approval or publication.",
+      "artifact": "dist/packages/Aira-official-v3.9.4-1000571.app",
+      "sha256": "9a6fe07306ac4aa9fc33fa2a57aeb52b479cfefd138e3b98b8e936af36fbd6a2"
+    },
+    {
+      "versionName": "3.9.2",
+      "versionCode": 1000565,
+      "releasedAt": "2026-10-28",
+      "source": "formal-package-generated",
+      "notes": "Generated the Official 3.9.2 (1000565) AppGallery candidate from committed HEAD 88651ba4e8c535541522f048f20ff2964eef50b7. Includes the closed-tab restart fix, protection for unread sessions after failed startup restoration, and removal of progressive blur from the top of webpages. Built as Official/release/APP for com.aira.browser using the release signing configuration. Build contract checks, the release APP build, hap-sign-tool verify-app and verify-profile passed. The APP certificate and embedded AppGallery release Profile match the configured release signing inputs. Package metadata confirms version 3.9.2 (1000565), debug=false, matching Official Huawei app/client identity, bundled private AGConnect configuration, and paired Chinese/English release notes. Exact-build ArkTS and native crash symbols were archived and all three symbol artifact hashes verified. Source distribution and packaging identity were restored to Community after building. This records a locally generated formal package and does not claim AppGallery review approval or publication.",
+      "artifact": "dist/packages/Aira-official-v3.9.2-1000565.app",
+      "sha256": "fd83d7413d2e4f83b18b4c01f4f6d3ed2095b00649c072defd68d72c77b72613"
+    },
+    {
+      "versionName": "3.9.1",
+      "versionCode": 1000562,
+      "releasedAt": "2026-10-27",
+      "source": "formal-package-generated",
+      "notes": "Generated the Official 3.9.1 (1000562) AppGallery candidate from committed HEAD f3694ea447091b8dd0f67c0732bfe40053935fd3, with the version and paired Chinese/English release-note changes in the same working tree. Includes editable bookmark creation with prompt local-save feedback and background sync preparation, desktop bookmark bar drag sorting and maximized startup, native desktop user-agent policy, shortcut label sizing, immersive toolbar layout, tab close-all guidance, and expanded app recommendations. Built as Official/release/APP for com.aira.browser using the release signing configuration. Build contract checks, the release APP build, hap-sign-tool verify-app, and verify-profile for the embedded AppGallery release Profile passed. The APP certificate and embedded Profile match the configured release signing inputs. Package metadata confirms version 3.9.1 (1000562), debug=false, matching Official Huawei app/client identity, bundled private AGConnect configuration, and paired 3.9.1 release notes. Standard APP packaging is used; its inner HAP is not separately signed. Exact-build ArkTS and native crash symbols were archived and all three symbol artifact hashes verified. Source distribution and packaging identity were restored to Community after building. This records a locally generated formal package and does not claim AppGallery review approval or publication.",
+      "artifact": "dist/packages/Aira-official-v3.9.1-1000562.app",
+      "sha256": "aa50a46b3e124cbd2eaabaa5034a9dbab48ca66e1e26bd0da01d428c50a8e0e5"
+    },
+    {
+      "versionName": "3.8.5",
+      "versionCode": 1000558,
+      "releasedAt": "2026-10-26",
+      "source": "formal-package-generated",
+      "notes": "Generated the Official 3.8.5 (1000558) AppGallery candidate from committed HEAD a43a1cb126e758690ce9e75578e47806e67b8030, with the version and paired Chinese/English release-note changes in the same working tree. Includes improved media discovery and video naming/duration, HLS progress and size estimates, tab overview interactions, experimental webpage swipe history navigation, and automatic new-tab replacement when closing or moving the final desktop tab. Built as Official/release/APP for com.aira.browser with the release signing configuration. Build contract checks, the release APP build, hap-sign-tool verify-app for the APP, and verify-profile for its embedded AppGallery release Profile passed. The APP signing certificate matches the configured release certificate. Package metadata confirms version 3.8.5 (1000558), debug=false, matching Official Huawei Account Kit app/client identity, bundled private AGConnect configuration, and paired 3.8.5 release notes. Standard APP packaging is used; its inner HAP is not separately signed. Exact-build ArkTS and native crash symbols were archived and all artifact hashes verified. This records a locally generated formal package and does not claim AppGallery review approval or publication.",
+      "artifact": "AiraBrowser/build/outputs/default/Aira-official-v3.8.5-1000558-release-signed.app",
+      "sha256": "052b9d130112c9eace6841a105edbc1d2118a6d98df7328d5c512688ec18b05d"
+    },
+    {
+      "versionName": "3.8.4",
+      "versionCode": 1000555,
+      "releasedAt": "2026-10-24",
+      "source": "formal-package-generated",
+      "notes": "Rebuilt the unpublished Official 3.8.4 (1000555) AppGallery candidate from committed HEAD 90f7ce31019efa8ac576aa1fecaa0bdfbc7703e9. Includes the QQ website sign-in callback fix and the latest download reliability and batch-management changes: bounded transport retries, safe resume and native retry, task recovery, download-directory handling, and batch selection/actions. Built as Official/release/APP for com.aira.browser using the release signing configuration. The build contract checks, native/proxy download reliability suites, release APP build, hap-sign-tool verify-app and verify-profile passed. Package metadata confirms debug=false, matching Official Huawei Account Kit app/client identity, bundled private AGConnect configuration, QQ return registration and paired 3.8.4 release notes. Exact-build ArkTS and native crash symbols were archived and their hashes verified. This candidate supersedes SHA256 6a15611e829fa616c0f011aba08e01b4c7c6fbe2d981dac1bdb51efa1bba4dc2; the preceding package is preserved locally under ignored dist/packages. This records a locally generated formal package and does not claim AppGallery review approval or publication.",
+      "artifact": "AiraBrowser/build/outputs/default/Aira-official-v3.8.4-1000555-release-signed.app",
+      "sha256": "bf2e89cc9900cda8096cbfc5c2109c3c1284413ae1072cf56787ce183a737a05"
+    },
+    {
+      "versionName": "3.8.3",
+      "versionCode": 1000549,
+      "releasedAt": "2026-10-22",
+      "source": "formal-package-generated",
+      "notes": "Formal AppGallery package covering the commits between the 3.8.3 (1000546) package and this one: the app recommendation no longer pops up on Home, because its card and content catalog moved to a Settings page, 设置 → 应用推荐, listed directly above 关于Aira and opened on demand, where tapping an app shows the same product sheet as before - the app's icon, name and phrase, the laurel phrase, the sample review band and the centred questions - with one action that hands its AppGallery detail page to the store; the per-campaign memory, the Home arrival trigger, the transient surface id, the root bottom panel owner, the system-Back branch and the runtime initialization are removed, and the aira_app_recommendation preference file an older install wrote is never read again, with no migration (ADR-0089 supersedes ADR-0084); a fresh install no longer seeds any default Home shortcut, because BrowserDefaultSeedSites is empty, so the favorites grid starts with its add tile alone, while a device that was seeded earlier keeps its rows as ordinary user data with no migration and the AppGallery hand-over and bundled-icon rules stay in force for any shortcut that holds a store page (ADR-0088); and the classic Home favorites section now spans the whole grid and packs its tiles from the leading edge, so a favorites block with few items - or only the add tile - no longer carries its 收藏 header, its toggle and its tile to the centre of the page, while the centered homepage keeps its outward-from-the-middle layout. Built from committed HEAD 3b917f9c with the 3.8.3 (1000549) version and release-note changes in the same working tree, signed with the Aira release certificate and the AppGallery release Profile for com.aira.browser, with crash symbols archived. The release-signed APP build and hap-sign-tool verify-app both passed. This records a locally generated formal package and does not claim AppGallery review approval or on-shelf publication.",
+      "artifact": "AiraBrowser/build/outputs/default/Aira-official-v3.8.3-1000549-release-signed.app",
+      "sha256": "7d5a652e897d957b283645ede79f119b4f882baefd1c4105a969e07dc1127d7e"
+    },
+    {
+      "versionName": "3.8.3",
+      "versionCode": 1000546,
+      "releasedAt": "2026-10-20",
+      "source": "formal-package-generated",
+      "notes": "Formal AppGallery package covering the commits between the 3.8.3 (1000544) package and this one: the address-bar and tab-card horizontal swipe takes its snapshot when the gesture starts and reuses that single image for both the swipe cover and the tab cards, so a tab switch no longer waits for a screenshot, a copy, or a disk write; the native image deep copy was fixed, a reverse swipe no longer references a stale image, and a mid-switch composite frame can no longer pollute the tab screenshot; the handoff and image disposal moved from onFrame to onIdle so they run after a completed render, and an idle swipe keeps its preview source until its removal has rendered, so the swipe no longer flickers and the switch tracks the finger; and a fresh install's Home shortcuts are back to the three site shortcuts, because BrowserDefaultSeedSites no longer carries a slot for the recommended app, while an install that already seeded that row keeps it as ordinary user data with its own title, link and deletion tombstone and no migration runs, and the AppGallery hand-over and bundled-icon rules stay in force for any shortcut that holds a store page (ADR-0087 supersedes ADR-0085). Built from committed HEAD d2d241db with the 3.8.3 (1000546) version and release-note changes in the same working tree, signed with the Aira release certificate and the AppGallery release Profile for com.aira.browser, with crash symbols archived. The release-signed APP build and hap-sign-tool verify-app both passed. This records a locally generated formal package and does not claim AppGallery review approval or on-shelf publication.",
+      "artifact": "AiraBrowser/build/outputs/default/Aira-official-v3.8.3-1000546-release-signed.app",
+      "sha256": "248527bf1d383f2e183783dbc5e1e7c59dc1997154fab2a595efeec6a2368e78"
+    },
+    {
+      "versionName": "3.8.3",
+      "versionCode": 1000544,
+      "releasedAt": "2026-10-19",
+      "source": "formal-package-generated",
+      "notes": "Formal AppGallery package covering the commits between the 3.8.3 (1000543) package and this one: Home no longer ends up raised after a landscape video-fullscreen round trip, because both centred Home frames keep the raw measured content height and let the frame resolver clamp it against the latest viewport instead of baking the landscape viewport in at measure time (ArkUI does not guarantee parent/child onAreaChange ordering, in either direction); the split-toolbar search field and engine menu take their icons from SearchEngineIconResources.menuIcon, the same table the search page uses, so Sogou, 360, Shenma, Brave, Startpage, Ecosia and Yandex no longer fall back to the Bing icon, and the duplicate four-engine resolver in BrowserSearchEnginePresentationViewModel was removed; and the home-chrome-scroll contract gained checkHomeHeightAfterFullscreenRotation, which drives the real measurement callback and frame resolver in both callback orders across three orientation cycles plus a smaller content area and an oversized measurement, and fails against the previous implementation with headerTop=47 instead of 273. Built from committed HEAD 21c9441d with the 3.8.3 (1000544) version and release-note changes in the same working tree, signed with the Aira release certificate and the AppGallery release Profile for com.aira.browser, with crash symbols archived. The release-signed APP build and hap-sign-tool verify-app both passed. This records a locally generated formal package and does not claim AppGallery review approval or on-shelf publication.",
+      "artifact": "AiraBrowser/build/outputs/default/Aira-official-v3.8.3-1000544-release-signed.app",
+      "sha256": "1b87b455cfe0d0edacc021e38aa68cc95e5e4f7e69a6434ad09a48aa53e80ffd"
+    },
+    {
+      "versionName": "3.8.3",
+      "versionCode": 1000543,
+      "releasedAt": "2026-10-19",
+      "source": "formal-package-generated",
+      "notes": "Formal AppGallery package covering the commits between the 3.8.3 (1000542) package and this one: regular-mode session cookies are restored on a cold start because the app now publishes its application context before the cookie snapshot is written back, so a site such as GitHub no longer drops its sign-in when the app is reopened the next day; the snapshot store reports a missing application context as a readable contract error instead of a raw uninitialized failure; cookie write-back emits Domain= only for stored domains that begin with a dot, keeping host-only and __Host- cookies in their original scope, forces Path=/ and Secure for prefixed cookies, writes SameSite=None only together with Secure, and isolates each restored cookie so one rejected entry cannot abort the cookies behind it; an empty cookie jar read at exit no longer overwrites the snapshot, so deliberate site-data clearing still goes through clearSnapshot; and every cold start logs saved/restored/present/skipped counts. Built from committed HEAD 4fb1ad9b with the 3.8.3 (1000543) version and release-note changes in the same working tree, signed with the Aira release certificate and the AppGallery release Profile for com.aira.browser, with crash symbols archived. The release-signed APP build and hap-sign-tool verify-app both passed. This records a locally generated formal package and does not claim AppGallery review approval or on-shelf publication.",
+      "artifact": "AiraBrowser/build/outputs/default/Aira-official-v3.8.3-1000543-release-signed.app",
+      "sha256": "b10ceb37af2f00e5eb682585fcb3a866ad94eb129f569e402e89629cc08b0178"
+    },
+    {
+      "versionName": "3.8.3",
+      "versionCode": 1000542,
+      "releasedAt": "2026-10-19",
+      "source": "formal-package-generated",
+      "notes": "Formal AppGallery package covering the commits between the 3.8.2 (1000538) release and this one: a new user sees an app recommendation card the first time the Home page opens, and the Home shortcut slot for the recommended app hands that app to AppGallery itself while the long-press menu still opens the web page in a tab; video takeover no longer treats an already-fullscreen web page as success, so a site's own player controls and toolbar cannot be left on screen and a failed takeover exits web fullscreen instead of leaving an empty one; a local or shared web page file shows the file's own address in the address bar and renders with the regular toolbar while keeping its local file transport; a web app's top safe area is computed from the system safe area alone instead of the browser chrome, so split, docked, PC and fullscreen web apps keep the right top inset and it is re-aligned on entry; a desktop bookmark long-press opens the grouped native menu again with open, new tab, edit, multi-select and delete, with the drag lift animation off and drag reordering kept; the minimal Home search box and the toolbar search box share one flag so the return spring lands the box and fades its inner content; a download confirmation dialog whose body is taller than a short window scrolls that body instead of pushing its confirm and cancel buttons past the bottom edge; returning to toolbar settings refreshes the scroll behavior summary; and a Huawei Account sign-in failure keeps its failure stage and original error text, so a 401 from a session reset is no longer reported as a missing system account. Built from committed HEAD bb351436 with the 3.8.3 (1000542) version and release-note changes in the same working tree, signed with the Aira release certificate and the AppGallery release Profile for com.aira.browser, with crash symbols archived. The release-signed APP build and hap-sign-tool verify-app both passed. This records a locally generated formal package and does not claim AppGallery review approval or on-shelf publication.",
+      "artifact": "AiraBrowser/build/outputs/default/Aira-official-v3.8.3-1000542-release-signed.app",
+      "sha256": "5f21827d3ac2d9e0be7c798361fe3dd3f276dfeeb903deaf8b443f4089aebd55"
+    },
+    {
+      "versionName": "3.8.2",
+      "versionCode": 1000538,
+      "releasedAt": "2026-10-16",
+      "source": "formal-package-generated",
+      "notes": "Formal AppGallery package covering the commits between the 3.8.1 (1000535) release and this one: toolbar search no longer borrows the Home search styling, because the search appearance, host and Home transition are chosen in one place and the split and bottom search navigation layouts are separated, with the bottom list switched to a native end layout so the newest history entries are visible the first time it opens; a writable custom download folder is no longer mistaken for a broken one, since a new child file that reports ENOENT is re-checked with the same URI copy probe used for formal export and the persisted permission now uses read-write mode with a per-call probe that is fully cleaned up; and the old search layer marker can no longer override the current toolbar entry. Built from committed HEAD b5ad55ad with the 3.8.2 (1000538) version and release-note changes in the same working tree, signed with the Aira release certificate and the AppGallery release Profile for com.aira.browser, with crash symbols archived. The release-signed APP build and hap-sign-tool verify-app both passed. This records a locally generated formal package and does not claim AppGallery review approval or on-shelf publication.",
+      "artifact": "AiraBrowser/build/outputs/default/Aira-official-v3.8.2-1000538-release-signed.app",
+      "sha256": "5a5c9bf7988765bc0ed80dcb940c013d8e3a237aa026196fcb445ebfbe07380d"
+    },
+    {
+      "versionName": "3.8.1",
+      "versionCode": 1000535,
+      "releasedAt": "2026-10-15",
+      "source": "formal-package-generated",
+      "notes": "Formal AppGallery package covering the commits between the 3.7.4 (1000531) release and this one: web page translation now hosts the translated text inside the original control, so translation-only mode hides the source text without replacing the link or button that receives the click, which fixes translated links and buttons becoming unclickable; and the stacked-tab overview commits its pending dismissal before selecting a tab and rejects late overview callbacks, so a late close callback can no longer leave the overview mounted over the restored web page and block all shell interaction. Built from committed HEAD 69b7bc8a with the 3.8.1 (1000535) version and release-note changes in the same working tree, signed with the Aira release certificate and the AppGallery release Profile for com.aira.browser, with crash symbols archived. The release-signed APP build and hap-sign-tool verify-app both passed. This records a locally generated formal package and does not claim AppGallery review approval or on-shelf publication.",
+      "artifact": "AiraBrowser/build/outputs/default/Aira-official-v3.8.1-1000535-release-signed.app",
+      "sha256": "5f70fe2d79cadee1fec0730d135b86cef6680b84c3b3c773e6b32db53f893713"
+    },
+    {
+      "versionName": "3.7.4",
+      "versionCode": 1000531,
+      "releasedAt": "2026-10-14",
+      "source": "formal-package-generated",
+      "notes": "Formal AppGallery package covering the commits between the 3.7.3 (1000520) release and this one: address-bar bookmark search gains a persistent inverted index that is warmed on cold start, so results are ready as soon as the bar opens; private tabs keep their preview images and survive background and window-destroy session writes, so a reopened tab is no longer a bare skeleton; normal-mode session cookies survive leaving the app, so a site such as GitHub no longer drops its sign-in overnight; web-initiated downloads keep being completed by the browser instead of replaying one-time links the server rejects; geolocation callbacks preserve their original origin, fixing intermittent location failures; shared HTML opens through the native WebResourceResponse path so MIME type and file descriptors survive, with local HTML delivery still available when content filtering is off; and dialog button backgrounds resolve from the app theme, so they no longer look washed out in dark theme. Built from committed HEAD 97b86c4d with the 3.7.4 (1000531) version and release-note changes in the same working tree, signed with the Aira release certificate and the AppGallery release Profile for com.aira.browser, with crash symbols archived. The release-signed APP build and hap-sign-tool verify-app both passed. This records a locally generated formal package and does not claim AppGallery review approval or on-shelf publication.",
+      "artifact": "AiraBrowser/build/outputs/default/Aira-official-v3.7.4-1000531-release-signed.app",
+      "sha256": "8598923af438455b8ceb776125684dd5500f856e739f99f4823331f87aeb2fca"
+    },
+    {
+      "versionName": "3.7.3",
+      "versionCode": 1000520,
+      "releasedAt": "2026-10-12",
+      "source": "formal-package-generated",
+      "notes": "Formal AppGallery package covering the commits between the 3.7.2 (1000511) release and this one: the large-screen bookmark bar menu gains Edit Bookmark; downloads write straight to Download/Aira and a broken custom download folder falls back to the default directory instead of leaving empty files; occasional Huawei account sign-in failures are fixed with accurate error text; cloud history sync drops the 90-day window and keeps the latest ten thousand entries; already-rated users stop receiving the rating prompt; and the long-nickname badge overflow that 3.6.3 announced but never actually fixed is now genuinely fixed by removing the weighted Blank that disabled flexShrink. Built from committed HEAD 264c6c22 with the 3.7.3 (1000520) version and release-note changes in the same working tree, signed with the Aira release certificate and the AppGallery release Profile for com.aira.browser, with crash symbols archived. The release-signed APP build and hap-sign-tool verify-app both passed. This records a locally generated formal package and does not claim AppGallery review approval or on-shelf publication.",
+      "artifact": "AiraBrowser/build/outputs/default/Aira-official-v3.7.3-1000520-release-signed.app",
+      "sha256": "c2481f1a2218d1beb8b42b4a2dc3ac632c6cef0caac741b232ec2d15f6a9e8af"
+    },
+    {
+      "versionName": "3.7.2",
+      "versionCode": 1000511,
+      "releasedAt": "2026-10-10",
+      "source": "formal-package-generated",
+      "notes": "Formal AppGallery package that fixes search-term history: clearing it from search settings now publishes a revision that invalidates the live suggestion session, so removed terms stop showing immediately; search-term recording defaults on, with a one-time restore for existing untouched preference panels; and the empty-query search history list stops mixing in recently visited pages, so clearing empties exactly what the search surfaces show. Account sign-in now links identity with a one-time authorization code exchanged server-side instead of a client-reported UnionID. Built from committed HEAD 3e484e0c with the 3.7.2 (1000511) version and release-note changes in the same working tree, signed with the Aira release certificate and the AppGallery release Profile for com.aira.browser, with crash symbols archived. The release-signed APP build and hap-sign-tool verify-app both passed. This records a locally generated formal package and does not claim AppGallery review approval or on-shelf publication.",
+      "artifact": "AiraBrowser/build/outputs/default/Aira-official-v3.7.2-1000511-release-signed.app",
+      "sha256": "c41e17e43ba4f430af17cf08a6997f67a4ab5ec37cf2aea4d39e91cf90622fb5"
+    },
+    {
+      "versionName": "3.7.1",
+      "versionCode": 1000508,
+      "releasedAt": "2026-10-09",
+      "source": "formal-package-generated",
+      "notes": "Formal AppGallery package that stops content filtering from turning a blocked subframe ad into a repeating download confirmation: a subframe navigation is now matched as its own resource type, so a subframe-only rule is denied before the request is fetched, and a blocked request is answered with an empty 204. History is kept by count only, search back hides the keyboard before leaving search, and pull to refresh is no longer cancelled early by the gesture. Built from committed HEAD 88ea793 with the 3.7.1 (1000508) version and release-note changes in the same working tree, signed with the Aira release certificate and the AppGallery release Profile for com.aira.browser, with crash symbols archived. The release-signed APP build and hap-sign-tool verify-app both passed. This records a locally generated formal package and does not claim AppGallery review approval or on-shelf publication.",
+      "artifact": "AiraBrowser/build/outputs/default/Aira-official-v3.7.1-1000508-release-signed.app",
+      "sha256": "142f9b88237a2f7b9ab1dcf144893793211add5a158635e1c760f7c34229a7f0"
+    },
+    {
+      "versionName": "3.6.4",
+      "versionCode": 1000505,
+      "releasedAt": "2026-10-07",
+      "source": "formal-package-generated",
+      "notes": "Formal AppGallery package that stops a PDF download routed through the ArkWeb download proxy from being silently discarded as an inline document: a pending download is now flagged isPlatformDownload from the platform snapshot, so anything ArkWeb already treated as a download skips the inline-document check and still gets its confirmation prompt. Built from committed HEAD 2929a53 with the 3.6.4 (1000505) version and release-note changes in the same working tree, signed with the Aira release certificate and the AppGallery release Profile for com.aira.browser, with crash symbols archived. The release-signed APP build and hap-sign-tool verify-app both passed. This records a locally generated formal package and does not claim AppGallery review approval or on-shelf publication.",
+      "artifact": "AiraBrowser/build/outputs/default/Aira-official-v3.6.4-1000505-release-signed.app",
+      "sha256": "5a67e9ffa5e6089877f37e083c62e9e620936829baded038f46351f44bb27fd0"
+    },
+    {
+      "versionName": "3.6.4",
+      "versionCode": 1000502,
+      "releasedAt": "2026-10-07",
+      "source": "formal-package-generated",
+      "notes": "Formal AppGallery package that fails closed when a kill-time tab-session write would otherwise persist an empty list over saved tabs, serves blocked subframe requests a renderer-displayable neutral resource instead of an empty body that Chromium treats as a download, swallows blank-area taps on the opaque split-family search surface, declines remote http(s) zip links in the custom-homepage importer, and reports the Huawei UnionID best-effort so sister apps can share membership. Built from committed HEAD c8aa29e with the 3.6.4 (1000502) version and release-note changes in the same working tree, signed with the Aira release certificate and the AppGallery release Profile for com.aira.browser, with crash symbols archived. The release-signed APP build and hap-sign-tool verify-app both passed. This records a locally generated formal package and does not claim AppGallery review approval or on-shelf publication.",
+      "artifact": "AiraBrowser/build/outputs/default/Aira-official-v3.6.4-1000502-release-signed.app",
+      "sha256": "671f17ec85eb6924b1fee8bc6b89d888709a01d212f778e942c2a776120abfb1"
+    },
+    {
+      "versionName": "3.6.3",
+      "versionCode": 1000499,
+      "releasedAt": "2026-10-06",
+      "source": "formal-package-generated",
+      "notes": "Formal AppGallery package that keeps the membership badge inside the account capsule when the nickname is long, by letting only the name truncate, and stops the download settings dialog from crashing on the PC surface by reusing one CustomDialogController instead of rebuilding it. Built from committed HEAD 7448829 with the 3.6.3 (1000499) version and release-note changes in the same working tree, signed with the Aira release certificate and the AppGallery release Profile for com.aira.browser, with crash symbols archived. The release-signed APP build and hap-sign-tool verify-app both passed. This records a locally generated formal package and does not claim AppGallery review approval or on-shelf publication.",
+      "artifact": "AiraBrowser/build/outputs/default/Aira-official-v3.6.3-1000499-release-signed.app",
+      "sha256": "6e4b5fabae031384ee9d9e45c09887213fb7462a9efc1fc456e4322b8a27beb8"
+    },
+    {
+      "versionName": "3.6.3",
+      "versionCode": 1000496,
+      "releasedAt": "2026-10-06",
+      "source": "formal-package-generated",
+      "notes": "Formal AppGallery package that adds the Search dock toolbar style and its matching home page, grows search suggestions upward to show more, lists recently visited pages in the search history, and lets every non-Tabs button in the split and search-dock bars customize its tap. Built from committed HEAD 41f0525 with the 3.6.3 (1000496) version and release-note changes in the same working tree, signed with the Aira release certificate and the AppGallery release Profile for com.aira.browser, with crash symbols archived. The release-signed APP build and hap-sign-tool verify-app both passed. This records a locally generated formal package and does not claim AppGallery review approval or on-shelf publication.",
+      "artifact": "AiraBrowser/build/outputs/default/Aira-official-v3.6.3-1000496-release-signed.app",
+      "sha256": "343147e18fb741d12ff9e08ee80988e3f5bcca297ae31f77fea6e3e77204db5b"
+    },
+    {
+      "versionName": "3.6.2",
+      "versionCode": 1000493,
+      "releasedAt": "2026-10-05",
+      "source": "formal-package-generated",
+      "notes": "Formal AppGallery package that fixes a multi-second freeze while a page is scanned for video, by leaving text/event-stream requests to the kernel, and installs a userscript's plain JavaScript @require dependencies instead of rejecting them for a missing userscript header. Video detection does less probe work and indexes its evidence. Built from committed HEAD 7a27077 plus the 3.6.2 (1000493) version and release-note changes in the same working tree, signed with the Aira release certificate and the AppGallery release Profile for com.aira.browser, with crash symbols archived. The release-signed APP build passed. This records a locally generated formal package and does not claim AppGallery review approval or on-shelf publication.",
+      "artifact": "AiraBrowser/build/outputs/default/Aira-official-v3.6.2-1000493-release-signed.app",
+      "sha256": "bd953dddca82301f472b41dba282bb678186e1967903c07ef2bdf348a13d17f1"
+    },
+    {
+      "versionName": "3.5.3",
+      "versionCode": 1000480,
+      "releasedAt": "2026-09-30",
+      "source": "formal-package-generated",
+      "notes": "Formal AppGallery package that offers long-term membership at the National Day price of ¥48 with a 7折 badge from October 1 through October 7, then restores the regular price. The membership page no longer lists the phone client, the launch screen no longer keeps the classic icon after an icon change, opening the tab list no longer squashes the page, and auto and solid wallpaper modes sync. Built from committed HEAD 637882b7 plus the 3.5.3 (1000480) version and release-note changes in the same working tree, signed with the Aira release certificate and the AppGallery release Profile for com.aira.browser, with crash symbols archived. The release-signed APP build passed, and the outer APP signature plus the packed release Profile were verified independently. This records a locally generated formal package and does not claim AppGallery review approval or on-shelf publication.",
+      "artifact": "AiraBrowser/build/outputs/default/Aira-official-v3.5.3-1000480-release-signed.app",
+      "sha256": "bc947e9c031125b3318b687f23fe2dffdd56a327c39343c96a96e9bc1efef470"
+    },
+    {
+      "versionName": "3.5.2",
+      "versionCode": 1000479,
+      "releasedAt": "2026-09-29",
+      "source": "formal-package-generated",
+      "notes": "Formal AppGallery package that adds a looping video wallpaper and more homepage logo presets with an opacity slider, a list style for the tab overview, and drops a web app when its desktop shortcut is removed. The top address follows the current page, the split address row meets the page top, bookmark bar and other bookmarks swipe, history segments switch on tap, a gifted member can still buy, and the expired sheet offers long-term membership. Closing the tab overview onto a page no longer flashes the homepage, and tab cards still fit when display size shrinks. Built from committed HEAD bdd7ac6 plus the 3.5.2 (1000479) version and release-note changes in the same working tree, signed with the Aira release certificate and the AppGallery release Profile for com.aira.browser, with crash symbols archived. The release-signed APP build passed, and the outer APP signature plus the packed release Profile were verified independently. This records a locally generated formal package and does not claim AppGallery review approval or on-shelf publication.",
+      "artifact": "AiraBrowser/build/outputs/default/Aira-official-v3.5.2-1000479-release-signed.app",
+      "sha256": "03750cb5c969c208b81746e8df06588698602d782fd004ec6370e4be57520f7a"
+    },
+    {
+      "versionName": "3.5.1",
+      "versionCode": 1000476,
+      "releasedAt": "2026-09-29",
+      "source": "formal-package-generated",
+      "notes": "Formal AppGallery package that adds a homepage Logo choice with preset marks and a user image plus a size slider, refreshes the homepage wallpaper tones, and offers history and bookmark suggestions in the address bar. The split address and bottom rows now reserve the painted row so a page cannot slide under it or leave an empty band, the centered-home search fades in instead of flashing, closing the active tab returns to its list neighbor, and touch-mode centered shortcuts pack from the leading edge. Built from committed HEAD 6ac705c plus the 3.5.1 (1000476) version and release-note changes in the same working tree, signed with the Aira release certificate and the AppGallery release Profile for com.aira.browser, with crash symbols archived. The release-signed APP build passed. This records a locally generated formal package and does not claim AppGallery review approval or on-shelf publication.",
+      "artifact": "AiraBrowser/build/outputs/default/Aira-official-v3.5.1-1000476-release-signed.app",
+      "sha256": "f5a6e247e70c0980d2de0f46135406f726659cf84949760f3baabd6dfe9d3546"
+    },
+    {
+      "versionName": "3.4.3",
+      "versionCode": 1000472,
+      "releasedAt": "2026-09-28",
+      "source": "formal-package-generated",
+      "notes": "Formal AppGallery package whose split-toolbar search joins one invocation session with the phone floating search, so escape, back, cancel, and submit behave the same and a close cannot clear a search opened right after it. The history page keeps its per-mode snapshot, stops greying out edit when the site list has content, and resumes the site first screen when a delete lands during a mode switch. Bottom-toolbar reorder follows a pure lift/drag/drop/tap policy so a long press released without moving no longer swallows later taps. The large-screen bookmark bar setting offers the same three-way visibility choice as the bar's own menu, the membership page redeems a code through the hosted function, and the .user.js source cap rises to 50 MB. Built from committed HEAD 57791af plus the 3.4.3 (1000472) version and release-note changes in the same working tree, signed with the Aira release certificate and the AppGallery release Profile for com.aira.browser, with crash symbols archived. The release-signed APP build passed, and the outer APP signature plus the packed release Profile were verified independently. This records a locally generated formal package and does not claim AppGallery review approval or on-shelf publication.",
+      "artifact": "AiraBrowser/build/outputs/default/Aira-official-v3.4.3-1000472-release-signed.app",
+      "sha256": "0bc31a62ae13f76e63ec809534a09e543f29a5b97ffcae03c9d2c9b88ac87cba"
+    },
+    {
+      "versionName": "3.4.2",
+      "versionCode": 1000468,
+      "releasedAt": "2026-09-27",
+      "source": "formal-package-generated",
+      "notes": "Formal AppGallery package whose PC centered homepage searches in place and grows shortcuts outward from the middle, whose homepage-settings preview matches the desktop homepage, and whose homepage-settings and add-to-home popups hug their content. The PC tab strip opens its menu on a long press, and a claimed member can buy the permanent plan without being told to wait. Built from committed HEAD e678683 plus the 3.4.2 (1000468) version and release-note changes in the same working tree, signed with the Aira release certificate and the AppGallery release Profile for com.aira.browser, with crash symbols archived. The release-signed APP build passed. This records a locally generated formal package and does not claim AppGallery review approval or on-shelf publication.",
+      "artifact": "AiraBrowser/build/outputs/default/Aira-official-v3.4.2-1000468-release-signed.app",
+      "sha256": "e2317e0e26f1e1c710e4fd34865250b6302a64b8e84dc5ef33433f340dcc2ea9"
+    },
+    {
+      "versionName": "3.4.2",
+      "versionCode": 1000466,
+      "releasedAt": "2026-09-27",
+      "source": "formal-package-generated",
+      "notes": "Formal AppGallery package that finishes the new-user onboarding walkthrough: the intro now runs as one sequence with search engine, homepage style, and appearance steps before the account and sync choices, and it restarts from its first page until the user actually enters the browser. The first bookmark, personalization, and history activation no longer block the screen and continue in the background across leaving the page, losing the network, or reopening the app. The built-in homepage frame joins Personalization Sync with the other core preferences, and the centered homepage no longer shows the classic bottom swipe hint. Built from committed HEAD 9f94c1f plus the 3.4.2 version and release-note changes in the same working tree, signed with the Aira release certificate and the AppGallery release Profile for com.aira.browser, with crash symbols archived. The release-signed APP build passed, and the outer APP signature plus the packed release Profile were verified independently. This records a locally generated formal package and does not claim AppGallery review approval or on-shelf publication.",
+      "artifact": "AiraBrowser/build/outputs/default/Aira-official-v3.4.2-1000466-release-signed.app",
+      "sha256": "41eab947ee1ba58be55002a2918e1ade9b845689581e5d807ca645ac3905403f"
+    },
+    {
+      "versionName": "3.4.1",
+      "versionCode": 1000465,
+      "releasedAt": "2026-09-25",
+      "source": "formal-package-generated",
+      "notes": "Formal AppGallery package that keeps the desktop polish going: narrow large-screen tab titles show a readable fragment instead of a bare ellipsis, the tab-style sheet stops flashing on dismiss, top prompts use card width, a click on a native desktop scene closes the omnibox suggestions, and the navigation toolbar gains a webpage translate button plus the omnibox page-controls icon. The lab web-bottom safe-area toggle is hidden on the PC shell, and the Community build adds a Telegram group entry in About. Built from committed HEAD 8a70ea6 plus the 3.4.1 version and release-note changes in the same working tree, signed with the Aira release certificate and the AppGallery release Profile for com.aira.browser, with crash symbols archived. The release-signed APP build passed, and the outer APP signature plus the packed release Profile were verified independently. This records a locally generated formal package and does not claim AppGallery review approval or on-shelf publication.",
+      "artifact": "AiraBrowser/build/outputs/default/Aira-official-v3.4.1-1000465-release-signed.app",
+      "sha256": "c4b0735905ffe8c26de8cd6b19bd5f6d373e93ea798025eb0022d42b02af08a8"
+    },
+    {
+      "versionName": "3.4.0",
+      "versionCode": 1000462,
+      "releasedAt": "2026-09-25",
+      "source": "formal-package-generated",
+      "notes": "Formal AppGallery package whose desktop element inspection docks beside the page, whose bookmark bar and overflow menus share the desktop shell, and whose large-screen resource, proxy, and userscript surfaces open as centered dialogs. New-window pages no longer open chromeless, and Weibo video takeover stays on the existing surface. Built from HEAD 5f51482 plus the uncommitted desktop and release-note changes in the same working tree, signed with the Aira release certificate and the AppGallery release Profile for com.aira.browser, with crash symbols archived. The release-signed APP build passed, and the outer APP signature plus the packed release Profile were verified independently. This records a locally generated formal package and does not claim AppGallery review approval or on-shelf publication.",
+      "artifact": "AiraBrowser/build/outputs/default/Aira-official-v3.4.0-1000462-release-signed.app",
+      "sha256": "07993221bdff55d766ed047fe63b2c794fdcf21951a1818a6e19a509dfbb01b5"
+    },
+    {
+      "versionName": "3.4.0",
+      "versionCode": 1000462,
+      "releasedAt": "2026-09-25",
+      "source": "formal-package-generated",
+      "notes": "Formal AppGallery package whose desktop element inspection docks beside the page, whose bookmark bar and overflow menus share the desktop shell, and whose large-screen resource, proxy, and userscript surfaces open as centered dialogs. New-window pages no longer open chromeless, and Weibo video takeover stays on the existing surface. Built from HEAD 5f51482 plus the uncommitted desktop and release-note changes in the same working tree, signed with the Aira release certificate and the AppGallery release Profile for com.aira.browser, with crash symbols archived. The release-signed APP build passed, and the outer APP signature plus the packed release Profile were verified independently. This records a locally generated formal package and does not claim AppGallery review approval or on-shelf publication.",
+      "artifact": "AiraBrowser/build/outputs/default/Aira-official-v3.4.0-1000462-release-signed.app",
+      "sha256": "07993221bdff55d766ed047fe63b2c794fdcf21951a1818a6e19a509dfbb01b5"
+    },
+    {
+      "versionName": "3.3.2",
+      "versionCode": 1000455,
+      "releasedAt": "2026-09-23",
+      "source": "formal-package-generated",
+      "notes": "Formal AppGallery package whose PC download settings open as a centered dialog, whose chosen download folder is remembered for later ordinary saves, and whose download confirm dialog uses the existing file-type icons. The large-screen toolbar menu and settings icon backgrounds land, Aira Pro is a capability list with two price cards and a 15-day claim, cookies flush before the process is killed, tab-card previews keep their scrolled image, and a third-party homepage no longer flashes blank or light on a cold start. Built from committed HEAD b7abfc4, signed with the Aira release certificate and the AppGallery release Profile for com.aira.browser, with crash symbols archived. The release-signed APP build passed, and the outer APP signature plus the packed release Profile were verified independently. This records a locally generated formal package and does not claim AppGallery review approval or on-shelf publication.",
+      "artifact": "AiraBrowser/build/outputs/default/Aira-official-v3.3.2-1000455-release-signed.app",
+      "sha256": "c547ae7741f654c4e54ae1d5a8dd9c9eb148f2c7fd0b8728f9a6e039f5aa80ae"
+    },
+    {
+      "versionName": "3.3.1",
+      "versionCode": 1000448,
+      "releasedAt": "2026-09-21",
+      "source": "formal-package-generated",
+      "notes": "Formal AppGallery package whose 外观 → 标签页样式 offers 卡片平铺 / 横向大卡片 / 堆叠式 with 卡片平铺 back as the default, and whose restored large-card strip no longer remounts its focused card when the entry hands over. The middle bar's swipe-up opens the tab overview through one decision, so a flick can no longer flash the toolbar panel and tear it down. A download no longer rewinds the document the tab is showing, a same-document navigation carries its restorable state, the Quick Search row survives a corrected in-page search, a route-delivered URL opens once instead of on every resume, 彩色图标 and 平板彩色图标 join the appearance icon list, and the 工具栏自定义 preview is a flat renderer that opens the page without the first-layout stutter. Built from committed HEAD 3730dd3, signed with the Aira release certificate and the AppGallery release Profile for com.aira.browser, with crash symbols archived. Repository guardrails and the release-signed APP build passed, and the outer APP signature plus the packed release Profile were verified independently. This records a locally generated formal package and does not claim AppGallery review approval or on-shelf publication.",
+      "artifact": "AiraBrowser/build/outputs/default/Aira-official-v3.3.1-1000448-release-signed.app",
+      "sha256": "53d658cb5984c39edbaf9ec966ef27193f278b44c8782b483adf533575e44a84"
+    },
+    {
+      "versionName": "3.3.1",
+      "versionCode": 1000445,
+      "releasedAt": "2026-09-21",
+      "source": "formal-package-generated",
+      "notes": "Formal AppGallery package whose tab overview is now a stacked deck by default: cards scale with depth, the deck stays pannable after a close, a stacked tab closes with a real fill-in and a thrown fly-out, and the morph no longer pops a layer. The overview opens by dragging up on the bottom bar or swiping up on the middle bar, the bottom address bar swipes between tabs, and toolbar customization picks what the middle bar's swipe-up opens (tools panel or tab manager). The sync result dialog lists name/status rows and a SegmentedTabs title repaints when it changes. Built from committed HEAD 11a5981 plus the middle-bar swipe-up target selection carried in the same working tree, signed with the Aira release certificate and the AppGallery release Profile for com.aira.browser, with crash symbols archived. Repository guardrails and the release-signed APP build passed. This records a locally generated formal package and does not claim AppGallery review approval or on-shelf publication.",
+      "artifact": "AiraBrowser/build/outputs/default/Aira-official-v3.3.1-1000445-release-signed.app",
+      "sha256": "22ab25e617626bde3c8ddcb9e6c6a94c40b19e5889c7bfb28481d146e27b8514"
+    },
+    {
+      "versionName": "2.5.2",
+      "versionCode": 1000360,
+      "releasedAt": "2026-08-29",
+      "source": "formal-package-generated",
+      "notes": "Formal AppGallery package with the PC Settings redesign, embedded desktop Aira Pro destination, page-load and userscript scheduling improvements, nested-iframe video takeover fixes, and download progress feedback. Built from release preparation commit 8a6b40163 with DevEco Studio 6.1.1 and API 24 Release SDK 6.1.1.125. Repository guards and the release-signed APP build passed. This records a locally generated formal package and does not claim AppGallery review approval or on-shelf publication.",
+      "artifact": "AiraBrowser/build/outputs/default/Aira-v2.5.2-1000360-release-signed.app",
+      "sha256": "c11c51f69603331e6553d48f195cd923fd0c74f147f3a6e0dd616c2aecdee0e3"
+    },
+    {
+      "versionName": "2.5.2",
+      "versionCode": 1000358,
+      "releasedAt": "2026-08-28",
+      "source": "formal-package-generated",
+      "notes": "Formal AppGallery package adding selective local backup import/export; improving QuickSearch cold start, Home search motion, first-paint userscript scheduling, large-screen userscript installation, downloads, public-provider translation, foldable/browser lifecycle, and native Huawei review presentation. The package was built from committed HEAD 95389ddae plus the scoped release metadata with DevEco release signing. Production health and guarded membership, Bookmark v3, Huawei compatibility Bookmark, and Personalization v2 read/write boundaries passed; architecture, Sync activation/provider-switch, History Sync, Bookmark snapshot, icon, Window-open/BFCache, Novel Chapter Cache, and Home Chrome Scroll guardrails passed. APP/HAP archive integrity, pack.info identity, outer APP signature, AppGallery release Profile, and bundled release assets were verified. This records a locally generated formal package and does not claim AppGallery review approval or on-shelf publication.",
+      "artifact": "AiraBrowser/build/outputs/default/Aira-v2.5.2-1000358-release-signed.app",
+      "sha256": "419ed1a466ec9a3b58f9817f47bbac5d1a33c3cd01cb166b367d80ea7c0ae4b0"
+    },
+    {
+      "versionName": "2.5.1",
+      "versionCode": 1000352,
+      "releasedAt": "2026-08-27",
+      "source": "formal-package-generated",
+      "notes": "Formal AppGallery package optimizing large-screen and foldable presentation, search submission and userscript runtime scheduling, media discovery, navigation safety, and bookmark root switching. The package was built from committed HEAD fbd752cce plus the scoped release metadata with DevEco release signing; architecture, Sync activation/provider-switch, History Sync, Bookmark snapshot, icon, Window-open/BFCache, Novel Chapter Cache, and Home Chrome Scroll guardrails passed. This records a locally generated formal package and does not claim AppGallery review approval or on-shelf publication.",
+      "artifact": "AiraBrowser/build/outputs/default/Aira-v2.5.1-1000352-release-signed.app",
+      "sha256": "e2388382c7515b1800d19f4f1cbd7cb9fb36aa8f47bb42e435dc55ba3386255e"
+    },
+    {
+      "versionName": "2.4.2",
+      "versionCode": 1000348,
+      "releasedAt": "2026-08-26",
+      "source": "formal-package-generated",
+      "notes": "Formal AppGallery package fixing HTTPS-first and confirmed HTTP fallback lifecycle, reducing Huawei Cloud Space History storage and compute impact on foreground browsing, bounding no-change Sync work, and stabilizing Home favorites cold-start layout. The package was built from committed HEAD af1248995 plus the scoped release metadata and deterministic toolchain override with DevEco Studio 6.1.1 and the API 24 Release SDK 6.1.1.125; the installed API 26 Beta2 SDK was explicitly excluded. Production API health and an entitlement-only membership read passed, and History exchange/bootstrap enforced authentication before data access. Release signing and built-in architecture, Sync activation/provider-switch, History Sync, Bookmark snapshot, icon, Window-open/BFCache, Novel Chapter Cache, and Home Chrome Scroll guardrails passed. Archive integrity, pack.info and inner module identity, independent APP signature/Profile verification, and bundled release assets were verified. This records a locally generated formal package and does not claim AppGallery review approval or on-shelf publication.",
+      "artifact": "AiraBrowser/build/outputs/default/Aira-v2.4.2-1000348-release-signed.app",
+      "sha256": "eb92070693b092455c38b98e0f47ae87d011323cdd1c1160d04dd57c66c10244"
+    },
+    {
+      "versionName": "2.4.2",
+      "versionCode": 1000346,
+      "releasedAt": "2026-08-25",
+      "source": "formal-package-generated",
+      "notes": "Formal AppGallery package adding bounded Huawei Space G8 Head/Blocks Bookmark storage, fixing ad-block master-switch consistency, accelerating ad-block cold-start authority reuse, stabilizing first-frame Home favorite icons, and improving App-side crash-report detail merging. The package was built from committed HEAD bab4ae04f plus the scoped release metadata with DevEco Studio 6.1.1 and the API 24 Release SDK 6.1.1.125; the separately installed API 26 Beta2 SDK was excluded. Production API health and an entitlement-only membership read passed; Bookmark v3 read/write enforced authentication before data access, and legacy Huawei Bookmark read/write rejected missing identity before data access. Production remains on a pre-crash-enrichment server revision, so the matching server-side crash repository merge is not claimed as deployed. Release signing and built-in architecture, Sync activation/provider-switch, History Sync, Bookmark snapshot, icon, Window-open/BFCache, Novel Chapter Cache, and Home Chrome Scroll guardrails passed. Archive integrity, pack.info and inner module identity, independent APP signature/Profile verification, and bundled release assets were verified. This records a locally generated formal package and does not claim AppGallery review approval or on-shelf publication.",
+      "artifact": "AiraBrowser/build/outputs/default/Aira-v2.4.2-1000346-release-signed.app",
+      "sha256": "9f6233b268eca445279e81a798ba3d429d4e960dc948483750911ac75274a5ca"
+    },
+    {
+      "versionName": "2.4.2",
+      "versionCode": 1000343,
+      "releasedAt": "2026-08-25",
+      "source": "formal-package-generated",
+      "notes": "Formal AppGallery package fixing remembered per-site HTTP fallback, external URI/file-opening presentation and associations, erroneous membership checks on free manual ad-block rules, search/download/runtime diagnostics reliability, and Huawei Cloud Space History canonical conflicts. The package was built from committed HEAD 9aa769cc6 plus the scoped release metadata with DevEco Studio 6.1.1 and the API 24 Release SDK 6.1.1.125; the separately installed API 26 Beta2 SDK was excluded. Production API health and an entitlement-only membership read passed, and History exchange/bootstrap routes enforced authentication before data access. Release signing and built-in architecture, Sync activation/provider-switch, History Sync, Bookmark snapshot, icon, Window-open/BFCache, Novel Chapter Cache, and Home Chrome Scroll guardrails passed. Archive integrity, pack.info and inner module identity, independent APP signature/Profile verification, and bundled release assets were verified. This records a locally generated formal package and does not claim AppGallery review approval or on-shelf publication.",
+      "artifact": "AiraBrowser/build/outputs/default/Aira-v2.4.2-1000343-release-signed.app",
+      "sha256": "c4306e6ac0debe7818a6a7d70d655535261ddfc306b76fa621f8973e23ab0f39"
+    },
+    {
+      "versionName": "2.4.1",
+      "versionCode": 1000339,
+      "releasedAt": "2026-08-23",
+      "source": "formal-package-generated",
+      "notes": "Formal AppGallery package adding incremental History Sync with Huawei Cloud Space support, diagnostics consent controls, browser background/runtime restore hardening, signed site User-Agent compatibility policy, and large-screen layout improvements including corrected History dividers. The package was built from committed HEAD aeb10d3dd plus the scoped release metadata. Production API health and membership reads passed; History exchange/bootstrap routes enforced authentication, and the live revision-7 User-Agent policy manifest passed RS256 verification with the App-pinned public key. Release signing and built-in architecture, Sync activation/provider-switch, History Sync, Bookmark snapshot, icon, Window-open/BFCache, Novel Chapter Cache, and Home Chrome Scroll guardrails passed. Archive integrity, pack.info and inner module identity, independent APP signature/Profile verification, and bundled release assets were verified. This records a locally generated formal package and does not claim AppGallery review approval or on-shelf publication.",
+      "artifact": "AiraBrowser/build/outputs/default/Aira-v2.4.1-1000339-release-signed.app",
+      "sha256": "8bc3e7614482639c7036a859fe8b7caaa8bfc1f8a6b777012308f306676907d1"
+    },
+    {
+      "versionName": "2.3.0",
+      "versionCode": 1000323,
+      "releasedAt": "2026-08-17",
+      "source": "formal-package-generated",
+      "notes": "Formal AppGallery package improving novel pagination and reading anchors, large-screen reader dialogs, userscript compatibility, quick-search behavior with custom User-Agent settings, and browser runtime stability. The package was built from committed HEAD 541ab32f0 plus the scoped release metadata in an isolated worktree so unrelated in-progress main-worktree changes were not included. Production API health returned ready. Release signing and built-in architecture, Sync, Bookmark, icon, Window-open/BFCache, Novel Chapter Cache, and Home Chrome Scroll guardrails passed. Archive integrity, pack.info and inner module identity, independent APP signature/Profile verification, and bundled release assets were verified. This records a locally generated formal package and does not claim AppGallery review approval or on-shelf publication.",
+      "artifact": "AiraBrowser/build/outputs/default/Aira-v2.3.0-1000323-release-signed.app",
+      "sha256": "3ece116e61239e4e5fdf6b0fbf2b8629d167afc55ca46c0e6d2642c72531cd1c"
+    },
+    {
+      "versionName": "2.3.0",
+      "versionCode": 1000314,
+      "releasedAt": "2026-08-14",
+      "source": "formal-package-generated",
+      "notes": "Formal AppGallery package upgrading the Rust ad-blocking authority, HTTPS-first navigation with HTTP fallback, site User-Agent lifecycle compatibility, and browser runtime stability. Release signing and built-in architecture, Sync, Bookmark, icon, Window-open/BFCache, Novel Chapter Cache, and Home Chrome Scroll guardrails passed. Archive integrity, pack.info identity, independent APP signature verification, and bundled release assets were verified. This records a locally generated formal package and does not claim AppGallery review approval or on-shelf publication.",
+      "artifact": "AiraBrowser/build/outputs/default/Aira-v2.3.0-1000314-release-signed.app",
+      "sha256": "78df92f2704afb95c312828373d3003c0cd80bd31f6f8b1e7c710c2b8fd38a2a"
+    },
+    {
+      "versionName": "2.2.0",
+      "versionCode": 1000306,
+      "releasedAt": "2026-08-13",
+      "source": "formal-package-generated",
+      "notes": "Formal AppGallery package adding the Chrome-style large-screen tab list and improving active-tab/omnibox/search/modal coordination, video page behavior bridging, verified host UA compatibility, and custom-home toolbar presentation. Release signing and built-in architecture, Sync, Bookmark, icon, Window-open/BFCache, Novel Chapter Cache, and Home Chrome Scroll guardrails passed. Archive integrity, pack.info identity, and bundled release assets were verified. This records a locally generated formal package and does not claim AppGallery review approval or on-shelf publication.",
+      "artifact": "AiraBrowser/build/outputs/default/Aira-v2.2.0-1000306-release-signed.app",
+      "sha256": "9ada7bb92cc3714d3774e62ac94e81c6ca8cc6bb8a4b62338dafb5cc028cf518"
+    },
+    {
+      "versionName": "2.1.1",
+      "versionCode": 1000299,
+      "releasedAt": "2026-08-12",
+      "source": "formal-package-generated",
+      "notes": "Quick formal AppGallery package for third-party homepage visual improvements. Release signing and built-in repository guardrails passed; archive integrity and pack.info identity were checked. This records a locally generated formal package and does not claim AppGallery review approval or on-shelf publication.",
+      "artifact": "AiraBrowser/build/outputs/default/Aira-v2.1.1-1000299-release-signed.app",
+      "sha256": "f03a7a2d5a3983e658a4cb8841ca8569fe39a7a9c6332ef0a45800d9a24f27e9"
+    },
+    {
+      "versionName": "2.1.0",
+      "versionCode": 1000298,
+      "releasedAt": "2026-08-12",
+      "source": "formal-package-generated",
+      "notes": "Formal AppGallery .app package generated for user: Aira-v2.1.0-1000298-release-signed.app. Package archive integrity, pack.info version metadata, release resource byte identity, release signing, architecture, Sync, Bookmark, icon, Window-open/BFCache, Novel Chapter Cache, and Home Chrome Scroll guardrails passed. This records a locally generated formal package and does not claim AppGallery review approval or on-shelf publication. Built with release ArkGuard obfuscation disabled per repository policy.",
+      "artifact": "AiraBrowser/build/outputs/default/Aira-v2.1.0-1000298-release-signed.app",
+      "sha256": "e51432276ebc8c039956bf983dbc1cda01e1fbe3bd8e93f071e2f13e5084a2c0"
+    },
+    {
+      "versionName": "2.0.0",
+      "versionCode": 1000283,
+      "releasedAt": "2026-08-10",
+      "source": "formal-package-generated",
+      "notes": "Direct formal AppGallery .app repackage generated for user after checkpoint commit cd07e2461: Aira-v2.0.0-1000283-release-signed.app. The release build completed AppGallery release signing plus architecture, Sync, Bookmark, icon, and source guardrails; archive integrity and package metadata were checked. This repackage retains the Aira 2.0 feature set and includes the latest tablet/large-screen User-Agent and Client Hints adaptation. Per the user's request for a direct package, the full Local Test and independent deep signature-verification loops were not repeated. This records a locally generated formal package and does not claim AppGallery review approval or on-shelf publication. Built with release ArkGuard obfuscation disabled per repository policy."
+    },
+    {
+      "versionName": "2.0.0",
+      "versionCode": 1000282,
+      "releasedAt": "2026-08-10",
+      "source": "formal-package-generated",
+      "notes": "Formal AppGallery .app package generated for user: Aira-v2.0.0-1000282-release-signed.app. Package signature, AppGallery release profile, archive integrity, version metadata, non-debug release mode, architecture and Sync guardrails, full Local Test gate, and bundled release-note assets were verified. This release adds the Privacy Protection hub, exact-origin Site Controls, Desktop Bookmark Bar, configurable Forward action, Web App chrome control, and signed Video Compatibility Profiles, with additional protection-feedback, userscript, desktop-card, and large-screen fixes. Production API health and the live revision-2 Video Compatibility Profile manifest passed RS256 verification with the App-pinned public key. This records a locally generated formal package and does not claim AppGallery review approval or on-shelf publication. Built with release ArkGuard obfuscation disabled per repository policy."
+    },
+    {
+      "versionName": "1.1.3",
+      "versionCode": 1000261,
+      "releasedAt": "2026-08-07",
+      "source": "formal-package-generated",
+      "notes": "Formal AppGallery .app package generated for user: Aira-v1.1.3-1000261-release-signed.app. Package signature, AppGallery release profile, archive integrity, version metadata, non-debug release mode, architecture guardrails, and bundled release-note assets were verified. This release adds custom-home toolbar, Novel Bookshelf, and privacy-mode actions with a bridge-ready handshake, precise file-type sharing, updated official homepage samples, and transparent outlined desktop search cards. Production API health and signed Novel Detection Policy manifest passed. This records a locally generated formal package and does not claim AppGallery review approval or on-shelf publication. Built with release ArkGuard obfuscation disabled per repository policy."
+    },
+    {
+      "versionName": "1.0.15",
+      "versionCode": 1000255,
+      "releasedAt": "2026-08-06",
+      "source": "formal-package-generated",
+      "notes": "Formal AppGallery .app package generated for user: Aira-v1.0.15-1000255-release-signed.app. Package signature, AppGallery release profile, archive integrity, version metadata, non-debug release mode, architecture guardrails, and bundled release-note assets were verified. This release improves novel recognition and suppression, large-screen reading and bookshelf presentation, SPA navigation synchronization, video casting/takeover behavior, and large-screen Aira Pro presentation. Production API health passed; Novel Detection Policy remains unavailable while the App retains its safe packaged default policy. This records a locally generated formal package and does not claim AppGallery review approval or on-shelf publication. Built with release ArkGuard obfuscation disabled per repository policy."
+    },
+    {
+      "versionName": "1.0.15",
+      "versionCode": 1000249,
+      "releasedAt": "2026-08-05",
+      "source": "formal-package-generated",
+      "notes": "Formal AppGallery .app package generated for user: Aira-v1.0.15-1000249-release-signed.app. Package signature, AppGallery release profile, archive integrity, version metadata, non-debug release mode, architecture guardrails, and bundled release-note assets were verified. This release improves tab-overview site identity and interaction, rejects failed speculative navigation callbacks from replacing the committed page, and fixes inline PDF viewer downloads. Production API health passed; Novel Detection Policy remains unavailable while the App retains its safe packaged default policy. This records a locally generated formal package and does not claim AppGallery review approval or on-shelf publication. Built with release ArkGuard obfuscation disabled per repository policy."
+    },
+    {
+      "versionName": "1.0.15",
+      "versionCode": 1000245,
+      "releasedAt": "2026-08-05",
+      "source": "formal-package-generated",
+      "notes": "Formal AppGallery .app package generated for user: Aira-v1.0.15-1000245-release-signed.app. Package signature, AppGallery release profile, archive integrity, version metadata, non-debug release mode, architecture guardrails, and bundled release-note assets were verified. This release focuses on reliable Smart Grip state updates for imported custom homepages and updated bundled guidance. Production API health passed; Novel Detection Policy remains unavailable while the App retains its safe packaged default policy. This records a locally generated formal package and does not claim AppGallery review approval or on-shelf publication. Built with release ArkGuard obfuscation disabled per repository policy."
+    },
+    {
+      "versionName": "1.0.15",
+      "versionCode": 1000243,
+      "releasedAt": "2026-08-04",
+      "source": "formal-package-generated",
+      "notes": "Formal AppGallery .app package generated for user: Aira-v1.0.15-1000243-release-signed.app. Package signature, AppGallery release profile, archive integrity, version metadata, non-debug release mode, and bundled release-note assets were verified. Production API health plus membership, referral, Admin, Huawei/Personalization Sync, and v3 Bookmark route lifecycle checks passed; focused local v3 canonical-tree validation passed 5/5. The public production version string does not prove the newest server canonical-tree gate is deployed, and Novel Detection Policy remains unavailable while the App retains its safe packaged default policy. This records a locally generated formal package and does not claim AppGallery review approval or on-shelf publication. Built with release ArkGuard obfuscation disabled per repository policy."
+    },
+    {
+      "versionName": "1.0.14",
+      "versionCode": 1000242,
+      "releasedAt": "2026-08-04",
+      "source": "formal-package-generated",
+      "notes": "Formal AppGallery .app package generated for user: Aira-v1.0.14-1000242-release-signed.app. Package signature, AppGallery release profile, archive integrity, version metadata, non-debug release mode, and bundled release-note assets were verified. Production API health and Sync route guards passed; the Novel Detection Policy endpoint was deployed but returned unavailable, while the App retains its safe packaged default policy. This records a locally generated formal package and does not claim AppGallery review approval or on-shelf publication. Built with release ArkGuard obfuscation disabled per repository policy."
+    },
+    {
+      "versionName": "1.0.14",
+      "versionCode": 1000238,
+      "releasedAt": "2026-08-03",
+      "source": "formal-package-generated",
+      "notes": "Formal AppGallery .app package generated for user: Aira-v1.0.14-1000238-release-signed.app. Package signature, AppGallery release profile, archive integrity, version metadata, non-debug release mode, and bundled release-note assets were verified. Bundled update copy cumulatively summarizes changes since the user-confirmed AppGallery on-shelf version 1.0.13 (1000216). This records a locally generated formal package and does not claim AppGallery review approval or on-shelf publication. Built with release ArkGuard obfuscation disabled per repository policy."
+    },
+    {
+      "versionName": "1.0.14",
+      "versionCode": 1000231,
+      "releasedAt": "2026-08-02",
+      "source": "formal-package-generated",
+      "notes": "Formal AppGallery .app package generated for user: Aira-v1.0.14-1000231-release-signed.app. Package signature, profile, archive integrity, version metadata, and bundled release-note assets were verified. This records a locally generated formal package and does not claim AppGallery review approval or on-shelf publication. Built with release ArkGuard obfuscation disabled per repository policy."
+    },
+    {
+      "versionName": "1.0.13",
+      "versionCode": 1000216,
+      "releasedAt": "2026-07-31",
+      "source": "formal-package-generated",
+      "notes": "Formal AppGallery .app package generated for user: Aira-v1.0.13-1000216-release-signed.app, with a separately verified release-signed installable HAP companion. Production Aira API was backed up, migrated with 022_novel_bookshelf_sync_v2.sql, deployed, restarted, and verified before packaging. Release notice popup enabled with focused notes for Novel Bookshelf and reading-progress sync, secure DNS and privacy, toolbar and desktop-mode settings, Reader Mode compatibility, and browser/ad-block stability. Built with release ArkGuard obfuscation disabled per repository policy."
+    },
+    {
+      "versionName": "1.0.13",
+      "versionCode": 1000211,
+      "releasedAt": "2026-07-30",
+      "source": "formal-package-generated",
+      "notes": "Formal AppGallery .app package generated for user: Aira-v1.0.13-1000211-release-signed.app, with a separately verified release-signed installable HAP companion. Release notice popup enabled with focused notes for large-screen browsing, novel reading, ad blocking, media takeover, and daily browser stability. Built with release ArkGuard obfuscation disabled per repository policy."
+    },
+    {
+      "versionName": "1.0.12",
+      "versionCode": 1000203,
+      "releasedAt": "2026-07-26",
+      "source": "formal-package-generated",
+      "notes": "Formal AppGallery .app package generated for user: Aira-v1.0.12-1000203-release-signed.app. Release notice popup enabled with focused notes for user-script installation/management, browser sheet and find-in-page presentation, element inspection and adaptive home readability, proxy keyboard avoidance, and Huawei Space switch status. Built with release ArkGuard obfuscation disabled per repository policy."
+    },
+    {
+      "versionName": "1.0.12",
+      "versionCode": 1000199,
+      "releasedAt": "2026-07-26",
+      "source": "formal-package-generated",
+      "notes": "Formal AppGallery .app package generated for user: Aira-v1.0.12-1000199-release-signed.app. Release notice popup enabled with focused notes for Bottom Chrome expansion/reordering and dismissal polish, tabs-overview empty-state exit behavior, Youdao cross-app search routing, and Huawei Space Bookmark initialization/retry/large-snapshot reliability. Built with release ArkGuard obfuscation disabled per repository policy."
+    },
+    {
+      "versionName": "1.0.11",
+      "versionCode": 1000168,
+      "releasedAt": "2026-07-24",
+      "source": "formal-package-generated",
+      "notes": "Formal AppGallery .app package generated for user: Aira-v1.0.11-1000168-release-signed.app. Release notice popup enabled with focused notes for cast-picker/player-control coordination, element inspection, user-script value persistence, Android-shaped UA and Huawei file handling, and toolbar drag stability. Built with release ArkGuard obfuscation disabled per repository policy."
+    },
+    {
+      "versionName": "1.0.10",
+      "versionCode": 1000162,
+      "releasedAt": "2026-07-24",
+      "source": "formal-package-generated",
+      "notes": "Formal AppGallery .app package generated for user: Aira-v1.0.10-1000162-release-signed.app. Release notice popup enabled with focused notes for cross-frame video discovery/takeover, quick search switching, tabs and bottom-toolbar interactions, external custom-homepage package import, content controls, membership resilience, and refreshed operational icons. Built with release ArkGuard obfuscation disabled per repository policy."
+    },
+    {
+      "versionName": "1.0.10",
+      "versionCode": 1000156,
+      "releasedAt": "2026-07-23",
+      "source": "formal-package-generated",
+      "notes": "Formal AppGallery .app package generated for user: Aira-v1.0.10-1000156-release-signed.app. Release notice popup enabled with focused notes for cross-frame video discovery/takeover, tabs overview and bottom chrome, homepage search/settings, element hiding, user-script compatibility, and offline membership entitlement resilience. Built with release ArkGuard obfuscation disabled per repository policy."
+    },
+    {
+      "versionName": "1.0.9",
+      "versionCode": 1000152,
+      "releasedAt": "2026-07-22",
+      "source": "formal-package-generated",
+      "notes": "Formal AppGallery .app package generated for user: Aira-v1.0.9-1000152-release-signed.app. Release notice popup enabled with focused notes for Huawei Space structured bookmark sync, user-script persistence, search, tabs/privacy, and icon/download improvements. Built with release ArkGuard obfuscation disabled per repository policy."
+    },
+    {
+      "versionName": "1.0.7",
+      "versionCode": 1000139,
+      "releasedAt": "2026-07-18",
+      "source": "formal-package-generated",
+      "notes": "Formal AppGallery .app package generated for user: Aira-v1.0.7-1000139-release-signed.app. Release notice popup enabled with focused notes for desktop one-tap search, configurable cross-app search, reader/transient-surface stability, navigation/display fixes, and sync/WebDAV reliability. Built with release ArkGuard obfuscation disabled per repository policy."
+    },
+    {
+      "versionName": "1.0.5",
+      "versionCode": 1000136,
+      "releasedAt": "2026-07-16",
+      "source": "formal-package-generated",
+      "notes": "Formal AppGallery .app package generated for user: Aira-v1.0.5-1000136-release-signed.app. Release notice popup enabled with focused notes for native/custom homepage settings, custom-homepage developer APIs, shortcut layout/reordering, top immersion/home scroll behavior, and first-sync topology reliability. Built with release ArkGuard obfuscation disabled per repository policy."
+    },
+    {
+      "versionName": "1.0.4",
+      "versionCode": 1000135,
+      "releasedAt": "2026-07-15",
+      "source": "formal-package-generated",
+      "notes": "Formal AppGallery .app package generated for user: Aira-v1.0.4-1000135-release-signed.app. Release notice popup enabled with focused notes for per-homepage system search, focus and return behavior, search-engine fallback, and history suggestion refresh. Built with release ArkGuard obfuscation disabled per repository policy."
+    },
+    {
+      "versionName": "1.0.3",
+      "versionCode": 1000134,
+      "releasedAt": "2026-07-15",
+      "source": "formal-package-generated",
+      "notes": "Formal AppGallery .app package generated for user: Aira-v1.0.3-1000134-release-signed.app. Release notice popup enabled with user-facing notes for personalization sync, activity heatmap, custom search engines, sync source switching, bookmark rename refresh, and feedback access. Built with release ArkGuard obfuscation disabled per repository policy."
+    },
+    {
+      "versionName": "1.0.2",
+      "versionCode": 1000133,
+      "releasedAt": "2026-07-14",
+      "source": "formal-package-generated",
+      "notes": "Formal AppGallery .app package generated for user: Aira-v1.0.2-1000133-release-signed.app. Release notice popup enabled with user-facing notes for bookmark search, cross-system sync guidance, site icons, sync, membership, and purchase information. Built with release ArkGuard obfuscation disabled per repository policy."
+    },
+    {
+      "versionName": "1.0.1",
+      "versionCode": 1000132,
+      "releasedAt": "2026-07-14",
+      "source": "formal-package-generated",
+      "notes": "Formal AppGallery .app package generated for user: Aira-v1.0.1-1000132-release-signed.app. Version name intentionally remained 1.0.1 while versionCode advanced from the previous 1000131 package. Release notice popup enabled with concise user-facing notes. Built with release ArkGuard obfuscation disabled per repository policy."
+    },
+    {
+      "versionName": "1.0.0",
+      "versionCode": 1000130,
+      "releasedAt": "2026-07-13",
+      "source": "formal-package-generated",
+      "notes": "Formal AppGallery .app package generated for user: Aira-v1.0.0-1000130-release-signed.app. User designated 1.0.0 (1000130) as the new baseline for future version increments. Release notice popup enabled. Built with release ArkGuard obfuscation disabled per repository policy."
+    },
+    {
+      "versionName": "0.2.13",
+      "versionCode": 1000122,
+      "releasedAt": "2026-07-11",
+      "source": "formal-package-generated",
+      "notes": "Formal AppGallery .app package generated for user: Aira-v0.2.13-1000122-release-signed.app. Release notice popup enabled with concise high-level notes. Built with release ArkGuard obfuscation disabled per repository policy."
+    },
+    {
+      "versionName": "0.2.12",
+      "versionCode": 1000121,
+      "releasedAt": "2026-07-11",
+      "source": "user-confirmed-current-formal",
+      "notes": "User confirmed Aira-v0.2.12-1000121-release-signed.app is the current latest formal package; the next formal release must use 0.2.13 and versionCode 1000122 or higher."
+    },
+    {
+      "versionName": "0.2.11",
+      "versionCode": 1000120,
+      "releasedAt": "2026-07-09",
+      "source": "formal-package-generated",
+      "notes": "Formal AppGallery .app package generated for user: Aira-v0.2.11-1000120-release-signed.app. Release notice popup enabled for this user-visible update. Built with release ArkGuard obfuscation disabled per user instruction."
+    },
+    {
+      "versionName": "0.2.10",
+      "versionCode": 1000119,
+      "releasedAt": "2026-07-09",
+      "source": "formal-package-generated",
+      "notes": "Formal AppGallery .app package generated for user: Aira-v0.2.10-1000119-release-signed.app. Release notice popup enabled for this user-visible update. Built with release ArkGuard obfuscation disabled per user instruction."
+    },
+    {
+      "versionName": "0.2.9",
+      "versionCode": 1000118,
+      "releasedAt": "2026-07-09",
+      "source": "formal-package-generated",
+      "notes": "Formal AppGallery .app package generated for user: Aira-v0.2.9-1000118-release-signed.app. Version baseline intentionally jumped to 0.2.9 (1000118); future formal packages should start from this baseline. Built with release ArkGuard obfuscation disabled per user instruction."
+    },
+    {
+      "versionName": "0.2.6",
+      "versionCode": 1000114,
+      "releasedAt": "2026-07-09",
+      "source": "user-confirmed-test-environment-current",
+      "notes": "User confirmed the test environment already has Aira-v0.2.6-1000114-release-signed.app, so the next package must use a higher version."
+    },
+    {
+      "versionName": "0.2.5",
+      "versionCode": 1000113,
+      "releasedAt": "2026-07-08",
+      "source": "formal-package-generated",
+      "notes": "Formal AppGallery .app package generated for user: Aira-v0.2.5-1000113-release-signed.app."
+    },
+    {
+      "versionName": "0.2.4",
+      "versionCode": 1000112,
+      "releasedAt": "2026-07-06",
+      "source": "formal-package-generated",
+      "notes": "Formal AppGallery .app package generated for user: Aira-v0.2.4-1000112-release-signed.app."
+    },
+    {
+      "versionName": "0.2.3",
+      "versionCode": 1000111,
+      "releasedAt": "2026-07-05",
+      "source": "formal-package-generated",
+      "notes": "Formal AppGallery .app package generated for user: Aira-v0.2.3-1000111-release-signed.app."
+    },
+    {
+      "versionName": "0.2.2",
+      "versionCode": 1000110,
+      "releasedAt": "2026-07-05",
+      "source": "formal-package-generated",
+      "notes": "Formal AppGallery .app package generated for user: Aira-v0.2.2-1000110-release-signed.app."
+    },
+    {
+      "versionName": "0.2.1",
+      "versionCode": 1000109,
+      "releasedAt": "2026-07-04",
+      "source": "formal-package-generated",
+      "notes": "Formal AppGallery .app package generated for user: Aira-v0.2.1-1000109-release-signed.app."
+    },
+    {
+      "versionName": "0.2.0",
+      "versionCode": 1000108,
+      "releasedAt": "2026-07-04",
+      "source": "user-confirmed-appgallery-current",
+      "notes": "Current formal release baseline confirmed by user before rebuilding the next formal package."
+    },
+    {
+      "versionName": "0.1.17",
+      "versionCode": 1000050,
+      "releasedAt": "2026-07-04",
+      "source": "formal-package-generated",
+      "notes": "Formal AppGallery .app package generated for user: Aira-v0.1.17-1000050-release-signed.app."
+    },
+    {
+      "versionName": "0.1.16",
+      "versionCode": 1000049,
+      "releasedAt": "2026-06-30",
+      "source": "formal-package-generated",
+      "notes": "Formal AppGallery .app package generated for user: Aira-v0.1.16-1000049-release-signed.app."
+    },
+    {
+      "versionName": "0.1.15",
+      "versionCode": 1000048,
+      "releasedAt": "2026-06-29",
+      "source": "formal-package-generated",
+      "notes": "Formal AppGallery .app package generated for user: Aira-v0.1.15-1000048-release-signed.app."
+    },
+    {
+      "versionName": "0.1.14",
+      "versionCode": 1000047,
+      "releasedAt": "2026-06-28",
+      "source": "formal-package-generated",
+      "notes": "Formal AppGallery .app package generated for user: Aira-v0.1.14-1000047-release-signed.app."
+    },
+    {
+      "versionName": "0.1.13",
+      "versionCode": 1000046,
+      "releasedAt": "2026-06-28",
+      "source": "formal-package-generated",
+      "notes": "Formal AppGallery .app package generated for user: Aira-v0.1.13-1000046-release-signed.app."
+    },
+    {
+      "versionName": "0.1.13",
+      "versionCode": 1000044,
+      "releasedAt": "2026-06-26",
+      "source": "formal-package-generated",
+      "notes": "Formal AppGallery .app package generated for user: Aira-v0.1.13-1000044-release-signed.app."
+    },
+    {
+      "versionName": "0.1.12",
+      "versionCode": 1000043,
+      "releasedAt": "2026-06-26",
+      "source": "formal-package-generated",
+      "notes": "Formal AppGallery .app package generated for user: Aira-v0.1.12-1000043-release-signed.app."
+    },
+    {
+      "versionName": "0.1.11",
+      "versionCode": 1000042,
+      "releasedAt": "2026-06-25",
+      "source": "formal-package-generated",
+      "notes": "Formal AppGallery .app package generated for user: Aira-v0.1.11-1000042-release-signed.app."
+    },
+    {
+      "versionName": "0.1.10",
+      "versionCode": 1000041,
+      "releasedAt": "2026-06-24",
+      "source": "formal-package-generated",
+      "notes": "Formal AppGallery .app package generated for user: Aira-v0.1.10-1000041-release-signed.app."
+    },
+    {
+      "versionName": "0.1.9",
+      "versionCode": 1000040,
+      "releasedAt": "2026-06-23",
+      "source": "formal-package-generated",
+      "notes": "Formal AppGallery .app package generated for user: Aira-v0.1.9-1000040-release-signed.app."
+    },
+    {
+      "versionName": "0.1.8",
+      "versionCode": 1000039,
+      "releasedAt": "2026-06-21",
+      "source": "formal-package-generated",
+      "notes": "Formal AppGallery .app package generated for user: Aira-v0.1.8-1000039-release-signed.app."
+    },
+    {
+      "versionName": "0.1.7",
+      "versionCode": 1000038,
+      "releasedAt": "2026-06-21",
+      "source": "formal-package-generated",
+      "notes": "Formal AppGallery .app package generated for user: Aira-v0.1.7-1000038-release-signed.app."
+    },
+    {
+      "versionName": "0.1.6",
+      "versionCode": 1000037,
+      "releasedAt": "2026-06-20",
+      "source": "formal-package-generated",
+      "notes": "Formal AppGallery .app package generated for user: Aira-v0.1.6-1000037-release-signed.app."
+    },
+    {
+      "versionName": "0.1.5",
+      "versionCode": 1000036,
+      "releasedAt": "2026-06-20",
+      "source": "user-confirmed-current-formal",
+      "notes": "Current formal release baseline recorded before building the next formal package."
+    },
+    {
+      "versionName": "0.1.4",
+      "versionCode": 1000035,
+      "releasedAt": "2026-06-19",
+      "source": "user-confirmed-appgallery-current",
+      "notes": "Current AppGallery release baseline confirmed before building the next formal package."
+    },
+    {
+      "versionName": "0.1.3",
+      "versionCode": 1000034,
+      "releasedAt": "2026-06-18",
+      "source": "user-confirmed-appgallery-current",
+      "notes": "Current AppGallery release baseline recorded before adding automated release version planning."
+    }
+  ]
+}

@@ -1,9 +1,20 @@
 # ClashBrowser
 
-面向 HarmonyOS NEXT、Android、iOS 的应用内代理浏览器。
+ClashBrowser is a HarmonyOS 7 browser built on the Aira ArkUI/ArkWeb browser foundation, with the existing ClashBrowser Mihomo application-proxy engine integrated as a local-only browser transport.
 
-**当前状态：开发中，尚不可作为代理浏览器使用。**
+## Migration status
 
-目标：内置 Mihomo、导入 Clash YAML、按域名分流，不启用 VPN、TUN 或系统代理。代理未就绪时不得自动直连。
+- Browser foundation: Aira ArkTS + ArkUI + ArkWeb, pinned upstream source.
+- Application identity: io.github.noregretl.clashbrowser (preserved from the previous ClashBrowser HAP).
+- Minimum target: HarmonyOS API 26.
+- Distribution: unsigned Community HAP; no Aira cloud, Huawei account, or IAP credentials.
+- Proxy transport: Mihomo HTTP listener bound only to 127.0.0.1; no VPN/TUN/system proxy.
+- Failure policy: proxy readiness must be acknowledged before remote navigation is released.
 
-第一阶段：建立三端编译基线，验证 WebView 组件和原生代理能力。后续集成 Mihomo、订阅管理及真机流量隔离测试。
+## Build
+
+The pinned HarmonyOS command-line toolchain is API 26. Use the CI workflow named Aira Lite migration to build and verify the unsigned ARM64 HAP. The output includes a SHA-256 manifest and source/license provenance.
+
+## Source and license
+
+The browser foundation is derived from mason173/aira-browser at the commit recorded in ci/aira-lite-upstream.json. The upstream is GPL-3.0; its license, third-party notices, and trademark notices are retained under licenses/. ClashBrowser modifications are marked in the affected files and migration notes.

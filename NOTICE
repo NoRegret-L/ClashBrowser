@@ -1,1 +1,12 @@
 ClashBrowser project-owned code: GPL-3.0-only, as selected by the owner on the release/v0.0.1-alpha.1-prep branch. Third-party components retain their original licenses and notices. The detailed preliminary inventory and outstanding obligations are recorded in NOTICE and release/README.md on that branch. This is not a completed license audit. Public binary distribution remains on hold pending corresponding-source and dependency-license review. See docs/ohos-update-ui.md.
+
+## Aira browser foundation
+
+This migration branch imports the ArkTS/ArkUI/ArkWeb browser foundation from
+https://github.com/mason173/aira-browser at the exact commit recorded in
+ci/aira-lite-upstream.json. The upstream project is GPL-3.0. Its LICENSE,
+THIRD_PARTY_NOTICES.md, and TRADEMARKS.md are retained under licenses/.
+ClashBrowser changes the application identity and branding and adds the
+Mihomo local-proxy integration. No Aira cloud credentials or signing material
+are imported. The imported upstream source is modified; see
+docs/aira-lite-migration.md and the per-file history.

@@ -1,0 +1,1472 @@
+[
+  {
+    "exportedFile": "icons/aira_logo_brand__user-provided.svg",
+    "originalSource": "Aira logo.svg",
+    "primaryResourceFamily": "aira_logo_brand",
+    "resourceFamilies": [
+      "aira_logo_brand"
+    ],
+    "note": "user-provided canonical brand source"
+  },
+  {
+    "exportedFile": "icons/start_window_brand_lockup__user-provided.png",
+    "originalSource": "user-provided/开屏2 (1).png",
+    "primaryResourceFamily": "start_window_brand_lockup",
+    "resourceFamilies": [
+      "start_window_brand_lockup"
+    ],
+    "note": "user-provided canonical start-window artwork; identical bytes for light and dark"
+  },
+  {
+    "exportedFile": "vendor/lucide/aira-operational-icons/svg/active-download.svg",
+    "originalSource": "Lucide 1.38.0 / download-cloud",
+    "primaryResourceFamily": "app_toolbar_active_download",
+    "resourceFamilies": [
+      "app_toolbar_active_download"
+    ],
+    "note": "Lucide Operational font source"
+  },
+  {
+    "exportedFile": "vendor/lucide/aira-operational-icons/svg/activity-heatmap.svg",
+    "originalSource": "Lucide 1.38.0 / activity",
+    "primaryResourceFamily": "app_sync_first_activation_activity_heatmap",
+    "resourceFamilies": [
+      "app_sync_first_activation_activity_heatmap"
+    ],
+    "note": "Lucide Operational font source"
+  },
+  {
+    "exportedFile": "vendor/lucide/aira-operational-icons/svg/ad-blocker.svg",
+    "originalSource": "Lucide 1.38.0 / shield-off",
+    "primaryResourceFamily": "app_settings_ad_blocker",
+    "resourceFamilies": [
+      "app_settings_ad_blocker"
+    ],
+    "note": "Lucide Operational font source"
+  },
+  {
+    "exportedFile": "vendor/lucide/aira-operational-icons/svg/adjustments-horizontal.svg",
+    "originalSource": "Lucide 1.38.0 / adjustments-horizontal",
+    "primaryResourceFamily": "app_omnibox_page_controls",
+    "resourceFamilies": [
+      "app_omnibox_page_controls"
+    ],
+    "note": "Lucide Operational font source"
+  },
+  {
+    "exportedFile": "vendor/lucide/aira-operational-icons/svg/app-window.svg",
+    "originalSource": "Lucide 1.38.0 / app-window",
+    "primaryResourceFamily": "app_settings_app_service_mode",
+    "resourceFamilies": [
+      "app_settings_app_service_mode",
+      "app_settings_web_apps"
+    ],
+    "note": "one font glyph serves multiple app resource families"
+  },
+  {
+    "exportedFile": "vendor/lucide/aira-operational-icons/svg/arrow-counter-clockwise.svg",
+    "originalSource": "Lucide 1.38.0 / undo-2",
+    "primaryResourceFamily": "app_reader_refresh",
+    "resourceFamilies": [
+      "app_reader_refresh"
+    ],
+    "note": "Lucide Operational font source"
+  },
+  {
+    "exportedFile": "vendor/lucide/aira-operational-icons/svg/arrow-left.svg",
+    "originalSource": "Lucide 1.38.0 / arrow-left",
+    "primaryResourceFamily": "app_toolbar_back",
+    "resourceFamilies": [
+      "app_toolbar_back"
+    ],
+    "note": "Lucide Operational font source"
+  },
+  {
+    "exportedFile": "vendor/lucide/aira-operational-icons/svg/arrow-right.svg",
+    "originalSource": "Lucide 1.38.0 / arrow-right",
+    "primaryResourceFamily": "app_toolbar_forward",
+    "resourceFamilies": [
+      "app_toolbar_forward"
+    ],
+    "note": "Lucide Operational font source"
+  },
+  {
+    "exportedFile": "vendor/lucide/aira-operational-icons/svg/arrow-square-out.svg",
+    "originalSource": "Lucide 1.38.0 / external-link",
+    "primaryResourceFamily": "app_offline_open_original",
+    "resourceFamilies": [
+      "app_offline_open_original",
+      "app_site_setting_external_actions",
+      "app_site_setting_open_app"
+    ],
+    "note": "one font glyph serves multiple app resource families"
+  },
+  {
+    "exportedFile": "vendor/lucide/aira-operational-icons/svg/arrow-up-left.svg",
+    "originalSource": "Lucide 1.38.0 / arrow-up-left",
+    "primaryResourceFamily": "app_search_suggestion_fill_arrow",
+    "resourceFamilies": [
+      "app_search_suggestion_fill_arrow"
+    ],
+    "note": "Lucide Operational font source"
+  },
+  {
+    "exportedFile": "vendor/lucide/aira-operational-icons/svg/arrows-clockwise.svg",
+    "originalSource": "Lucide 1.38.0 / refresh-cw",
+    "primaryResourceFamily": "app_toolbar_refresh",
+    "resourceFamilies": [
+      "app_toolbar_refresh",
+      "app_membership_benefit_refresh",
+      "app_video_assistant_rotate"
+    ],
+    "note": "one font glyph serves multiple app resource families"
+  },
+  {
+    "exportedFile": "vendor/lucide/aira-operational-icons/svg/arrows-out-line-horizontal.svg",
+    "originalSource": "Lucide 1.38.0 / move-horizontal",
+    "primaryResourceFamily": "app_reader_page_width",
+    "resourceFamilies": [
+      "app_reader_page_width"
+    ],
+    "note": "Lucide Operational font source"
+  },
+  {
+    "exportedFile": "vendor/lucide/aira-operational-icons/svg/article.svg",
+    "originalSource": "Lucide 1.38.0 / newspaper",
+    "primaryResourceFamily": "app_toolbar_saved_pages",
+    "resourceFamilies": [
+      "app_toolbar_saved_pages"
+    ],
+    "note": "Lucide Operational font source"
+  },
+  {
+    "exportedFile": "vendor/lucide/aira-operational-icons/svg/book-open-text.svg",
+    "originalSource": "Lucide 1.38.0 / book-open-text",
+    "primaryResourceFamily": "app_toolbar_reader",
+    "resourceFamilies": [
+      "app_toolbar_reader"
+    ],
+    "note": "Lucide Operational font source"
+  },
+  {
+    "exportedFile": "vendor/lucide/aira-operational-icons/svg/bookmark-edit-drag-handle.svg",
+    "originalSource": "Lucide 1.38.0 / grip-vertical",
+    "primaryResourceFamily": "app_bookmark_edit_drag_handle",
+    "resourceFamilies": [
+      "app_bookmark_edit_drag_handle"
+    ],
+    "note": "Lucide Operational font source"
+  },
+  {
+    "exportedFile": "vendor/lucide/aira-operational-icons/svg/bookmark-edit-move.svg",
+    "originalSource": "Lucide 1.38.0 / move",
+    "primaryResourceFamily": "app_bookmark_edit_move",
+    "resourceFamilies": [
+      "app_bookmark_edit_move"
+    ],
+    "note": "Lucide Operational font source"
+  },
+  {
+    "exportedFile": "vendor/lucide/aira-operational-icons/svg/bookmark-edit-select-all.svg",
+    "originalSource": "Lucide 1.38.0 / box-select",
+    "primaryResourceFamily": "app_bookmark_edit_select_all",
+    "resourceFamilies": [
+      "app_bookmark_edit_select_all"
+    ],
+    "note": "Lucide Operational font source"
+  },
+  {
+    "exportedFile": "vendor/lucide/aira-operational-icons/svg/bookmark-simple.svg",
+    "originalSource": "Lucide 1.38.0 / bookmark",
+    "primaryResourceFamily": "app_toolbar_add_bookmark",
+    "resourceFamilies": [
+      "app_toolbar_add_bookmark",
+      "app_reader_add_bookmark"
+    ],
+    "note": "one font glyph serves multiple app resource families"
+  },
+  {
+    "exportedFile": "vendor/lucide/aira-operational-icons/svg/bookmarks.svg",
+    "originalSource": "Lucide 1.38.0 / book-marked",
+    "primaryResourceFamily": "app_shortcut_bookmarks",
+    "resourceFamilies": [
+      "app_shortcut_bookmarks",
+      "app_reader_bookmarks"
+    ],
+    "note": "one font glyph serves multiple app resource families"
+  },
+  {
+    "exportedFile": "vendor/lucide/aira-operational-icons/svg/bookshelf.svg",
+    "originalSource": "Lucide 1.38.0 / library",
+    "primaryResourceFamily": "app_toolbar_bookshelf",
+    "resourceFamilies": [
+      "app_toolbar_bookshelf"
+    ],
+    "note": "Lucide Operational font source"
+  },
+  {
+    "exportedFile": "vendor/lucide/aira-operational-icons/svg/browser.svg",
+    "originalSource": "Lucide 1.38.0 / panel-top",
+    "primaryResourceFamily": "app_toolbar_user_agent",
+    "resourceFamilies": [
+      "app_toolbar_user_agent"
+    ],
+    "note": "Lucide Operational font source"
+  },
+  {
+    "exportedFile": "vendor/lucide/aira-operational-icons/svg/browser-address-expanded-copy.svg",
+    "originalSource": "Lucide 1.38.0 / copy",
+    "primaryResourceFamily": "app_browser_address_expanded_copy",
+    "resourceFamilies": [
+      "app_browser_address_expanded_copy"
+    ],
+    "note": "Lucide Operational font source"
+  },
+  {
+    "exportedFile": "vendor/lucide/aira-operational-icons/svg/browser-address-expanded-edit.svg",
+    "originalSource": "Lucide 1.38.0 / pencil",
+    "primaryResourceFamily": "app_browser_address_expanded_edit",
+    "resourceFamilies": [
+      "app_browser_address_expanded_edit"
+    ],
+    "note": "Lucide Operational font source"
+  },
+  {
+    "exportedFile": "vendor/lucide/aira-operational-icons/svg/browser-address-expanded-share.svg",
+    "originalSource": "Lucide 1.38.0 / share-2",
+    "primaryResourceFamily": "app_browser_address_expanded_share",
+    "resourceFamilies": [
+      "app_browser_address_expanded_share"
+    ],
+    "note": "Lucide Operational font source"
+  },
+  {
+    "exportedFile": "vendor/lucide/aira-operational-icons/svg/camera.svg",
+    "originalSource": "Lucide 1.38.0 / camera",
+    "primaryResourceFamily": "app_site_permission_camera",
+    "resourceFamilies": [
+      "app_site_permission_camera"
+    ],
+    "note": "Lucide Operational font source"
+  },
+  {
+    "exportedFile": "vendor/lucide/aira-operational-icons/svg/chevron-right.svg",
+    "originalSource": "Lucide 1.38.0 / chevron-right",
+    "primaryResourceFamily": "app_toolbar_chevron_right",
+    "resourceFamilies": [
+      "app_toolbar_chevron_right"
+    ],
+    "note": "Lucide Operational font source"
+  },
+  {
+    "exportedFile": "vendor/lucide/aira-operational-icons/svg/circles-three.svg",
+    "originalSource": "Lucide 1.38.0 / palette",
+    "primaryResourceFamily": "app_toolbar_theme_mode",
+    "resourceFamilies": [
+      "app_toolbar_theme_mode",
+      "app_membership_benefit_appearance",
+      "app_settings_appearance"
+    ],
+    "note": "one font glyph serves multiple app resource families"
+  },
+  {
+    "exportedFile": "vendor/lucide/aira-operational-icons/svg/clipboard.svg",
+    "originalSource": "Lucide 1.38.0 / clipboard",
+    "primaryResourceFamily": "app_site_permission_clipboard",
+    "resourceFamilies": [
+      "app_site_permission_clipboard"
+    ],
+    "note": "Lucide Operational font source"
+  },
+  {
+    "exportedFile": "vendor/lucide/aira-operational-icons/svg/clock.svg",
+    "originalSource": "Lucide 1.38.0 / clock",
+    "primaryResourceFamily": "app_membership_invite_record_clock",
+    "resourceFamilies": [
+      "app_membership_invite_record_clock"
+    ],
+    "note": "Lucide Operational font source"
+  },
+  {
+    "exportedFile": "vendor/lucide/aira-operational-icons/svg/clock-counter-clockwise.svg",
+    "originalSource": "Lucide 1.38.0 / history",
+    "primaryResourceFamily": "app_shortcut_history",
+    "resourceFamilies": [
+      "app_shortcut_history"
+    ],
+    "note": "Lucide Operational font source"
+  },
+  {
+    "exportedFile": "vendor/lucide/aira-operational-icons/svg/cloud.svg",
+    "originalSource": "Lucide 1.38.0 / cloud",
+    "primaryResourceFamily": "app_membership_benefit_webdav",
+    "resourceFamilies": [
+      "app_membership_benefit_webdav",
+      "app_settings_webdav"
+    ],
+    "note": "one font glyph serves multiple app resource families"
+  },
+  {
+    "exportedFile": "vendor/lucide/aira-operational-icons/svg/code.svg",
+    "originalSource": "Lucide 1.38.0 / code",
+    "primaryResourceFamily": "app_shortcut_scripts",
+    "resourceFamilies": [
+      "app_shortcut_scripts",
+      "app_toolbar_element_inspection",
+      "app_membership_benefit_user_scripts",
+      "app_settings_user_scripts"
+    ],
+    "note": "one font glyph serves multiple app resource families"
+  },
+  {
+    "exportedFile": "vendor/lucide/aira-operational-icons/svg/copy.svg",
+    "originalSource": "Lucide 1.38.0 / copy",
+    "primaryResourceFamily": "app_browser_address_copy",
+    "resourceFamilies": [
+      "app_browser_address_copy"
+    ],
+    "note": "Lucide Operational font source"
+  },
+  {
+    "exportedFile": "vendor/lucide/aira-operational-icons/svg/corners-out.svg",
+    "originalSource": "Lucide 1.38.0 / fullscreen",
+    "primaryResourceFamily": "app_toolbar_full_screen",
+    "resourceFamilies": [
+      "app_toolbar_full_screen"
+    ],
+    "note": "Lucide Operational font source"
+  },
+  {
+    "exportedFile": "vendor/lucide/aira-operational-icons/svg/crown.svg",
+    "originalSource": "Lucide 1.38.0 / crown",
+    "primaryResourceFamily": "app_membership_benefit_membership",
+    "resourceFamilies": [
+      "app_membership_benefit_membership",
+      "app_settings_membership"
+    ],
+    "note": "one font glyph serves multiple app resource families"
+  },
+  {
+    "exportedFile": "vendor/lucide/aira-operational-icons/svg/cursor-text.svg",
+    "originalSource": "Lucide 1.38.0 / text-cursor-input",
+    "primaryResourceFamily": "app_toolbar_fill_address",
+    "resourceFamilies": [
+      "app_toolbar_fill_address"
+    ],
+    "note": "Lucide Operational font source"
+  },
+  {
+    "exportedFile": "vendor/lucide/aira-operational-icons/svg/desktop.svg",
+    "originalSource": "Lucide 1.38.0 / monitor",
+    "primaryResourceFamily": "app_cross_device_link_peer_computer",
+    "resourceFamilies": [
+      "app_cross_device_link_peer_computer",
+      "app_theme_mode_system"
+    ],
+    "note": "one font glyph serves multiple app resource families"
+  },
+  {
+    "exportedFile": "vendor/lucide/aira-operational-icons/svg/device-mobile.svg",
+    "originalSource": "Lucide 1.38.0 / smartphone",
+    "primaryResourceFamily": "app_toolbar_add_to_desktop",
+    "resourceFamilies": [
+      "app_toolbar_add_to_desktop",
+      "app_cross_device_link_local_device"
+    ],
+    "note": "one font glyph serves multiple app resource families"
+  },
+  {
+    "exportedFile": "vendor/lucide/aira-operational-icons/svg/device-rotate.svg",
+    "originalSource": "Lucide 1.38.0 / rotate-cw",
+    "primaryResourceFamily": "app_toolbar_screen_orientation",
+    "resourceFamilies": [
+      "app_toolbar_screen_orientation"
+    ],
+    "note": "Lucide Operational font source"
+  },
+  {
+    "exportedFile": "vendor/lucide/aira-operational-icons/svg/dots-three.svg",
+    "originalSource": "Lucide 1.38.0 / ellipsis",
+    "primaryResourceFamily": "app_toolbar_more",
+    "resourceFamilies": [
+      "app_toolbar_more"
+    ],
+    "note": "Lucide Operational font source"
+  },
+  {
+    "exportedFile": "vendor/lucide/aira-operational-icons/svg/download-simple.svg",
+    "originalSource": "Lucide 1.38.0 / download",
+    "primaryResourceFamily": "app_shortcut_downloads",
+    "resourceFamilies": [
+      "app_shortcut_downloads",
+      "app_membership_benefit_downloads",
+      "app_settings_downloads"
+    ],
+    "note": "one font glyph serves multiple app resource families"
+  },
+  {
+    "exportedFile": "vendor/lucide/aira-operational-icons/svg/element-inspection-exit-fullscreen.svg",
+    "originalSource": "Lucide 1.38.0 / minimize",
+    "primaryResourceFamily": "app_element_inspection_exit_fullscreen",
+    "resourceFamilies": [
+      "app_element_inspection_exit_fullscreen"
+    ],
+    "note": "Lucide Operational font source"
+  },
+  {
+    "exportedFile": "vendor/lucide/aira-operational-icons/svg/element-inspection-fullscreen.svg",
+    "originalSource": "Lucide 1.38.0 / fullscreen",
+    "primaryResourceFamily": "app_element_inspection_fullscreen",
+    "resourceFamilies": [
+      "app_element_inspection_fullscreen"
+    ],
+    "note": "Lucide Operational font source"
+  },
+  {
+    "exportedFile": "vendor/lucide/aira-operational-icons/svg/element-inspection-picker.svg",
+    "originalSource": "Lucide 1.38.0 / pointer-2",
+    "primaryResourceFamily": "app_element_inspection_picker",
+    "resourceFamilies": [
+      "app_element_inspection_picker"
+    ],
+    "note": "Lucide Operational font source"
+  },
+  {
+    "exportedFile": "vendor/lucide/aira-operational-icons/svg/element-inspection-reselect.svg",
+    "originalSource": "Lucide 1.38.0 / mouse-pointer-square-dashed",
+    "primaryResourceFamily": "app_element_inspection_reselect",
+    "resourceFamilies": [
+      "app_element_inspection_reselect"
+    ],
+    "note": "Lucide Operational font source"
+  },
+  {
+    "exportedFile": "vendor/lucide/aira-operational-icons/svg/eraser.svg",
+    "originalSource": "Lucide 1.38.0 / eraser",
+    "primaryResourceFamily": "app_toolbar_manual_element_hide",
+    "resourceFamilies": [
+      "app_toolbar_manual_element_hide"
+    ],
+    "note": "Lucide Operational font source"
+  },
+  {
+    "exportedFile": "vendor/lucide/aira-operational-icons/svg/fast-forward.svg",
+    "originalSource": "Lucide 1.38.0 / fast-forward",
+    "primaryResourceFamily": "app_video_assistant_seek_forward_10",
+    "resourceFamilies": [
+      "app_video_assistant_seek_forward_10"
+    ],
+    "note": "Lucide Operational font source"
+  },
+  {
+    "exportedFile": "vendor/lucide/aira-operational-icons/svg/flask.svg",
+    "originalSource": "Lucide 1.38.0 / flask-conical",
+    "primaryResourceFamily": "app_membership_benefit_experiments",
+    "resourceFamilies": [
+      "app_membership_benefit_experiments",
+      "app_settings_experiments"
+    ],
+    "note": "one font glyph serves multiple app resource families"
+  },
+  {
+    "exportedFile": "vendor/lucide/aira-operational-icons/svg/floppy-disk.svg",
+    "originalSource": "Lucide 1.38.0 / save",
+    "primaryResourceFamily": "app_toolbar_offline",
+    "resourceFamilies": [
+      "app_toolbar_offline"
+    ],
+    "note": "Lucide Operational font source"
+  },
+  {
+    "exportedFile": "vendor/lucide/aira-operational-icons/svg/folder-simple.svg",
+    "originalSource": "Lucide 1.38.0 / folder",
+    "primaryResourceFamily": "app_bookmark_folder",
+    "resourceFamilies": [
+      "app_bookmark_folder"
+    ],
+    "note": "Lucide Operational font source"
+  },
+  {
+    "exportedFile": "vendor/lucide/aira-operational-icons/svg/gauge.svg",
+    "originalSource": "Lucide 1.38.0 / gauge",
+    "primaryResourceFamily": "app_video_assistant_playback_speed",
+    "resourceFamilies": [
+      "app_video_assistant_playback_speed"
+    ],
+    "note": "Lucide Operational font source"
+  },
+  {
+    "exportedFile": "vendor/lucide/aira-operational-icons/svg/gear-six.svg",
+    "originalSource": "Lucide 1.38.0 / settings",
+    "primaryResourceFamily": "app_shortcut_settings",
+    "resourceFamilies": [
+      "app_shortcut_settings",
+      "app_settings_general"
+    ],
+    "note": "one font glyph serves multiple app resource families"
+  },
+  {
+    "exportedFile": "vendor/lucide/aira-operational-icons/svg/gift.svg",
+    "originalSource": "Lucide 1.38.0 / gift",
+    "primaryResourceFamily": "app_membership_benefit_invite",
+    "resourceFamilies": [
+      "app_membership_benefit_invite",
+      "app_membership_gift",
+      "app_settings_membership_invite"
+    ],
+    "note": "one font glyph serves multiple app resource families"
+  },
+  {
+    "exportedFile": "vendor/lucide/aira-operational-icons/svg/globe.svg",
+    "originalSource": "Lucide 1.38.0 / globe",
+    "primaryResourceFamily": "app_toolbar_site_info",
+    "resourceFamilies": [
+      "app_toolbar_site_info",
+      "app_settings_site_settings"
+    ],
+    "note": "one font glyph serves multiple app resource families"
+  },
+  {
+    "exportedFile": "vendor/lucide/aira-operational-icons/svg/globe-earth.svg",
+    "originalSource": "Lucide 1.38.0 / earth",
+    "primaryResourceFamily": "app_userscripts_default_icon",
+    "resourceFamilies": [
+      "app_userscripts_default_icon"
+    ],
+    "note": "Lucide Operational font source"
+  },
+  {
+    "exportedFile": "vendor/lucide/aira-operational-icons/svg/home-settings.svg",
+    "originalSource": "Lucide 1.38.0 / home-settings",
+    "primaryResourceFamily": "app_home_settings",
+    "resourceFamilies": [
+      "app_home_settings"
+    ],
+    "note": "Lucide Operational font source"
+  },
+  {
+    "exportedFile": "vendor/lucide/aira-operational-icons/svg/house.svg",
+    "originalSource": "Lucide 1.38.0 / house",
+    "primaryResourceFamily": "app_shortcut_home",
+    "resourceFamilies": [
+      "app_shortcut_home",
+      "app_settings_custom_homepage"
+    ],
+    "note": "one font glyph serves multiple app resource families"
+  },
+  {
+    "exportedFile": "vendor/lucide/aira-operational-icons/svg/identification-card.svg",
+    "originalSource": "Lucide 1.38.0 / contact",
+    "primaryResourceFamily": "app_toolbar_user_agent_preset",
+    "resourceFamilies": [
+      "app_toolbar_user_agent_preset",
+      "app_settings_user_agent"
+    ],
+    "note": "one font glyph serves multiple app resource families"
+  },
+  {
+    "exportedFile": "vendor/lucide/aira-operational-icons/svg/info.svg",
+    "originalSource": "Lucide 1.38.0 / info",
+    "primaryResourceFamily": "app_cross_device_link_help",
+    "resourceFamilies": [
+      "app_cross_device_link_help",
+      "app_settings_about"
+    ],
+    "note": "one font glyph serves multiple app resource families"
+  },
+  {
+    "exportedFile": "vendor/lucide/aira-operational-icons/svg/link-simple.svg",
+    "originalSource": "Lucide 1.38.0 / link",
+    "primaryResourceFamily": "app_toolbar_copy_link",
+    "resourceFamilies": [
+      "app_toolbar_copy_link"
+    ],
+    "note": "Lucide Operational font source"
+  },
+  {
+    "exportedFile": "vendor/lucide/aira-operational-icons/svg/lock.svg",
+    "originalSource": "Lucide 1.38.0 / lock",
+    "primaryResourceFamily": "app_video_assistant_lock",
+    "resourceFamilies": [
+      "app_video_assistant_lock"
+    ],
+    "note": "Lucide Operational font source"
+  },
+  {
+    "exportedFile": "vendor/lucide/aira-operational-icons/svg/lock-key.svg",
+    "originalSource": "Lucide 1.38.0 / shield-keyhole",
+    "primaryResourceFamily": "app_toolbar_connection_security",
+    "resourceFamilies": [
+      "app_toolbar_connection_security"
+    ],
+    "note": "Lucide Operational font source"
+  },
+  {
+    "exportedFile": "vendor/lucide/aira-operational-icons/svg/lock-open.svg",
+    "originalSource": "Lucide 1.38.0 / lock-open",
+    "primaryResourceFamily": "app_video_assistant_unlock",
+    "resourceFamilies": [
+      "app_video_assistant_unlock"
+    ],
+    "note": "Lucide Operational font source"
+  },
+  {
+    "exportedFile": "vendor/lucide/aira-operational-icons/svg/magnifying-glass.svg",
+    "originalSource": "Lucide 1.38.0 / search",
+    "primaryResourceFamily": "app_toolbar_search",
+    "resourceFamilies": [
+      "app_toolbar_search",
+      "app_reader_find",
+      "app_settings_search"
+    ],
+    "note": "one font glyph serves multiple app resource families"
+  },
+  {
+    "exportedFile": "vendor/lucide/aira-operational-icons/svg/map-pin.svg",
+    "originalSource": "Lucide 1.38.0 / map-pin",
+    "primaryResourceFamily": "app_site_permission_location",
+    "resourceFamilies": [
+      "app_site_permission_location"
+    ],
+    "note": "Lucide Operational font source"
+  },
+  {
+    "exportedFile": "vendor/lucide/aira-operational-icons/svg/mask-happy.svg",
+    "originalSource": "Lucide 1.38.0 / venetian-mask",
+    "primaryResourceFamily": "app_tabs_privacy_mode",
+    "resourceFamilies": [
+      "app_tabs_privacy_mode"
+    ],
+    "note": "Lucide Operational font source"
+  },
+  {
+    "exportedFile": "vendor/lucide/aira-operational-icons/svg/menu.svg",
+    "originalSource": "Lucide 1.38.0 / menu",
+    "primaryResourceFamily": "app_toolbar_menu",
+    "resourceFamilies": [
+      "app_toolbar_menu"
+    ],
+    "note": "Lucide Operational font source"
+  },
+  {
+    "exportedFile": "vendor/lucide/aira-operational-icons/svg/microphone.svg",
+    "originalSource": "Lucide 1.38.0 / mic",
+    "primaryResourceFamily": "app_site_permission_microphone",
+    "resourceFamilies": [
+      "app_site_permission_microphone"
+    ],
+    "note": "Lucide Operational font source"
+  },
+  {
+    "exportedFile": "vendor/lucide/aira-operational-icons/svg/minus.svg",
+    "originalSource": "Lucide 1.38.0 / minus",
+    "primaryResourceFamily": "app_toolbar_zoom_out",
+    "resourceFamilies": [
+      "app_toolbar_zoom_out"
+    ],
+    "note": "Lucide Operational font source"
+  },
+  {
+    "exportedFile": "vendor/lucide/aira-operational-icons/svg/moon.svg",
+    "originalSource": "Lucide 1.38.0 / moon",
+    "primaryResourceFamily": "app_theme_mode_dark",
+    "resourceFamilies": [
+      "app_theme_mode_dark"
+    ],
+    "note": "Lucide Operational font source"
+  },
+  {
+    "exportedFile": "vendor/lucide/aira-operational-icons/svg/novel-reader-auto-fast.svg",
+    "originalSource": "Lucide 1.38.0 / rabbit",
+    "primaryResourceFamily": "app_novel_reader_auto_fast",
+    "resourceFamilies": [
+      "app_novel_reader_auto_fast"
+    ],
+    "note": "Lucide Operational font source"
+  },
+  {
+    "exportedFile": "vendor/lucide/aira-operational-icons/svg/novel-reader-auto-slow.svg",
+    "originalSource": "Lucide 1.38.0 / turtle",
+    "primaryResourceFamily": "app_novel_reader_auto_slow",
+    "resourceFamilies": [
+      "app_novel_reader_auto_slow"
+    ],
+    "note": "Lucide Operational font source"
+  },
+  {
+    "exportedFile": "vendor/lucide/aira-operational-icons/svg/novel-reader-brightness-high.svg",
+    "originalSource": "Lucide 1.38.0 / sun",
+    "primaryResourceFamily": "app_novel_reader_brightness_high",
+    "resourceFamilies": [
+      "app_novel_reader_brightness_high"
+    ],
+    "note": "Lucide Operational font source"
+  },
+  {
+    "exportedFile": "vendor/lucide/aira-operational-icons/svg/novel-reader-brightness-low.svg",
+    "originalSource": "Lucide 1.38.0 / sun-dim",
+    "primaryResourceFamily": "app_novel_reader_brightness_low",
+    "resourceFamilies": [
+      "app_novel_reader_brightness_low"
+    ],
+    "note": "Lucide Operational font source"
+  },
+  {
+    "exportedFile": "vendor/lucide/aira-operational-icons/svg/novel-reader-catalog.svg",
+    "originalSource": "Lucide 1.38.0 / list",
+    "primaryResourceFamily": "app_novel_reader_catalog",
+    "resourceFamilies": [
+      "app_novel_reader_catalog"
+    ],
+    "note": "Lucide Operational font source"
+  },
+  {
+    "exportedFile": "vendor/lucide/aira-operational-icons/svg/novel-reader-settings.svg",
+    "originalSource": "Lucide 1.38.0 / settings",
+    "primaryResourceFamily": "app_novel_reader_settings",
+    "resourceFamilies": [
+      "app_novel_reader_settings"
+    ],
+    "note": "Lucide Operational font source"
+  },
+  {
+    "exportedFile": "vendor/lucide/aira-operational-icons/svg/novel-reader-text.svg",
+    "originalSource": "Lucide 1.38.0 / type",
+    "primaryResourceFamily": "app_novel_reader_text",
+    "resourceFamilies": [
+      "app_novel_reader_text"
+    ],
+    "note": "Lucide Operational font source"
+  },
+  {
+    "exportedFile": "vendor/lucide/aira-operational-icons/svg/novel-reader-theme.svg",
+    "originalSource": "Lucide 1.38.0 / palette",
+    "primaryResourceFamily": "app_novel_reader_theme",
+    "resourceFamilies": [
+      "app_novel_reader_theme"
+    ],
+    "note": "Lucide Operational font source"
+  },
+  {
+    "exportedFile": "vendor/lucide/aira-operational-icons/svg/palette.svg",
+    "originalSource": "Lucide 1.38.0 / palette",
+    "primaryResourceFamily": "app_reader_theme",
+    "resourceFamilies": [
+      "app_reader_theme"
+    ],
+    "note": "Lucide Operational font source"
+  },
+  {
+    "exportedFile": "vendor/lucide/aira-operational-icons/svg/paper-plane-tilt.svg",
+    "originalSource": "Lucide 1.38.0 / send",
+    "primaryResourceFamily": "app_toolbar_send_to_desktop",
+    "resourceFamilies": [
+      "app_toolbar_send_to_desktop"
+    ],
+    "note": "Lucide Operational font source"
+  },
+  {
+    "exportedFile": "vendor/lucide/aira-operational-icons/svg/password.svg",
+    "originalSource": "Lucide 1.38.0 / key-round",
+    "primaryResourceFamily": "app_settings_passwords",
+    "resourceFamilies": [
+      "app_settings_passwords"
+    ],
+    "note": "Lucide Operational font source"
+  },
+  {
+    "exportedFile": "vendor/lucide/aira-operational-icons/svg/pause.svg",
+    "originalSource": "Lucide 1.38.0 / pause",
+    "primaryResourceFamily": "app_video_assistant_pause",
+    "resourceFamilies": [
+      "app_video_assistant_pause"
+    ],
+    "note": "Lucide Operational font source"
+  },
+  {
+    "exportedFile": "vendor/lucide/aira-operational-icons/svg/pencil-simple.svg",
+    "originalSource": "Lucide 1.38.0 / pencil",
+    "primaryResourceFamily": "app_toolbar_edit",
+    "resourceFamilies": [
+      "app_toolbar_edit"
+    ],
+    "note": "Lucide Operational font source"
+  },
+  {
+    "exportedFile": "vendor/lucide/aira-operational-icons/svg/picture-in-picture.svg",
+    "originalSource": "Lucide 1.38.0 / picture-in-picture",
+    "primaryResourceFamily": "app_video_assistant_popup",
+    "resourceFamilies": [
+      "app_video_assistant_popup"
+    ],
+    "note": "Lucide Operational font source"
+  },
+  {
+    "exportedFile": "vendor/lucide/aira-operational-icons/svg/play.svg",
+    "originalSource": "Lucide 1.38.0 / play",
+    "primaryResourceFamily": "app_video_assistant_play",
+    "resourceFamilies": [
+      "app_video_assistant_play"
+    ],
+    "note": "Lucide Operational font source"
+  },
+  {
+    "exportedFile": "vendor/lucide/aira-operational-icons/svg/plus.svg",
+    "originalSource": "Lucide 1.38.0 / plus",
+    "primaryResourceFamily": "app_tabs_add",
+    "resourceFamilies": [
+      "app_tabs_add",
+      "app_toolbar_zoom_in"
+    ],
+    "note": "one font glyph serves multiple app resource families"
+  },
+  {
+    "exportedFile": "vendor/lucide/aira-operational-icons/svg/printer.svg",
+    "originalSource": "Lucide 1.38.0 / printer",
+    "primaryResourceFamily": "app_toolbar_print_page",
+    "resourceFamilies": [
+      "app_toolbar_print_page"
+    ],
+    "note": "Lucide Operational font source"
+  },
+  {
+    "exportedFile": "vendor/lucide/aira-operational-icons/svg/qr-code.svg",
+    "originalSource": "Lucide 1.38.0 / qr-code",
+    "primaryResourceFamily": "app_shortcut_scan_qr",
+    "resourceFamilies": [
+      "app_shortcut_scan_qr"
+    ],
+    "note": "Lucide Operational font source"
+  },
+  {
+    "exportedFile": "vendor/lucide/aira-operational-icons/svg/receipt.svg",
+    "originalSource": "Lucide 1.38.0 / receipt",
+    "primaryResourceFamily": "app_membership_restore_purchase",
+    "resourceFamilies": [
+      "app_membership_restore_purchase",
+      "app_settings_restore_purchase"
+    ],
+    "note": "one font glyph serves multiple app resource families"
+  },
+  {
+    "exportedFile": "vendor/lucide/aira-operational-icons/svg/resize.svg",
+    "originalSource": "Lucide 1.38.0 / ratio",
+    "primaryResourceFamily": "app_video_assistant_aspect_ratio",
+    "resourceFamilies": [
+      "app_video_assistant_aspect_ratio"
+    ],
+    "note": "Lucide Operational font source"
+  },
+  {
+    "exportedFile": "vendor/lucide/aira-operational-icons/svg/rewind.svg",
+    "originalSource": "Lucide 1.38.0 / rewind",
+    "primaryResourceFamily": "app_video_assistant_seek_backward_10",
+    "resourceFamilies": [
+      "app_video_assistant_seek_backward_10"
+    ],
+    "note": "Lucide Operational font source"
+  },
+  {
+    "exportedFile": "vendor/lucide/aira-operational-icons/svg/selection-all.svg",
+    "originalSource": "Lucide 1.38.0 / box-select",
+    "primaryResourceFamily": "app_toolbar_select_all",
+    "resourceFamilies": [
+      "app_toolbar_select_all"
+    ],
+    "note": "Lucide Operational font source"
+  },
+  {
+    "exportedFile": "vendor/lucide/aira-operational-icons/svg/settings-sync.svg",
+    "originalSource": "Lucide 1.38.0 / cloud-sync",
+    "primaryResourceFamily": "app_membership_benefit_sync",
+    "resourceFamilies": [
+      "app_membership_benefit_sync",
+      "app_settings_sync"
+    ],
+    "note": "one font glyph serves multiple app resource families"
+  },
+  {
+    "exportedFile": "vendor/lucide/aira-operational-icons/svg/settings-web-features.svg",
+    "originalSource": "Lucide 1.38.0 / blocks",
+    "primaryResourceFamily": "app_settings_web_features",
+    "resourceFamilies": [
+      "app_settings_web_features"
+    ],
+    "note": "Lucide Operational font source"
+  },
+  {
+    "exportedFile": "vendor/lucide/aira-operational-icons/svg/share-network.svg",
+    "originalSource": "Lucide 1.38.0 / share-2",
+    "primaryResourceFamily": "app_toolbar_share_document",
+    "resourceFamilies": [
+      "app_toolbar_share_document",
+      "app_toolbar_share_page",
+      "app_reader_share"
+    ],
+    "note": "one font glyph serves multiple app resource families"
+  },
+  {
+    "exportedFile": "vendor/lucide/aira-operational-icons/svg/shield.svg",
+    "originalSource": "Lucide 1.38.0 / shield",
+    "primaryResourceFamily": "app_membership_benefit_privacy_security",
+    "resourceFamilies": [
+      "app_membership_benefit_privacy_security",
+      "app_settings_privacy_security"
+    ],
+    "note": "one font glyph serves multiple app resource families"
+  },
+  {
+    "exportedFile": "vendor/lucide/aira-operational-icons/svg/shield-check.svg",
+    "originalSource": "Lucide 1.38.0 / shield-check",
+    "primaryResourceFamily": "app_membership_benefit_ad_blocker",
+    "resourceFamilies": [
+      "app_membership_benefit_ad_blocker"
+    ],
+    "note": "Lucide Operational font source"
+  },
+  {
+    "exportedFile": "vendor/lucide/aira-operational-icons/svg/speaker-high.svg",
+    "originalSource": "Lucide 1.38.0 / volume-2",
+    "primaryResourceFamily": "app_reader_read_aloud",
+    "resourceFamilies": [
+      "app_reader_read_aloud",
+      "app_video_assistant_gesture_volume_high"
+    ],
+    "note": "one font glyph serves multiple app resource families"
+  },
+  {
+    "exportedFile": "vendor/lucide/aira-operational-icons/svg/speaker-low.svg",
+    "originalSource": "Lucide 1.38.0 / volume-1",
+    "primaryResourceFamily": "app_video_assistant_gesture_volume_low",
+    "resourceFamilies": [
+      "app_video_assistant_gesture_volume_low"
+    ],
+    "note": "Lucide Operational font source"
+  },
+  {
+    "exportedFile": "vendor/lucide/aira-operational-icons/svg/speaker-simple-high.svg",
+    "originalSource": "Lucide 1.38.0 / volume",
+    "primaryResourceFamily": "app_video_assistant_gesture_volume_medium",
+    "resourceFamilies": [
+      "app_video_assistant_gesture_volume_medium"
+    ],
+    "note": "Lucide Operational font source"
+  },
+  {
+    "exportedFile": "vendor/lucide/aira-operational-icons/svg/speaker-slash.svg",
+    "originalSource": "Lucide 1.38.0 / volume-x",
+    "primaryResourceFamily": "app_video_assistant_gesture_volume_muted",
+    "resourceFamilies": [
+      "app_video_assistant_gesture_volume_muted"
+    ],
+    "note": "Lucide Operational font source"
+  },
+  {
+    "exportedFile": "vendor/lucide/aira-operational-icons/svg/stack.svg",
+    "originalSource": "Lucide 1.38.0 / layers-3",
+    "primaryResourceFamily": "app_shortcut_page_resources",
+    "resourceFamilies": [
+      "app_shortcut_page_resources"
+    ],
+    "note": "Lucide Operational font source"
+  },
+  {
+    "exportedFile": "vendor/lucide/aira-operational-icons/svg/sun.svg",
+    "originalSource": "Lucide 1.38.0 / sun",
+    "primaryResourceFamily": "app_theme_mode_light",
+    "resourceFamilies": [
+      "app_theme_mode_light",
+      "app_video_assistant_gesture_brightness"
+    ],
+    "note": "one font glyph serves multiple app resource families"
+  },
+  {
+    "exportedFile": "vendor/lucide/aira-operational-icons/svg/tabs.svg",
+    "originalSource": "Lucide 1.38.0 / panel-top",
+    "primaryResourceFamily": "app_toolbar_tabs",
+    "resourceFamilies": [
+      "app_toolbar_tabs"
+    ],
+    "note": "Lucide Operational font source"
+  },
+  {
+    "exportedFile": "vendor/lucide/aira-operational-icons/svg/tabs-overview-close-all.svg",
+    "originalSource": "Lucide 1.38.0 / trash",
+    "primaryResourceFamily": "app_tabs_overview_close",
+    "resourceFamilies": [
+      "app_tabs_overview_close"
+    ],
+    "note": "Lucide Operational font source"
+  },
+  {
+    "exportedFile": "vendor/lucide/aira-operational-icons/svg/tabs-overview-new.svg",
+    "originalSource": "Lucide 1.38.0 / square-plus",
+    "primaryResourceFamily": "app_tabs_overview_add",
+    "resourceFamilies": [
+      "app_tabs_overview_add"
+    ],
+    "note": "Lucide Operational font source"
+  },
+  {
+    "exportedFile": "vendor/lucide/aira-operational-icons/svg/text-align-justify.svg",
+    "originalSource": "Lucide 1.38.0 / text-align-justify",
+    "primaryResourceFamily": "app_reader_line_height",
+    "resourceFamilies": [
+      "app_reader_line_height"
+    ],
+    "note": "Lucide Operational font source"
+  },
+  {
+    "exportedFile": "vendor/lucide/aira-operational-icons/svg/text-t.svg",
+    "originalSource": "Lucide 1.38.0 / type",
+    "primaryResourceFamily": "app_reader_increase_font",
+    "resourceFamilies": [
+      "app_reader_increase_font"
+    ],
+    "note": "Lucide Operational font source"
+  },
+  {
+    "exportedFile": "vendor/lucide/aira-operational-icons/svg/text-t-slash.svg",
+    "originalSource": "Lucide 1.38.0 / a-large-small",
+    "primaryResourceFamily": "app_reader_decrease_font",
+    "resourceFamilies": [
+      "app_reader_decrease_font"
+    ],
+    "note": "Lucide Operational font source"
+  },
+  {
+    "exportedFile": "vendor/lucide/aira-operational-icons/svg/toolbar-bookmark-add.svg",
+    "originalSource": "Lucide 1.38.0 / bookmark-plus",
+    "primaryResourceFamily": "app_omnibox_add_bookmark",
+    "resourceFamilies": [
+      "app_omnibox_add_bookmark"
+    ],
+    "note": "Lucide Operational font source"
+  },
+  {
+    "exportedFile": "vendor/lucide/aira-operational-icons/svg/toolbar-bookmark-selected.svg",
+    "originalSource": "Lucide 1.38.0 / bookmark-check",
+    "primaryResourceFamily": "app_omnibox_bookmarked",
+    "resourceFamilies": [
+      "app_omnibox_bookmarked"
+    ],
+    "note": "Lucide Operational font source"
+  },
+  {
+    "exportedFile": "vendor/lucide/aira-operational-icons/svg/toolbar-copy-link.svg",
+    "originalSource": "Lucide 1.38.0 / link",
+    "primaryResourceFamily": "app_toolbar_action_copy_link",
+    "resourceFamilies": [
+      "app_toolbar_action_copy_link"
+    ],
+    "note": "Lucide Operational font source"
+  },
+  {
+    "exportedFile": "vendor/lucide/aira-operational-icons/svg/toolbar-element-inspection.svg",
+    "originalSource": "Lucide 1.38.0 / scan-search",
+    "primaryResourceFamily": "app_toolbar_action_element_inspection",
+    "resourceFamilies": [
+      "app_toolbar_action_element_inspection"
+    ],
+    "note": "Lucide Operational font source"
+  },
+  {
+    "exportedFile": "vendor/lucide/aira-operational-icons/svg/toolbar-expand-hint.svg",
+    "originalSource": "Lucide 1.38.0 / chevron-up",
+    "primaryResourceFamily": "app_toolbar_expand_hint",
+    "resourceFamilies": [
+      "app_toolbar_expand_hint"
+    ],
+    "note": "Lucide Operational font source"
+  },
+  {
+    "exportedFile": "vendor/lucide/aira-operational-icons/svg/toolbar-home.svg",
+    "originalSource": "Lucide 1.38.0 / home",
+    "primaryResourceFamily": "app_toolbar_home",
+    "resourceFamilies": [
+      "app_toolbar_home"
+    ],
+    "note": "Lucide Operational font source"
+  },
+  {
+    "exportedFile": "vendor/lucide/aira-operational-icons/svg/toolbar-private-mode.svg",
+    "originalSource": "Lucide 1.38.0 / venetian-mask",
+    "primaryResourceFamily": "app_toolbar_privacy_mode",
+    "resourceFamilies": [
+      "app_toolbar_privacy_mode"
+    ],
+    "note": "Lucide Operational font source"
+  },
+  {
+    "exportedFile": "vendor/lucide/aira-operational-icons/svg/toolbar-scan.svg",
+    "originalSource": "Lucide 1.38.0 / scan-qr-code",
+    "primaryResourceFamily": "app_toolbar_scan_qr",
+    "resourceFamilies": [
+      "app_toolbar_scan_qr"
+    ],
+    "note": "Lucide Operational font source"
+  },
+  {
+    "exportedFile": "vendor/lucide/aira-operational-icons/svg/toolbar-slot-empty.svg",
+    "originalSource": "Lucide 1.38.0 / square-dashed",
+    "primaryResourceFamily": "app_toolbar_empty_slot",
+    "resourceFamilies": [
+      "app_toolbar_empty_slot"
+    ],
+    "note": "Lucide Operational font source"
+  },
+  {
+    "exportedFile": "vendor/lucide/aira-operational-icons/svg/toolbar-translate.svg",
+    "originalSource": "Lucide 1.38.0 / languages",
+    "primaryResourceFamily": "app_toolbar_action_translate",
+    "resourceFamilies": [
+      "app_toolbar_action_translate"
+    ],
+    "note": "Lucide Operational font source"
+  },
+  {
+    "exportedFile": "vendor/lucide/aira-operational-icons/svg/toolbar-user-script.svg",
+    "originalSource": "Lucide 1.38.0 / code-xml",
+    "primaryResourceFamily": "app_toolbar_user_scripts",
+    "resourceFamilies": [
+      "app_toolbar_user_scripts"
+    ],
+    "note": "Lucide Operational font source"
+  },
+  {
+    "exportedFile": "vendor/lucide/aira-operational-icons/svg/tools.svg",
+    "originalSource": "Lucide 1.38.0 / tools",
+    "primaryResourceFamily": "app_settings_toolbar",
+    "resourceFamilies": [
+      "app_settings_toolbar"
+    ],
+    "note": "Lucide Operational font source"
+  },
+  {
+    "exportedFile": "vendor/lucide/aira-operational-icons/svg/translate.svg",
+    "originalSource": "Lucide 1.38.0 / languages",
+    "primaryResourceFamily": "app_toolbar_translate",
+    "resourceFamilies": [
+      "app_toolbar_translate",
+      "app_membership_benefit_webpage_translation",
+      "app_settings_webpage_translation"
+    ],
+    "note": "one font glyph serves multiple app resource families"
+  },
+  {
+    "exportedFile": "vendor/lucide/aira-operational-icons/svg/trash.svg",
+    "originalSource": "Lucide 1.38.0 / trash",
+    "primaryResourceFamily": "app_site_setting_clear_on_close",
+    "resourceFamilies": [
+      "app_site_setting_clear_on_close"
+    ],
+    "note": "Lucide Operational font source"
+  },
+  {
+    "exportedFile": "vendor/lucide/aira-operational-icons/svg/user.svg",
+    "originalSource": "Lucide 1.38.0 / user",
+    "primaryResourceFamily": "app_toolbar_account",
+    "resourceFamilies": [
+      "app_toolbar_account"
+    ],
+    "note": "Lucide Operational font source"
+  },
+  {
+    "exportedFile": "vendor/lucide/aira-operational-icons/svg/user-shield.svg",
+    "originalSource": "Lucide 1.38.0 / user-shield",
+    "primaryResourceFamily": "app_settings_notice_user_shield",
+    "resourceFamilies": [
+      "app_settings_notice_user_shield"
+    ],
+    "note": "Lucide Operational font source"
+  },
+  {
+    "exportedFile": "vendor/lucide/aira-operational-icons/svg/vertical-tabs-collapsed.svg",
+    "originalSource": "Lucide 1.38.0 / vertical-tabs-collapsed",
+    "primaryResourceFamily": "app_tabs_vertical_collapsed",
+    "resourceFamilies": [
+      "app_tabs_vertical_collapsed"
+    ],
+    "note": "Lucide Operational font source"
+  },
+  {
+    "exportedFile": "vendor/lucide/aira-operational-icons/svg/vertical-tabs-expanded.svg",
+    "originalSource": "Lucide 1.38.0 / vertical-tabs-expanded",
+    "primaryResourceFamily": "app_tabs_vertical_expanded",
+    "resourceFamilies": [
+      "app_tabs_vertical_expanded"
+    ],
+    "note": "Lucide Operational font source"
+  },
+  {
+    "exportedFile": "vendor/lucide/aira-operational-icons/svg/video-assistant-cast.svg",
+    "originalSource": "Lucide 1.38.0 / cast",
+    "primaryResourceFamily": "app_video_assistant_cast",
+    "resourceFamilies": [
+      "app_video_assistant_cast"
+    ],
+    "note": "Lucide Operational font source"
+  },
+  {
+    "exportedFile": "vendor/lucide/aira-operational-icons/svg/video-assistant-fill-screen.svg",
+    "originalSource": "Lucide 1.38.0 / fullscreen",
+    "primaryResourceFamily": "app_video_assistant_control_aspect_ratio",
+    "resourceFamilies": [
+      "app_video_assistant_control_aspect_ratio"
+    ],
+    "note": "Lucide Operational font source"
+  },
+  {
+    "exportedFile": "vendor/lucide/aira-operational-icons/svg/video-assistant-playback-speed.svg",
+    "originalSource": "Lucide 1.38.0 / gauge",
+    "primaryResourceFamily": "app_video_assistant_control_playback_speed",
+    "resourceFamilies": [
+      "app_video_assistant_control_playback_speed"
+    ],
+    "note": "Lucide Operational font source"
+  },
+  {
+    "exportedFile": "vendor/lucide/aira-operational-icons/svg/video-assistant-rotate.svg",
+    "originalSource": "Lucide 1.38.0 / rotate-cw",
+    "primaryResourceFamily": "app_video_assistant_control_rotate",
+    "resourceFamilies": [
+      "app_video_assistant_control_rotate"
+    ],
+    "note": "Lucide Operational font source"
+  },
+  {
+    "exportedFile": "vendor/lucide/aira-operational-icons/svg/warning-octagon.svg",
+    "originalSource": "Lucide 1.38.0 / octagon-alert",
+    "primaryResourceFamily": "app_toolbar_report_site",
+    "resourceFamilies": [
+      "app_toolbar_report_site"
+    ],
+    "note": "Lucide Operational font source"
+  },
+  {
+    "exportedFile": "vendor/lucide/aira-operational-icons/svg/waveform.svg",
+    "originalSource": "Lucide 1.38.0 / activity",
+    "primaryResourceFamily": "app_site_permission_sensor",
+    "resourceFamilies": [
+      "app_site_permission_sensor"
+    ],
+    "note": "Lucide Operational font source"
+  },
+  {
+    "exportedFile": "vendor/lucide/aira-operational-icons/svg/x.svg",
+    "originalSource": "Lucide 1.38.0 / x",
+    "primaryResourceFamily": "app_tabs_delete",
+    "resourceFamilies": [
+      "app_tabs_delete",
+      "app_toolbar_clear_input"
+    ],
+    "note": "one font glyph serves multiple app resource families"
+  },
+  {
+    "exportedFile": "icons/app_widget_shortcut_history__user-provided.svg",
+    "originalSource": "user-provided/历史记录.svg",
+    "primaryResourceFamily": "app_widget_shortcut_history",
+    "resourceFamilies": [
+      "app_widget_shortcut_history"
+    ],
+    "note": "user-provided desktop-card-only source"
+  },
+  {
+    "exportedFile": "icons/app_widget_shortcut_bookmarks__user-provided.svg",
+    "originalSource": "user-provided/书签.svg",
+    "primaryResourceFamily": "app_widget_shortcut_bookmarks",
+    "resourceFamilies": [
+      "app_widget_shortcut_bookmarks"
+    ],
+    "note": "user-provided desktop-card-only source"
+  },
+  {
+    "exportedFile": "icons/app_widget_shortcut_downloads__user-provided.svg",
+    "originalSource": "user-provided/下载.svg",
+    "primaryResourceFamily": "app_widget_shortcut_downloads",
+    "resourceFamilies": [
+      "app_widget_shortcut_downloads"
+    ],
+    "note": "user-provided desktop-card-only source"
+  },
+  {
+    "exportedFile": "icons/app_widget_shortcut_settings__user-provided.svg",
+    "originalSource": "user-provided/设置.svg",
+    "primaryResourceFamily": "app_widget_shortcut_settings",
+    "resourceFamilies": [
+      "app_widget_shortcut_settings"
+    ],
+    "note": "user-provided desktop-card-only source"
+  },
+  {
+    "exportedFile": "icons/app_widget_navigation_arrow__Interface_Essential_Arrow.svg",
+    "originalSource": "Interface, Essential/Arrow.svg",
+    "primaryResourceFamily": "app_widget_navigation_arrow",
+    "resourceFamilies": [
+      "app_widget_navigation_arrow"
+    ],
+    "note": "desktop-card-only navigation accessory; rotated by the 1x2 Form"
+  },
+  {
+    "exportedFile": "icons/app_settings_theme_mode_desktop_preview_light__user-provided.png",
+    "originalSource": "user-provided/theme_light.png",
+    "primaryResourceFamily": "app_settings_theme_mode_desktop_preview_light",
+    "resourceFamilies": [
+      "app_settings_theme_mode_desktop_preview_light"
+    ],
+    "note": "user-provided 886x580 PNG for the desktop light-theme settings preview"
+  },
+  {
+    "exportedFile": "icons/app_settings_theme_mode_desktop_preview_dark__user-provided.png",
+    "originalSource": "user-provided/theme_ldark.png",
+    "primaryResourceFamily": "app_settings_theme_mode_desktop_preview_dark",
+    "resourceFamilies": [
+      "app_settings_theme_mode_desktop_preview_dark"
+    ],
+    "note": "user-provided 886x580 PNG for the desktop dark-theme settings preview"
+  },
+  {
+    "exportedFile": "icons/app_external_search_zhihu__user-provided-app-icon.png",
+    "originalSource": "user-provided/zhihu.png",
+    "primaryResourceFamily": "app_external_search_zhihu",
+    "resourceFamilies": [
+      "app_external_search_zhihu"
+    ],
+    "note": "user-provided 512x512 PNG; pixels and colors preserved"
+  },
+  {
+    "exportedFile": "icons/app_external_search_bilibili__user-provided-app-icon.png",
+    "originalSource": "user-provided/bilibili.png",
+    "primaryResourceFamily": "app_external_search_bilibili",
+    "resourceFamilies": [
+      "app_external_search_bilibili"
+    ],
+    "note": "user-provided 512x512 PNG; pixels and colors preserved"
+  },
+  {
+    "exportedFile": "icons/app_external_search_douyin__user-provided-app-icon.png",
+    "originalSource": "user-provided/抖音.png",
+    "primaryResourceFamily": "app_external_search_douyin",
+    "resourceFamilies": [
+      "app_external_search_douyin"
+    ],
+    "note": "user-provided 512x512 PNG; pixels and colors preserved"
+  },
+  {
+    "exportedFile": "icons/app_external_search_xiaohongshu__user-provided-app-icon.png",
+    "originalSource": "user-provided/小红书.png",
+    "primaryResourceFamily": "app_external_search_xiaohongshu",
+    "resourceFamilies": [
+      "app_external_search_xiaohongshu"
+    ],
+    "note": "user-provided 512x512 PNG; pixels and colors preserved"
+  },
+  {
+    "exportedFile": "icons/app_external_search_douban__user-provided-app-icon.png",
+    "originalSource": "user-provided/豆瓣.png",
+    "primaryResourceFamily": "app_external_search_douban",
+    "resourceFamilies": [
+      "app_external_search_douban"
+    ],
+    "note": "user-provided 512x512 PNG; pixels and colors preserved"
+  },
+  {
+    "exportedFile": "icons/app_external_search_quark__user-provided-app-icon.png",
+    "originalSource": "user-provided/夸克.png",
+    "primaryResourceFamily": "app_external_search_quark",
+    "resourceFamilies": [
+      "app_external_search_quark"
+    ],
+    "note": "user-provided 512x512 PNG; pixels and colors preserved"
+  },
+  {
+    "exportedFile": "icons/app_external_search_appgallery__user-provided-app-icon.png",
+    "originalSource": "user-provided/应用市场.png",
+    "primaryResourceFamily": "app_external_search_appgallery",
+    "resourceFamilies": [
+      "app_external_search_appgallery"
+    ],
+    "note": "user-provided 512x512 PNG; pixels and colors preserved"
+  },
+  {
+    "exportedFile": "icons/app_external_search_jd__user-provided-app-icon.png",
+    "originalSource": "user-provided/京东.png",
+    "primaryResourceFamily": "app_external_search_jd",
+    "resourceFamilies": [
+      "app_external_search_jd"
+    ],
+    "note": "user-provided 512x512 PNG; pixels and colors preserved"
+  },
+  {
+    "exportedFile": "icons/app_external_search_taobao__user-provided-app-icon.png",
+    "originalSource": "user-provided/淘宝.png",
+    "primaryResourceFamily": "app_external_search_taobao",
+    "resourceFamilies": [
+      "app_external_search_taobao"
+    ],
+    "note": "user-provided 512x512 PNG; pixels and colors preserved"
+  },
+  {
+    "exportedFile": "icons/app_external_search_pinduoduo__user-provided-app-icon.png",
+    "originalSource": "user-provided/拼多多.png",
+    "primaryResourceFamily": "app_external_search_pinduoduo",
+    "resourceFamilies": [
+      "app_external_search_pinduoduo"
+    ],
+    "note": "user-provided 512x512 PNG; pixels and colors preserved"
+  },
+  {
+    "exportedFile": "icons/app_external_search_xianyu__user-provided-app-icon.png",
+    "originalSource": "user-provided/闲鱼.png",
+    "primaryResourceFamily": "app_external_search_xianyu",
+    "resourceFamilies": [
+      "app_external_search_xianyu"
+    ],
+    "note": "user-provided 512x512 PNG; pixels and colors preserved"
+  },
+  {
+    "exportedFile": "icons/app_external_search_meituan__user-provided-app-icon.png",
+    "originalSource": "user-provided/美团.png",
+    "primaryResourceFamily": "app_external_search_meituan",
+    "resourceFamilies": [
+      "app_external_search_meituan"
+    ],
+    "note": "user-provided 512x512 PNG; pixels and colors preserved"
+  },
+  {
+    "exportedFile": "icons/app_external_search_baidu_map__user-provided-app-icon.png",
+    "originalSource": "user-provided/百度地图.png",
+    "primaryResourceFamily": "app_external_search_baidu_map",
+    "resourceFamilies": [
+      "app_external_search_baidu_map"
+    ],
+    "note": "user-provided 512x512 PNG; pixels and colors preserved"
+  },
+  {
+    "exportedFile": "icons/app_external_search_qqmusic__user-provided-app-icon.png",
+    "originalSource": "user-provided/QQ音乐.png",
+    "primaryResourceFamily": "app_external_search_qqmusic",
+    "resourceFamilies": [
+      "app_external_search_qqmusic"
+    ],
+    "note": "user-provided 512x512 PNG; pixels and colors preserved"
+  },
+  {
+    "exportedFile": "icons/app_external_search_alipay__user-provided-app-icon.png",
+    "originalSource": "user-provided/支付宝.png",
+    "primaryResourceFamily": "app_external_search_alipay",
+    "resourceFamilies": [
+      "app_external_search_alipay"
+    ],
+    "note": "user-provided 512x512 PNG; pixels and colors preserved"
+  },
+  {
+    "exportedFile": "icons/app_external_search_youdao__user-provided-app-icon.png",
+    "originalSource": "user-provided/有道词典.png",
+    "primaryResourceFamily": "app_external_search_youdao",
+    "resourceFamilies": [
+      "app_external_search_youdao"
+    ],
+    "note": "user-provided 512x512 PNG; pixels and colors preserved"
+  }
+]

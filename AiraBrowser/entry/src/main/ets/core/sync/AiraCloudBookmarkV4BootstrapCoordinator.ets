@@ -1,0 +1,186 @@
+import {
+  AIRA_CLOUD_BOOKMARK_V4_CUTOVER_ID,
+  AIRA_CLOUD_BOOKMARK_V4_BOOTSTRAP_PROTOCOL,
+  AiraCloudBookmarkV4BootstrapDomain,
+  AiraCloudBookmarkV4BootstrapRecord,
+  AiraCloudBookmarkV4BootstrapRecoveryDomain,
+  AiraCloudBookmarkV4BootstrapStateDomain,
+  AiraCloudBookmarkV4BootstrapTransitionDomain
+} from '../../common/models/AiraCloudBookmarkV4BootstrapModels';
+
+export class AiraCloudBookmarkV4BootstrapCoordinator {
+  private readonly domain: AiraCloudBookmarkV4BootstrapDomain;
+  private readonly recoveryDomain: AiraCloudBookmarkV4BootstrapRecoveryDomain;
+  private readonly stateDomain: AiraCloudBookmarkV4BootstrapStateDomain;
+  private readonly transitionDomain: AiraCloudBookmarkV4BootstrapTransitionDomain;
+  private readonly nowProvider: () => number;
+
+  constructor(
+    domain: AiraCloudBookmarkV4BootstrapDomain,
+    recoveryDomain: AiraCloudBookmarkV4BootstrapRecoveryDomain,
+    stateDomain: AiraCloudBookmarkV4BootstrapStateDomain,
+    transitionDomain: AiraCloudBookmarkV4BootstrapTransitionDomain,
+    nowProvider: () => number = (): number => Date.now()
+  ) {
+    this.domain = domain;
+    this.recoveryDomain = recoveryDomain;
+    this.stateDomain = stateDomain;
+    this.transitionDomain = transitionDomain;
+    this.nowProvider = nowProvider;
+  }
+
+  run(uid: string): Promise<AiraCloudBookmarkV4BootstrapRecord> {
+    return this.transitionDomain.runAiraCloudBookmarkV4Bootstrap(
+      (): Promise<AiraCloudBookmarkV4BootstrapRecord> => this.runNow(uid)
+    );
+  }
+
+  restoreBackupAndDisable(uid: string): Promise<AiraCloudBookmarkV4BootstrapRecord> {
+    return this.transitionDomain.runAiraCloudBookmarkV4Bootstrap(
+      async (): Promise<AiraCloudBookmarkV4BootstrapRecord> => {
+        const normalizedUid = this.requireUid(uid);
+        let current = await this.stateDomain.load(normalizedUid);
+        if (current === undefined || current.cutoverId !== AIRA_CLOUD_BOOKMARK_V4_CUTOVER_ID ||
+          current.backupId.length === 0 || current.backupSha256.length === 0) {
+          throw new Error('没有可用于恢复的升级前书签备份。');
+        }
+        current.status = 'running';
+        current.phase = 'replacing_local';
+        current.errorMessage = '';
+        current.updatedAt = this.nowProvider();
+        await this.stateDomain.save(current);
+        try {
+          await this.recoveryDomain.restoreRecoveryPoint(
+            normalizedUid,
+            current.backupId,
+            current.backupSha256
+          );
+          current.status = 'failed';
+          current.phase = 'failed';
+          current.errorMessage = '';
+          current.updatedAt = this.nowProvider();
+          current.completedAt = 0;
+          await this.stateDomain.save(current);
+          return current;
+        } catch (error) {
+          current.status = 'failed';
+          current.phase = 'failed';
+          current.errorMessage = error instanceof Error ? error.message : JSON.stringify(error);
+          current.updatedAt = this.nowProvider();
+          current.completedAt = 0;
+          await this.stateDomain.save(current);
+          return current;
+        }
+      }
+    );
+  }
+
+  private async runNow(uid: string): Promise<AiraCloudBookmarkV4BootstrapRecord> {
+    const normalizedUid = this.requireUid(uid);
+    let current = await this.stateDomain.load(normalizedUid);
+    if (current !== undefined && current.cutoverId === AIRA_CLOUD_BOOKMARK_V4_CUTOVER_ID &&
+      (current.status === 'completed' || current.status === 'opted_out')) {
+      return current;
+    }
+    current = this.buildRecord(normalizedUid, 'running', 'reading_remote', current);
+    await this.stateDomain.save(current);
+    try {
+      const remoteCommitId = await this.domain.readAiraCloudBookmarkV4BootstrapCommitId(normalizedUid);
+      if (remoteCommitId.trim().length === 0) {
+        throw new Error('Aira 云端没有可用于初始化的完整书签快照。');
+      }
+      current.remoteCommitId = remoteCommitId;
+      current.updatedAt = this.nowProvider();
+      await this.stateDomain.save(current);
+
+      const completedCommitId = await this.domain.replaceLocalBookmarksFromAiraCloudV4(
+        normalizedUid,
+        remoteCommitId
+      );
+      if (completedCommitId.trim().length === 0) {
+        throw new Error('Aira 云书签初始化缺少已确认的云端提交。');
+      }
+      if (completedCommitId.trim() !== remoteCommitId.trim()) {
+        throw new Error('Aira 云端书签在备份期间发生变化，请重新开始 V4 初始化。');
+      }
+      current.status = 'completed';
+      current.phase = 'completed';
+      current.remoteCommitId = completedCommitId;
+      current.errorMessage = '';
+      current.updatedAt = this.nowProvider();
+      current.completedAt = current.updatedAt;
+      await this.stateDomain.save(current);
+      return current;
+    } catch (error) {
+      current.status = 'failed';
+      current.phase = 'failed';
+      current.errorMessage = error instanceof Error ? error.message : JSON.stringify(error);
+      current.updatedAt = this.nowProvider();
+      current.completedAt = 0;
+      await this.stateDomain.save(current);
+      return current;
+    }
+  }
+
+  async acknowledgeNativeV4Activation(
+    uid: string,
+    commitId: string
+  ): Promise<AiraCloudBookmarkV4BootstrapRecord> {
+    const normalizedUid = this.requireUid(uid);
+    const current = await this.stateDomain.load(normalizedUid);
+    if (current !== undefined && current.cutoverId === AIRA_CLOUD_BOOKMARK_V4_CUTOVER_ID) {
+      if (current.status === 'completed' || current.status === 'opted_out') {
+        return current;
+      }
+      if (current.backupId.trim().length > 0) {
+        return current;
+      }
+    }
+    const now = this.nowProvider();
+    const record: AiraCloudBookmarkV4BootstrapRecord = {
+      uid: normalizedUid,
+      protocol: AIRA_CLOUD_BOOKMARK_V4_BOOTSTRAP_PROTOCOL,
+      cutoverId: AIRA_CLOUD_BOOKMARK_V4_CUTOVER_ID,
+      status: 'completed',
+      phase: 'completed',
+      backupId: '',
+      backupSha256: '',
+      remoteCommitId: commitId.trim(),
+      errorMessage: '',
+      updatedAt: now,
+      completedAt: now
+    };
+    await this.stateDomain.save(record);
+    return record;
+  }
+
+  private requireUid(uid: string): string {
+    const normalized = uid.trim();
+    if (normalized.length === 0) {
+      throw new Error('Aira 云书签初始化缺少账号标识。');
+    }
+    return normalized;
+  }
+
+  private buildRecord(
+    uid: string,
+    status: 'running' | 'opted_out',
+    phase: 'creating_backup' | 'reading_remote' | 'opted_out',
+    previous?: AiraCloudBookmarkV4BootstrapRecord
+  ): AiraCloudBookmarkV4BootstrapRecord {
+    const sameCutover = previous?.cutoverId === AIRA_CLOUD_BOOKMARK_V4_CUTOVER_ID;
+    return {
+      uid: uid,
+      protocol: AIRA_CLOUD_BOOKMARK_V4_BOOTSTRAP_PROTOCOL,
+      cutoverId: AIRA_CLOUD_BOOKMARK_V4_CUTOVER_ID,
+      status: status,
+      phase: phase,
+      backupId: sameCutover ? previous?.backupId ?? '' : '',
+      backupSha256: sameCutover ? previous?.backupSha256 ?? '' : '',
+      remoteCommitId: sameCutover ? previous?.remoteCommitId ?? '' : '',
+      errorMessage: '',
+      updatedAt: this.nowProvider(),
+      completedAt: 0
+    };
+  }
+}
