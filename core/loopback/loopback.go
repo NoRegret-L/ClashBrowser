@@ -148,20 +148,20 @@ func project(text,home string) ([]byte,error) {
  })
 }
 
-type request struct { Action string; ConfigJson string; Source string; HomeDir string; Host string; LocalTargets []string }
+type request struct { Action string; ConfigJson string; Source string; URL string; HomeDir string; Host string; LocalTargets []string }
 func reply(v map[string]any) string { b,_:=json.Marshal(v);return string(b) }
 func failure() string {return reply(map[string]any{"ready":false,"error":"native operation failed"})}
 
 // Commands expose lifecycle and read-only native route observations only.
 func Command(input string)(out string) {
+ var r request
+ if json.Unmarshal([]byte(input),&r)!=nil{return failure()}
+ if r.Action=="parse" { return parseSubscription(r.Source) }
+ if r.Action=="fetchSubscription" { return fetchSubscription(r.URL) }
  lifecycle.Lock();defer lifecycle.Unlock()
  var pending *session
  defer func(){if recover()!=nil {tunnel.SetClashBrowserRouteObserver(nil);if pending!=nil{pending.close()};if active!=nil{active.close();active=nil};tunnel.OnSuspend();out=failure()}}()
- var r request
- if json.Unmarshal([]byte(input),&r)!=nil{return failure()}
  switch r.Action {
- case "parse":
-  return parseSubscription(r.Source)
  case "observedRoute":
   if active==nil{return failure()}
   return active.routes.reply(r.Host)
