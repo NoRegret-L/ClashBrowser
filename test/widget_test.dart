@@ -26,7 +26,14 @@ void main() {
       for (final element in tester.allElements) {
         final render = element.renderObject;
         if (render is RenderFlex) {
+          final ancestors = <String>[];
+          element.visitAncestorElements((ancestor) {
+            ancestors.add(ancestor.widget.toStringShort());
+            return true;
+          });
           debugPrint('EDITOR FLEX ${element.widget.runtimeType} size=${render.size} constraints=${render.constraints}');
+          debugPrint('EDITOR FLEX PATH ${ancestors.join(' <- ')}');
+          debugPrint(element.toStringDeep());
         }
       }
     }
