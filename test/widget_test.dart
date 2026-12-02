@@ -25,8 +25,9 @@ void main() {
     expect(find.text('Demo'), findsOneWidget);
     expect(find.text('代理未就绪 · 浏览器网络已禁用'), findsOneWidget);
     final deleteButton = find.widgetWithText(OutlinedButton, '删除配置');
-    await tester.ensureVisible(deleteButton);
+    await tester.drag(find.byType(ListView).last, const Offset(0, -900));
     await tester.pumpAndSettle();
+    expect(deleteButton, findsOneWidget);
     expect(deleteButton.hitTestable(), findsOneWidget);
     await tester.tap(deleteButton.hitTestable());
     await tester.pumpAndSettle();
