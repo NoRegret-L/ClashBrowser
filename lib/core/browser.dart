@@ -21,7 +21,14 @@ const ohosExperimentalJavaScript = bool.fromEnvironment('CLASHBROWSER_OHOS_EXPER
 
 
 class BrowserBridge {
-  static Future<bool> open(BuildContext context, CoreEndpoint endpoint, {String? policyLabel}) async {
+  static Future<bool> open(
+    BuildContext context,
+    CoreEndpoint endpoint, {
+    String? policyLabel,
+    String? initialUrl,
+    bool modernRequested = false,
+    bool chromeCompatibility = false,
+  }) async {
     if (endpoint.localOnly) {
       throw StateError('Local WebView access is not validated on this platform');
     }
@@ -29,39 +36,29 @@ class BrowserBridge {
         endpoint.password == null || endpoint.password!.isEmpty) {
       throw StateError('Proxy authentication unavailable');
     }
-    var modernRequested = false;
-    var chromeCompatibility = false;
-    if (ohosExperimentalJavaScript &&
-        (Platform.operatingSystem == 'ohos' || Platform.operatingSystem == 'harmonyos')) {
-      final choice = await showDialog<String>(context: context, builder: (context) => SimpleDialog(
-        title: const Text('选择网页模式'),
-        children: [
-          const Padding(padding: EdgeInsets.symmetric(horizontal: 24, vertical: 8),
-            child: Text('现代模式需要 M144 安全门禁。流量隔离尚未通过真机验证，仅用于非敏感网页测试。兼容 UA 不代表实际运行 Android 或 Chrome。')),
-          SimpleDialogOption(onPressed: () => Navigator.pop(context, 'native'),
-            child: const Text('现代模式 · 鸿蒙原生 UA')),
-          SimpleDialogOption(onPressed: () => Navigator.pop(context, 'compat'),
-            child: const Text('现代模式 · Chrome 移动兼容 UA')),
-          SimpleDialogOption(onPressed: () => Navigator.pop(context, 'static'),
-            child: const Text('静态模式')),
-        ],
-      ));
-      if (!context.mounted || choice == null) return false;
-      modernRequested = choice == 'native' || choice == 'compat';
-      chromeCompatibility = choice == 'compat';
-    }
+    final isOhos = Platform.operatingSystem == 'ohos' ||
+        Platform.operatingSystem == 'harmonyos';
+    final useModern = isOhos && ohosExperimentalJavaScript && modernRequested;
+    final useChromeCompatibility = useModern && chromeCompatibility;
     final library = await BrowserLibrary.open();
     if (!context.mounted) return false;
     return await Navigator.of(context).push<bool>(MaterialPageRoute(
-      builder: (_) => BrowserScreen(endpoint: endpoint, library: library, policyLabel: policyLabel,
-          modernRequested: modernRequested, chromeCompatibility: chromeCompatibility),
+      builder: (_) => BrowserScreen(
+        endpoint: endpoint,
+        library: library,
+        policyLabel: policyLabel,
+        initialUrl: initialUrl,
+        modernRequested: useModern,
+        chromeCompatibility: useChromeCompatibility,
+      ),
     )) ?? false;
   }
 }
 
 class BrowserScreen extends StatefulWidget {
   const BrowserScreen({super.key, required this.endpoint, this.library, this.policyLabel,
-      this.modernRequested = false, this.chromeCompatibility = false});
+      this.initialUrl, this.modernRequested = false, this.chromeCompatibility = false});
+  final String? initialUrl;
   final bool modernRequested;
   final bool chromeCompatibility;
   final String? policyLabel;
@@ -98,6 +95,11 @@ class _BrowserScreenState extends State<BrowserScreen> with WidgetsBindingObserv
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    final initial = widget.initialUrl == null ? null : browserAddress(widget.initialUrl!);
+    if (initial != null) {
+      _restoreUrl = initial.toString();
+      _address.text = initial.toString();
+    }
     _armOhosDeadline();
   }
 
@@ -360,7 +362,7 @@ class _BrowserScreenState extends State<BrowserScreen> with WidgetsBindingObserv
   void _go() {
     final url = browserAddress(_address.text);
     if (url == null) {
-      setState(() => _status = '仅支持有效的 HTTPS 域名');
+      setState(() => _status = '请输入有效的 HTTPS 网址或搜索内容');
       return;
     }
     _addressEdited = false;
@@ -551,10 +553,6 @@ class _BrowserScreenState extends State<BrowserScreen> with WidgetsBindingObserv
                   icon: const Icon(Icons.arrow_forward)),
               ])),
             Row(children: [
-              IconButton(tooltip: '后退', onPressed: _ready ? () => _command('back') : null,
-                icon: const Icon(Icons.arrow_back)),
-              IconButton(tooltip: '前进', onPressed: _ready ? () => _command('forward') : null,
-                icon: const Icon(Icons.arrow_forward)),
               IconButton(tooltip: '刷新', onPressed: _ready ? () => _command('reload') : null,
                 icon: const Icon(Icons.refresh)),
               IconButton(tooltip: '停止加载', onPressed: _ready ? () => _command('stop') : null,
@@ -577,6 +575,62 @@ class _BrowserScreenState extends State<BrowserScreen> with WidgetsBindingObserv
             ]),
             Expanded(child: KeyedSubtree(key: ValueKey(_generation), child: _surface())),
           ]),
+        ),
+      ),
+      bottomNavigationBar: SafeArea(
+        top: false,
+        child: BottomAppBar(
+          height: 62,
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceAround,
+            children: [
+              IconButton(
+                tooltip: '后退',
+                onPressed: _ready ? () => _command('back') : null,
+                icon: const Icon(Icons.arrow_back),
+              ),
+              IconButton(
+                tooltip: '前进',
+                onPressed: _ready ? () => _command('forward') : null,
+                icon: const Icon(Icons.arrow_forward),
+              ),
+              IconButton(
+                tooltip: '浏览器首页',
+                onPressed: _closing || _switching ? null : () => _close(),
+                icon: const Icon(Icons.home_outlined),
+              ),
+              IconButton(
+                tooltip: '标签页与地址栏',
+                onPressed: _closing ? null : _toggleControls,
+                icon: const Icon(Icons.tab),
+              ),
+              PopupMenuButton<String>(
+                tooltip: '更多',
+                onSelected: (value) {
+                  switch (value) {
+                    case 'history':
+                      _showLibrary(false);
+                      break;
+                    case 'bookmarks':
+                      _showLibrary(true);
+                      break;
+                    case 'route':
+                      _showObservedRoute();
+                      break;
+                    case 'policy':
+                      _close(editPolicy: true);
+                      break;
+                  }
+                },
+                itemBuilder: (context) => const [
+                  PopupMenuItem(value: 'history', child: Text('浏览历史')),
+                  PopupMenuItem(value: 'bookmarks', child: Text('收藏夹')),
+                  PopupMenuItem(value: 'route', child: Text('当前域名路由')),
+                  PopupMenuItem(value: 'policy', child: Text('代理策略')),
+                ],
+              ),
+            ],
+          ),
         ),
       ),
     );
