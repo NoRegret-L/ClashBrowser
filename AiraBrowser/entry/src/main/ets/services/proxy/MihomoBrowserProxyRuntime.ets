@@ -27,11 +27,15 @@ export class MihomoBrowserProxyRuntime {
     this.context = context;
     await sharedMihomoSettingsRepository.initialize(context);
     // Install a closed loopback proxy before the first Web component is created.
-    // If no saved profile exists, external requests remain blocked rather than direct.
-    await this.applyProxy(DEAD_PROXY_PORT);
-    this.proxyReady = false;
-    this.state = 'proxy-not-configured';
-    void this.autoStartFromSavedProfile();
+    // If the platform cannot acknowledge it, the navigation gate still blocks HTTP(S).
+    try {
+      await this.applyProxy(DEAD_PROXY_PORT);
+      this.state = 'proxy-not-configured';
+      void this.autoStartFromSavedProfile();
+    } catch (_error) {
+      this.proxyReady = false;
+      this.state = 'proxy-init-failed';
+    }
   }
 
   status(): string {
@@ -51,7 +55,9 @@ export class MihomoBrowserProxyRuntime {
     if (normalized.startsWith('http://') || normalized.startsWith('https://')) {
       return this.isReady();
     }
-    return true;
+    return normalized.startsWith('about:') || normalized.startsWith('data:') ||
+      normalized.startsWith('file:') || normalized.startsWith('resource:') ||
+      normalized.startsWith('blob:');
   }
 
   async fetchNodes(subscriptionUrl: string): Promise<MihomoSubscriptionNode[]> {
