@@ -8,7 +8,6 @@ import 'core/saved_subscription.dart';
 import 'core/saved_subscription_file.dart';
 import 'core/saved_node.dart';
 import 'core/browser.dart';
-import 'core/browser_address.dart';
 import 'core/update_link.dart';
 import 'core/routing_policy.dart';
 import 'core/routing_policy_page.dart';
