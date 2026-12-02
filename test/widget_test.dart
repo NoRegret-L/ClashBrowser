@@ -22,7 +22,10 @@ void main() {
       'proxies: [{name: Demo, type: http, server: proxy.example, port: 80}]');
     await tester.pump();
     expect(tester.takeException(), isNull, reason: 'YAML editor layout before import');
-    await tester.tap(find.text('导入节点'));
+    final importButton = find.text('导入节点');
+    await tester.ensureVisible(importButton);
+    await tester.pumpAndSettle();
+    await tester.tap(importButton);
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull, reason: 'settings layout after importing YAML');
     expect(find.text('已导入 1 个节点'), findsOneWidget);
