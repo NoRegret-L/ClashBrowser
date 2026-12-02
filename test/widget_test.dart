@@ -23,7 +23,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('已导入 1 个节点'), findsOneWidget);
     expect(find.text('Demo'), findsOneWidget);
-    expect(find.text('代理未就绪 · 浏览器网络已禁用'), findsNothing);
+    expect(find.text('代理未就绪 · 浏览器网络已禁用'), findsOneWidget);
     final deleteButton = find.widgetWithText(OutlinedButton, '删除配置');
     // ListView's outer Scrollable is visited before nested editable fields.
     final pageScroll = find.descendant(
