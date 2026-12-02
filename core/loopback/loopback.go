@@ -172,7 +172,7 @@ func Command(input string)(out string) {
   if active!=nil || !filepath.IsAbs(r.HomeDir){return failure()}
   cfgBytes,err:=project(r.ConfigJson,r.HomeDir);if err!=nil{return failure()}
   var localPolicy *localTargetPolicy
-  if r.LocalTargets!=nil {
+  if len(r.LocalTargets)>0 {
    localPolicy,err=newLocalTargetPolicy(r.LocalTargets);if err!=nil{return failure()}
    if !localPolicy.matchesStrictProjection(cfgBytes){return failure()}
   }
