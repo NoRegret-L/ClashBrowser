@@ -148,7 +148,7 @@ func project(text,home string) ([]byte,error) {
  })
 }
 
-type request struct { Action string; ConfigJson string; HomeDir string; Host string; LocalTargets []string }
+type request struct { Action string; ConfigJson string; Source string; HomeDir string; Host string; LocalTargets []string }
 func reply(v map[string]any) string { b,_:=json.Marshal(v);return string(b) }
 func failure() string {return reply(map[string]any{"ready":false,"error":"native operation failed"})}
 
@@ -160,6 +160,8 @@ func Command(input string)(out string) {
  var r request
  if json.Unmarshal([]byte(input),&r)!=nil{return failure()}
  switch r.Action {
+ case "parse":
+  return parseSubscription(r.Source)
  case "observedRoute":
   if active==nil{return failure()}
   return active.routes.reply(r.Host)
