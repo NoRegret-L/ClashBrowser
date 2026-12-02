@@ -7,6 +7,7 @@ import {
   AppProxyHostResolutionService,
   sharedAppProxyHostResolutionService
 } from '../web/AppProxyHostResolutionService';
+import { sharedMihomoProxySessionStore } from '../proxy/MihomoProxySessionStore';
 
 export interface HttpAuthCredentialPolicy {
   persistCredential: boolean;
@@ -44,6 +45,16 @@ export class HttpAuthCredentialPolicyService {
     requestRealm: string,
     settings: BrowserExperimentSettings
   ): HttpAuthCredentialDecision {
+    const mihomoCredentials = sharedMihomoProxySessionStore.resolveCredentials(requestHostValue);
+    if (mihomoCredentials !== undefined) {
+      return {
+        shouldAutoConfirm: true,
+        username: mihomoCredentials.username,
+        password: mihomoCredentials.password,
+        isProxyAuthentication: true
+      };
+    }
+
     if (!settings.appProxyEnabled || settings.appProxy.port <= 0) {
       return this.buildManualDecision();
     }
