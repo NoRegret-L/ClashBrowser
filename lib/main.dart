@@ -742,13 +742,13 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
                           Text(
                             _restoringNode
                                 ? '正在恢复代理'
-                                : ready ? '代理已就绪' : '代理未就绪',
+                                : ready ? '代理内核已就绪' : '代理未就绪',
                             style: Theme.of(context).textTheme.titleMedium,
                           ),
                           const SizedBox(height: 3),
                           Text(
                             ready
-                                ? (_selected ?? '已连接') + ' · 网页流量经过应用内代理'
+                                ? (_selected ?? '已连接') + ' · 网页在原生代理确认后加载'
                                 : '网页访问保持关闭；不会自动切换到直连',
                             style: Theme.of(context).textTheme.bodySmall,
                           ),
@@ -791,7 +791,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
                 child: TextField(
                   key: const Key('home-address'),
                   controller: _homeAddress,
-                  keyboardType: TextInputType.url,
+                  keyboardType: TextInputType.text,
                   textInputAction: TextInputAction.go,
                   autocorrect: false,
                   enableSuggestions: false,
