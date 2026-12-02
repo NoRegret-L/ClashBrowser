@@ -35,6 +35,9 @@ jobs:
         run: |
           test -s rule-input/assets/rules/manifest.json
           cp -R rule-input/assets/rules/. assets/rules/
+      - name: Check HarmonyOS build script syntax
+        if: inputs.platform == 'harmonyos'
+        run: bash -n ci/build-ohos.sh
       - uses: actions/setup-java@v4
         if: inputs.platform == 'android'
         with:
@@ -60,6 +63,14 @@ jobs:
           git init "$RUNNER_TEMP/ohos-builder"
           git -C "$RUNNER_TEMP/ohos-builder" fetch --depth=1 https://github.com/zhongdaiqi/flutter-ohos-builder.git 5479a5b90e78794a2d04294ca0f14788911678e0
           git -C "$RUNNER_TEMP/ohos-builder" checkout --detach FETCH_HEAD
+      - name: Add Python 3 to pinned HarmonyOS builder after SDK layers
+        if: inputs.platform == 'harmonyos'
+        run: |
+          set -euo pipefail
+          dockerfile="$RUNNER_TEMP/ohos-builder/Dockerfile"
+          grep -Fq 'COPY entrypoint.sh /entrypoint.sh' "$dockerfile"
+          sed -i '/^COPY entrypoint.sh \/entrypoint.sh$/i RUN apt-get update && apt-get install -y --no-install-recommends python3 && rm -rf /var/lib/apt/lists/* && python3 --version' "$dockerfile"
+          grep -F 'apt-get install -y --no-install-recommends python3' "$dockerfile"
       - uses: docker/setup-buildx-action@v3
         if: inputs.platform == 'harmonyos'
       - uses: docker/build-push-action@v6
@@ -72,6 +83,9 @@ jobs:
           # PR cache entries cannot be shared with other PRs. Seed the durable
           # base branch on push instead of exporting gigabytes per PR.
           cache-to: ${{ github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/feat/mobile-bootstrap') && 'type=gha,mode=min,scope=ohos-sdk-5479a5b,ignore-error=true' || '' }}
+      - name: Verify Python 3 in pinned HarmonyOS builder
+        if: inputs.platform == 'harmonyos'
+        run: docker run --rm --entrypoint /bin/bash clashbrowser-ohos-ci -lc 'command -v python3 && python3 --version'
       - name: Build HAP with native library
         if: inputs.platform == 'harmonyos'
         run: |
