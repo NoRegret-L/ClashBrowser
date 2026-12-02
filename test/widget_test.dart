@@ -41,13 +41,22 @@ void main() {
     final settingsError = tester.takeException();
     if (settingsError != null) dumpFlexes(tester, 'AFTER SETTLE');
     expect(settingsError, isNull, reason: 'settings initial layout');
-    await tester.enterText(find.byKey(const Key('yaml-input')),
-      'proxies: [{name: Demo, type: http, server: proxy.example, port: 80}]');
+    const yaml = 'proxies:\\n'
+        '  - name: Demo\\n'
+        '    type: http\\n'
+        '    server: proxy.example\\n'
+        '    port: 80';
+    await tester.enterText(find.byKey(const Key('yaml-input')), yaml);
+    expect(
+      tester.widget<TextField>(find.byKey(const Key('yaml-input'))).controller!.text,
+      yaml,
+    );
     await tester.pump();
     expect(tester.takeException(), isNull, reason: 'YAML editor layout before import');
     final importButton = find.text('导入节点');
     await tester.ensureVisible(importButton);
     await tester.pumpAndSettle();
+    expect(importButton.hitTestable(), findsOneWidget);
     await tester.tap(importButton);
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull, reason: 'settings layout after importing YAML');
