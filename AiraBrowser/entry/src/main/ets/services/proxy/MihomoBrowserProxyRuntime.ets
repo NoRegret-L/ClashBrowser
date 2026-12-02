@@ -1,6 +1,6 @@
 import { common } from '@kit.AbilityKit';
 import { webview } from '@kit.ArkWeb';
-import { MihomoSettingsRepository, MihomoSavedSettings } from '../../data/proxy/MihomoSettingsRepository';
+import { MihomoSavedSettings, sharedMihomoSettingsRepository } from '../../data/proxy/MihomoSettingsRepository';
 import { MihomoNativeService, MihomoSubscriptionNode, MihomoRouteMatch } from './MihomoNativeService';
 import { MihomoSecureStorageService } from './MihomoSecureStorageService';
 import { MihomoProxyConfigBuilder } from './MihomoProxyConfigBuilder';
