@@ -13,8 +13,17 @@ Future<void> waitFor(WidgetTester tester, bool Function() condition,
     if (condition()) return;
   }
   final status = find.byKey(const Key('browser-status'));
+  final collapsedStatus = find.byKey(const Key('browser-collapsed-status'));
   final address = find.byKey(const Key('browser-address'));
-  fail('$failure; status: ${status.evaluate().isEmpty ? "missing" : tester.widget<Text>(status).data}; address: ${address.evaluate().isEmpty ? "missing" : tester.widget<TextField>(address).controller!.text}');
+  final statusText = status.tryEvaluate()
+      ? tester.widget<Text>(status).data
+      : collapsedStatus.tryEvaluate()
+          ? tester.widget<Text>(collapsedStatus).data
+          : 'missing';
+  final addressText = address.tryEvaluate()
+      ? tester.widget<TextField>(address).controller!.text
+      : 'toolbar collapsed';
+  fail('$failure; status: $statusText; address: $addressText');
 }
 
 void main() {
@@ -51,12 +60,18 @@ void main() {
       final address = find.byKey(const Key('browser-address'));
       await tester.enterText(address, 'https://browser-tls-probe.invalid/start');
       await tester.tap(open);
+      final expandToolbar = find.byTooltip('展开浏览器工具栏');
+      await waitFor(tester, () => expandToolbar.tryEvaluate(),
+          'Browser toolbar did not collapse after navigation');
+      await tester.tap(expandToolbar);
+      await tester.pumpAndSettle();
       await waitFor(tester,
           () => address.tryEvaluate() &&
               tester.widget<TextField>(address).controller!.text ==
                   'https://browser-tls-probe.invalid/verified',
           'Authenticated TLS navigation and redirect did not complete');
-      expect(find.text('网页加载完成 · 应用内代理'), findsOneWidget);
+      expect(tester.widget<Text>(find.byKey(const Key('browser-status'))).data,
+          '网页加载完成 · 应用内代理');
       print('TEST: authenticated TLS redirect reached /verified');
       expect(find.text('网页加载失败（无直连回退）'), findsNothing);
       expect(find.text('代理认证失败或不兼容'), findsNothing);
@@ -76,6 +91,8 @@ void main() {
           find.text('网页加载失败（无直连回退）').evaluate().isNotEmpty,
           'Origin authentication challenge must not succeed');
       print('TEST: origin authentication challenge rejected');
+      await tester.tap(find.byTooltip('展开浏览器工具栏'));
+      await tester.pumpAndSettle();
 
       const blocked = 'https://browser-blocked-probe.invalid/';
       await tester.showKeyboard(address);
