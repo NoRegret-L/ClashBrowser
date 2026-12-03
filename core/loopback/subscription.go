@@ -9,10 +9,6 @@ import (
 
 const maxSubscriptionBytes = 8 * 1024 * 1024
 
-// parseSubscription parses YAML with Mihomo's own YAML implementation, then
-// applies the same deliberately narrow node projection as the browser runtime.
-// No top-level listeners, TUN, DNS, scripts, providers or controller settings
-// are ever returned to ArkTS.
 func parseSubscription(source string) string {
 	if len(source) == 0 || len(source) > maxSubscriptionBytes {
 		return reply(map[string]any{"ok": false, "error": "invalid subscription size"})
@@ -24,17 +20,27 @@ func parseSubscription(source string) string {
 
 	nodes := make([]map[string]any, 0, len(raw.Proxy))
 	seen := make(map[string]struct{}, len(raw.Proxy))
+	ignoredNodeCount := 0
 	for _, node := range raw.Proxy {
 		name, ok := node["name"].(string)
-		if !ok || strings.TrimSpace(name) == "" {
+		if !ok || strings.TrimSpace(name) == "" || len(name) > 128 {
 			return reply(map[string]any{"ok": false, "error": "invalid subscription"})
+		}
+		typ, ok := node["type"].(string)
+		if !ok || typ == "" {
+			return reply(map[string]any{"ok": false, "error": "invalid subscription"})
+		}
+		switch typ {
+		case "http", "socks5", "ss", "trojan", "vmess", "vless":
+		default:
+			ignoredNodeCount++
+			continue
 		}
 		if _, exists := seen[name]; exists {
 			return reply(map[string]any{"ok": false, "error": "invalid subscription"})
 		}
 		seen[name] = struct{}{}
 
-		typ, _ := node["type"].(string)
 		switch typ {
 		case "ss", "trojan":
 			if value, ok := node["password"].(string); !ok || value == "" {
@@ -42,6 +48,12 @@ func parseSubscription(source string) string {
 			}
 		case "vmess", "vless":
 			if value, ok := node["uuid"].(string); !ok || value == "" {
+				return reply(map[string]any{"ok": false, "error": "invalid subscription"})
+			}
+		case "http", "socks5":
+			_, hasUsername := node["username"]
+			_, hasPassword := node["password"]
+			if hasUsername != hasPassword {
 				return reply(map[string]any{"ok": false, "error": "invalid subscription"})
 			}
 		}
@@ -102,9 +114,10 @@ func parseSubscription(source string) string {
 		ignored = append(ignored, "external-controller")
 	}
 	return reply(map[string]any{
-		"ok":              true,
+		"ok":               true,
 		"nodes":            nodes,
-		"ignoredSections": ignored,
+		"ignoredSections":  ignored,
+		"ignoredNodeCount": ignoredNodeCount,
 	})
 }
 
