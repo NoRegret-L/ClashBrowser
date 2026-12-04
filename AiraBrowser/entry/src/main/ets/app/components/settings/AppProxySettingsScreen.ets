@@ -27,7 +27,7 @@ export struct AppProxySettingsScreen {
   @State private subscription: string = '';
   @State private nodes: MihomoSubscriptionNode[] = [];
   @State private selectedIndex: number = -1;
-  @State private mode: MihomoRoutingMode = 'strict';
+  @State private mode: MihomoRoutingMode = 'global';
   @State private adBlock: boolean = true;
   @State private customRules: string = '';
   @State private localTargets: string = '';
@@ -166,6 +166,10 @@ export struct AppProxySettingsScreen {
             .width('100%').enabled(!this.busy && !this.ready && this.subscription.trim().length > 0)
             .onClick(() => { void this.importSubscription(); })
           Text('分流模式').fontColor(this.primaryText)
+          if (this.mode === 'strict') {
+            Text('严格模式仅允许自定义白名单规则。未配置规则时普通网页将被拒绝；日常浏览请选择全局或智能。')
+              .fontSize(13).fontColor(this.secondaryText)
+          }
           Row({ space: 6 }) {
             this.modeButton('严格', 'strict')
             this.modeButton('智能', 'smart')

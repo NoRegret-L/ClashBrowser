@@ -157,7 +157,7 @@ import { ShortcutIconResolverService } from '../../services/shortcuts/ShortcutIc
 import { ArkWebAppProxyService } from '../../services/web/ArkWebAppProxyService';
 import { sharedMihomoBrowserProxyRuntime } from '../../services/proxy/MihomoBrowserProxyRuntime';
 import { SecureDnsService } from '../../services/web/SecureDnsService';
-import { BrowserProxyRuntimeRefreshCoordinator } from '../../core/browser/BrowserProxyRuntimeRefreshCoordinator';
+import { sharedBrowserProxyRuntimeRefreshCoordinator } from '../../core/browser/BrowserProxyRuntimeRefreshCoordinator';
 import { AppCrashDiagnosticsService } from '../../services/diagnostics/AppCrashDiagnosticsService';
 import { buildPersistentDownloadV2Repository } from '../../data/downloadv2/DownloadV2Repository';
 import { ArkWebDownloadBridge } from '../../platform/download/ArkWebDownloadBridge';
@@ -361,8 +361,7 @@ export { sharedClientUpdatePolicyService };
 export const sharedSitePolicyService: SitePolicyService =
   new SitePolicyService(sharedPreferencesRepository);
 export const sharedArkWebAppProxyService: ArkWebAppProxyService = new ArkWebAppProxyService();
-export const sharedBrowserProxyRuntimeRefreshCoordinator: BrowserProxyRuntimeRefreshCoordinator =
-  new BrowserProxyRuntimeRefreshCoordinator();
+export { sharedBrowserProxyRuntimeRefreshCoordinator };
 export const sharedAppCrashDiagnosticsService: AppCrashDiagnosticsService = new AppCrashDiagnosticsService();
 sharedUserScriptRuntimeStateRepository.attachDiagnosticRecorder(
   new UserScriptValueDiagnosticRecorderAdapter((event: UserScriptValueDiagnosticEvent): void => {

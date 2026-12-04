@@ -39,3 +39,6 @@ export class BrowserProxyRuntimeRefreshCoordinator {
     });
   }
 }
+
+export const sharedBrowserProxyRuntimeRefreshCoordinator: BrowserProxyRuntimeRefreshCoordinator =
+  new BrowserProxyRuntimeRefreshCoordinator();

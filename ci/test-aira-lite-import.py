@@ -5,8 +5,8 @@ import re
 root=Path(__file__).resolve().parents[1]
 app=json.loads((root/"AiraBrowser/AppScope/app.json5").read_text())
 assert app["app"]["bundleName"]=="io.github.noregretl.clashbrowser"
-assert app["app"]["versionName"]=="0.1.1"
-assert app["app"]["versionCode"]==7
+assert app["app"]["versionName"]=="0.1.2"
+assert app["app"]["versionCode"]==8
 v=(root/"AiraBrowser/entry/src/main/ets/common/constants/AppVersionInfo.ets").read_text()
 assert "APP_BUNDLE_NAME: string = 'io.github.noregretl.clashbrowser'" in v
 assert "APP_ICP_FILING_NUMBER: string = ''" in v
@@ -54,3 +54,8 @@ assert "ProxyController.removeProxyOverride(" not in legacy and "ProxyController
 assert "requestRealm !== active.realm" in (ets/"services/proxy/MihomoProxySessionStore.ets").read_text()
 assert "https://github.com/NoRegret-L/ClashBrowser" in (ets/"common/constants/AiraCommunityProjectLinks.ets").read_text()
 assert "feature_intro_ad_block.mp4" not in (ets/"app/components/onboarding/FeatureIntroSlideVideo.ets").read_text()
+
+assert "routingMode: 'global'" in (ets/"data/proxy/MihomoSettingsRepository.ets").read_text()
+assert "sharedBrowserProxyRuntimeRefreshCoordinator.requestRefresh()" in owner
+assert "private lifecycleBusy: boolean" in owner
+assert not list((entry/"src/main/resources/rawfile").glob("sync_desktop_bookmark_guide*"))

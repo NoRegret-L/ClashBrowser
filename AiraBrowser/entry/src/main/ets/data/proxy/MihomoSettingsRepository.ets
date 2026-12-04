@@ -13,7 +13,7 @@ export interface MihomoSavedSettings {
 
 const PREFERENCES_NAME: string = 'clashbrowser-mihomo-v1';
 const DEFAULT_SETTINGS: MihomoSavedSettings = {
-  routingMode: 'strict',
+  routingMode: 'global',
   adBlockEnabled: true,
   customRules: '',
   localTargets: '',

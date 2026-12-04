@@ -1,4 +1,5 @@
 import { common } from '@kit.AbilityKit';
+import { sharedBrowserProxyRuntimeRefreshCoordinator } from '../../core/browser/BrowserProxyRuntimeRefreshCoordinator';
 import { webview } from '@kit.ArkWeb';
 import { MihomoSavedSettings, sharedMihomoSettingsRepository } from '../../data/proxy/MihomoSettingsRepository';
 import { MihomoNativeService, MihomoSubscriptionNode, MihomoRouteMatch, MihomoNativeResponse } from './MihomoNativeService';
@@ -17,6 +18,8 @@ export class MihomoBrowserProxyRuntime {
   private configBuilder: MihomoProxyConfigBuilder = new MihomoProxyConfigBuilder();
   private session?: MihomoProxySession;
   private proxyReady: boolean = false;
+  private lifecycleBusy: boolean = false;
+  private intentGeneration: number = 0;
   private proxyApplyInFlight: boolean = false;
   private proxyApplyUncertain: boolean = false;
   private state: string = 'initializing';
@@ -96,6 +99,17 @@ export class MihomoBrowserProxyRuntime {
     node: MihomoSubscriptionNode,
     settings: MihomoSavedSettings
   ): Promise<void> {
+    if (this.lifecycleBusy) { throw new Error('代理操作正在进行。'); }
+    this.intentGeneration += 1;
+    this.lifecycleBusy = true;
+    try {
+      await this.startSession(node, settings);
+    } finally {
+      this.lifecycleBusy = false;
+    }
+  }
+
+  private async startSession(node: MihomoSubscriptionNode, settings: MihomoSavedSettings): Promise<void> {
     if (this.proxyApplyUncertain || this.proxyApplyInFlight) {
       throw new Error('ArkWeb 代理状态不确定，请重启应用后重试。');
     }
@@ -128,9 +142,6 @@ export class MihomoBrowserProxyRuntime {
     this.proxyReady = false;
     try {
       await this.applyProxy(session.port);
-      this.proxyReady = true;
-      this.currentNodeName = node.name;
-      this.state = 'ready';
       await this.secureStorage.write('selected_node', node.name);
       await sharedMihomoSettingsRepository.write(context, {
         routingMode: settings.routingMode,
@@ -139,6 +150,10 @@ export class MihomoBrowserProxyRuntime {
         localTargets: settings.localTargets,
         autoStart: true
       });
+      this.proxyReady = true;
+      this.currentNodeName = node.name;
+      this.state = 'ready';
+      sharedBrowserProxyRuntimeRefreshCoordinator.requestRefresh();
     } catch (error) {
       this.proxyReady = false;
       this.state = 'proxy-apply-failed';
@@ -154,13 +169,22 @@ export class MihomoBrowserProxyRuntime {
   }
 
   async stop(): Promise<void> {
-    if (this.session === undefined) {
-      this.proxyReady = false;
-      this.state = 'proxy-stopped';
-      return;
+    if (this.lifecycleBusy) { throw new Error('代理操作正在进行。'); }
+    this.intentGeneration += 1;
+    this.lifecycleBusy = true;
+    try {
+      await this.stopSession();
+    } finally {
+      this.lifecycleBusy = false;
     }
+  }
+
+  private async stopSession(): Promise<void> {
     this.proxyReady = false;
-    await this.nativeService.stop();
+    sharedBrowserProxyRuntimeRefreshCoordinator.requestRefresh();
+    if (this.session !== undefined) {
+      await this.nativeService.stop();
+    }
     this.session = undefined;
     this.currentNodeName = '';
     sharedMihomoProxySessionStore.clear();
@@ -195,7 +219,7 @@ export class MihomoBrowserProxyRuntime {
   }
 
   async restoreAfterForeground(): Promise<void> {
-    if (this.proxyApplyUncertain || this.proxyApplyInFlight) {
+    if (this.lifecycleBusy || this.proxyApplyUncertain || this.proxyApplyInFlight) {
       return;
     }
     const port = this.session === undefined ? DEAD_PROXY_PORT : this.session.port;
@@ -216,6 +240,7 @@ export class MihomoBrowserProxyRuntime {
     if (context === undefined) {
       return;
     }
+    const generation = this.intentGeneration;
     try {
       const settings = await sharedMihomoSettingsRepository.read(context);
       if (!settings.autoStart) {
@@ -234,8 +259,10 @@ export class MihomoBrowserProxyRuntime {
         this.state = 'proxy-saved-node-missing';
         return;
       }
+      if (generation !== this.intentGeneration || this.lifecycleBusy || this.session !== undefined) { return; }
       await this.startSelectedNode(selected, settings);
     } catch (_error) {
+      if (this.session !== undefined || this.lifecycleBusy) { return; }
       this.proxyReady = false;
       this.state = 'proxy-autostart-failed';
     }
