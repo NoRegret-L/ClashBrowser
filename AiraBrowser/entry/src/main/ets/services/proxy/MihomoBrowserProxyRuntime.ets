@@ -210,7 +210,7 @@ export class MihomoBrowserProxyRuntime {
       try {
         native = await this.nativeService.start(built.configJson, homeDir, built.localTargets);
       } catch (error) {
-        if (!reusedRules) { throw error; }
+        if (!reusedRules) { throw new Error('Mihomo 原生启动失败。'); }
         // Native SHA-256 validation is authoritative. Repair reused files once
         // from the signed package assets; never bypass the native check.
         await sharedMihomoRuleAssetService.stage(context, homeDir, true);
