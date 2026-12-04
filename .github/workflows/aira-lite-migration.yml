@@ -5,24 +5,23 @@ on:
     branches: [feat/aira-lite-mihomo-migration]
     paths:
       - 'ci/**'
+      - 'core/**'
       - 'docs/aira-lite-migration.md'
       - 'AiraBrowser/**'
       - 'scripts/**'
       - 'licenses/**'
+      - 'package*.json'
+      - '.node-version'
       - '.github/workflows/aira-lite-migration.yml'
+      - '.github/workflows/core.yml'
+      - 'LICENSE'
+      - 'NOTICE'
   pull_request:
     branches: [feat/aira-lite-mihomo-migration]
-    paths:
-      - 'ci/**'
-      - 'docs/aira-lite-migration.md'
-      - 'AiraBrowser/**'
-      - 'scripts/**'
-      - 'licenses/**'
-      - '.github/workflows/aira-lite-migration.yml'
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: aira-lite-${{ github.ref }}
@@ -35,26 +34,219 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 1
-          persist-credentials: true
+          fetch-depth: 2
+          persist-credentials: false
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - name: Import pinned Aira browser source
-        run: bash ci/import-aira-lite.sh
-      - name: Commit pinned browser source import
+      - name: Verify committed browser source without rewriting the branch
         run: |
-          git config user.name 'github-actions[bot]'
-          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add AiraBrowser scripts resources release-history.json package.json package-lock.json .node-version .nvmrc licenses README.md NOTICE ci/aira-lite-upstream.json
-          if ! git diff --cached --quiet; then
-            git commit -m 'feat(aira-lite): import pinned ArkUI browser foundation'
-            git push origin HEAD:feat/aira-lite-mihomo-migration
-          fi
-      - name: Check imported source contracts
-        run: python3 ci/test-aira-lite-import.py
-      - name: Check scripts and patch whitespace
-        run: |
-          bash -n ci/import-aira-lite.sh
+          set -euo pipefail
+          python3 ci/test-aira-lite-import.py
+          python3 -c 'import json; assert json.load(open("ci/aira-lite-upstream.json"))["commit"] == "c72a559d6a8d90f437316565d630c31a87a33fa8"'
+          bash -n ci/import-aira-lite.sh ci/install-loopback.sh
           python3 -m py_compile ci/configure-aira-lite.py ci/test-aira-lite-import.py
-          git diff --check
+          git diff --check HEAD^ HEAD
+          python3 ci/sdk-cache-key.py --self-test
+
+  host-routing:
+    needs: source-contracts
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: ProjectClash/Clash
+          ref: 58cf851790d43c2a14398e0ff0122f56b2299709
+          path: vendor/apple
+          persist-credentials: false
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: vendor/apple/bind/clash/go.mod
+          cache-dependency-path: vendor/apple/go.sum
+      - name: Build host Mihomo and run routing regressions
+        run: |
+          set -euo pipefail
+          (cd vendor/apple && CGO_ENABLED=0 go build -tags no_tailscale,no_easytier -trimpath -o "$RUNNER_TEMP/mihomo-host" .)
+          python3 ci/build-rules.py "$RUNNER_TEMP/mihomo-host" dist/rule-bundle
+          bash ci/install-loopback.sh host
+          (cd vendor/apple && CLASHBROWSER_RULE_BUNDLE="$GITHUB_WORKSPACE/dist/rule-bundle/assets/rules" go test -tags no_tailscale,no_easytier ./browserloop -count=1 -v)
+          python3 ci/core-smoke.py "$RUNNER_TEMP/mihomo-host"
+
+  native-arm64:
+    needs: source-contracts
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Fingerprint native inputs
+        id: fingerprint
+        run: python3 ci/sdk-cache-key.py harmonyos
+      - uses: actions/cache@v4
+        id: native-cache
+        with:
+          path: dist/harmonyos
+          key: aira-native-v1-${{ runner.os }}-${{ runner.arch }}-${{ steps.fingerprint.outputs.digest }}-${{ hashFiles('.github/workflows/aira-lite-migration.yml') }}
+      - uses: actions/checkout@v4
+        if: steps.native-cache.outputs.cache-hit != 'true'
+        with:
+          repository: VOD-Studio/ArkClash
+          ref: db87381185aa1e49c7913a1f62171ed3ea61a662
+          path: vendor/arkclash
+          persist-credentials: false
+      - uses: actions/setup-go@v5
+        if: steps.native-cache.outputs.cache-hit != 'true'
+        with:
+          go-version-file: vendor/arkclash/.go-version
+          cache-dependency-path: vendor/arkclash/core/go.sum
+      - name: Fetch pinned upstream NDK
+        if: steps.native-cache.outputs.cache-hit != 'true'
+        working-directory: vendor/arkclash
+        run: bash scripts/ci/fetch-ohos-ndk.sh 7.0-Release ohos-sdk/linux/native-linux-x64-26.0.0.38-Beta.zip "$RUNNER_TEMP/ohos-ndk"
+      - name: Compile current ARM64 core
+        if: steps.native-cache.outputs.cache-hit != 'true'
+        run: |
+          set -euo pipefail
+          bash ci/install-loopback.sh harmonyos
+          (cd vendor/arkclash && OHOS_SDK="$RUNNER_TEMP/ohos-ndk" ABI=arm64-v8a bash scripts/build-core.sh)
+          mkdir -p dist/harmonyos
+          cp vendor/arkclash/entry/libs/arm64-v8a/libclash.so dist/harmonyos/
+          cp vendor/arkclash/LICENSE dist/harmonyos/MIHOMO-LICENSE
+          git -C vendor/arkclash archive --format=tar.gz -o "$GITHUB_WORKSPACE/dist/harmonyos/upstream-source.tar.gz" HEAD
+          cp core/upstreams.json dist/harmonyos/
+          tar -czf dist/harmonyos/clashbrowser-loopback-source.tar.gz core/loopback core/routehook ci/install-loopback.sh
+          (cd dist/harmonyos && sha256sum libclash.so MIHOMO-LICENSE upstream-source.tar.gz upstreams.json clashbrowser-loopback-source.tar.gz > SHA256SUMS)
+      - name: Verify native cache or build
+        run: |
+          set -euo pipefail
+          (cd dist/harmonyos && sha256sum -c SHA256SUMS)
+          readelf -h dist/harmonyos/libclash.so | grep -F AArch64
+          readelf --dyn-syms --wide dist/harmonyos/libclash.so > "$RUNNER_TEMP/exports"
+          grep -w ClashBrowserLoopback "$RUNNER_TEMP/exports"
+          grep -w ClashBrowserFree "$RUNNER_TEMP/exports"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: aira-native-arm64
+          path: dist/harmonyos/
+          if-no-files-found: error
+          compression-level: 0
+
+  harmonyos-hap:
+    needs: [host-routing, native-arm64]
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: aira-native-arm64
+          path: dist/harmonyos
+      - name: Stage verified native library
+        run: |
+          set -euo pipefail
+          (cd dist/harmonyos && sha256sum -c SHA256SUMS)
+          install -D -m 0644 dist/harmonyos/libclash.so AiraBrowser/entry/libs/arm64-v8a/libclash.so
+      - name: Fetch existing pinned API 26 Linux builder
+        run: |
+          git init "$RUNNER_TEMP/ohos-builder"
+          git -C "$RUNNER_TEMP/ohos-builder" fetch --depth=1 https://github.com/zhongdaiqi/flutter-ohos-builder.git 5479a5b90e78794a2d04294ca0f14788911678e0
+          git -C "$RUNNER_TEMP/ohos-builder" checkout --detach FETCH_HEAD
+          dockerfile="$RUNNER_TEMP/ohos-builder/Dockerfile"
+          grep -Fq 'COPY entrypoint.sh /entrypoint.sh' "$dockerfile"
+          sed -i '/^COPY entrypoint.sh \/entrypoint.sh$/i RUN apt-get update \&\& apt-get install -y --no-install-recommends python3 \&\& rm -rf /var/lib/apt/lists/* \&\& python3 --version' "$dockerfile"
+      - uses: docker/setup-buildx-action@v4
+      - uses: docker/build-push-action@v7
+        with:
+          context: ${{ runner.temp }}/ohos-builder
+          tags: clashbrowser-aira-ci
+          load: true
+          cache-from: |
+            type=gha,scope=ohos-sdk-5479a5b
+            type=gha,scope=aira-sdk-5479a5b
+          cache-to: type=gha,mode=min,scope=aira-sdk-5479a5b,ignore-error=true
+      - name: Restore Rust and OHPM download caches
+        uses: actions/cache@v4
+        with:
+          path: |
+            ${{ runner.temp }}/aira-cargo/registry
+            ${{ runner.temp }}/aira-cargo/git
+            ${{ runner.temp }}/aira-ohpm
+          key: aira-deps-v1-${{ runner.os }}-${{ hashFiles('AiraBrowser/**/Cargo.lock', 'AiraBrowser/**/oh-package-lock.json5', 'AiraBrowser/**/oh-package.json5') }}
+      - name: Build unsigned ARM64 Community candidate using Hvigor
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/aira-cargo" "$RUNNER_TEMP/aira-ohpm"
+          docker run --rm --entrypoint /bin/bash \
+            -v "$GITHUB_WORKSPACE:/workspace" -w /workspace \
+            -v "$RUNNER_TEMP/aira-cargo:/root/.cargo" \
+            -v "$RUNNER_TEMP/aira-ohpm:/root/.ohpm" \
+            clashbrowser-aira-ci -lc '
+              set -euo pipefail
+              test "$(jq -r .data.apiVersion "$DEVECO_SDK_HOME/default/sdk-pkg.json")" = 26
+              curl --proto "=https" --tlsv1.2 -fsSL https://sh.rustup.rs | sh -s -- -y --profile minimal --default-toolchain 1.97.1
+              export PATH="/root/.cargo/bin:$PATH"
+              rustup target add --toolchain 1.97.1 aarch64-unknown-linux-ohos
+              npm ci --no-audit --no-fund
+              grep -Fq "AIRA_DISTRIBUTION: AiraDistribution = '\''community'\''" AiraBrowser/entry/src/main/ets/common/config/AiraDistributionCapabilityOwner.ets
+              test ! -e AiraBrowser/AppScope/resources/rawfile/agconnect-services.json
+              cd AiraBrowser
+              ohpm install --all
+              hvigorw assembleHap --mode module -p product=default -p buildMode=release --no-daemon
+            ' 2>&1 | tee aira-build.log
+      - name: Restore runner ownership
+        if: always()
+        run: sudo chown -R "$(id -u):$(id -g)" "$GITHUB_WORKSPACE" "$RUNNER_TEMP/aira-cargo" "$RUNNER_TEMP/aira-ohpm"
+      - name: Verify unsigned candidate and attach provenance
+        run: |
+          set -euo pipefail
+          hap=AiraBrowser/entry/build/default/outputs/default/entry-default-unsigned.hap
+          test -s "$hap"
+          mkdir -p dist/aira
+          python3 - "$hap" <<'PY'
+          import json, struct, sys, zipfile
+          with zipfile.ZipFile(sys.argv[1]) as z:
+              assert z.testzip() is None
+              names = z.namelist()
+              assert len(names) == len(set(names)), "duplicate archive entries"
+              meta = json.loads(z.read("module.json"))
+              assert meta["app"]["bundleName"] == "io.github.noregretl.clashbrowser"
+              assert meta["app"]["versionName"] == "0.1.0"
+              assert meta["app"]["versionCode"] == 6
+              assert int(meta["app"]["minAPIVersion"]) >= 26
+              permissions = {p["name"] for p in meta["module"]["requestPermissions"]}
+              assert {"ohos.permission.INTERNET", "ohos.permission.GET_NETWORK_INFO"} <= permissions
+              assert not any("agconnect-services.json" in n for n in names)
+              for library in ("libclash.so", "libaira_mihomo.so"):
+                  data = z.read("libs/arm64-v8a/" + library)
+                  assert data[:6] == b"\x7fELF\x02\x01"
+                  assert struct.unpack_from("<H", data, 18)[0] == 183, library
+              assert not any(n.startswith("libs/") and not n.startswith("libs/arm64-v8a/") and n.endswith(".so") for n in names)
+              print("Verified package identity, permissions, ZIP and AArch64 ELF headers")
+          PY
+          cp "$hap" dist/aira/clashbrowser-unsigned.hap
+          git archive --format=tar.gz -o dist/aira/build-source.tar.gz HEAD
+          cp LICENSE NOTICE ci/aira-lite-upstream.json dist/aira/
+          cp -R licenses dist/aira/licenses
+          cp -R dist/harmonyos dist/aira/native-provenance
+          rm dist/aira/native-provenance/libclash.so
+          printf '%s\n' "$GITHUB_SHA" > dist/aira/COMMIT
+          (cd dist/aira && find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: clashbrowser-aira-unsigned-candidate
+          path: dist/aira/
+          if-no-files-found: error
+          compression-level: 0
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: aira-build-log
+          path: aira-build.log
+          if-no-files-found: ignore
