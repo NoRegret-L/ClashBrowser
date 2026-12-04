@@ -1,5 +1,6 @@
 import { BuilderNode, FrameNode, NodeController, UIContext } from '@kit.ArkUI';
 import { webview } from '@kit.ArkWeb';
+import { sharedMihomoBrowserProxyRuntime } from '../../services/proxy/MihomoBrowserProxyRuntime';
 import { WEB_VIDEO_PLAYBACK_HEALTH_SCRIPT } from '../../services/video/WebVideoPlaybackDiagnosticsService';
 import { hilog } from '@kit.PerformanceAnalysisKit';
 import {
@@ -2435,7 +2436,9 @@ function HostedWebNodeBuilder(config: HostedWebNodeConfig) {
       .onInterceptRequest((event: OnInterceptRequestEvent) => {
         // Bind directly: the attribute-modifier bridge reads a plain response object,
         // losing native WebResourceResponse fields and asynchronous readiness updates.
+        // The optional content filter must not disable the mandatory proxy gate.
         if (config.networkInterceptEnabled === false &&
+          sharedMihomoBrowserProxyRuntime.isReady() &&
           !documentViewerHtmlFileTransport.isTransportUrl(event.request.getRequestUrl())) {
           return null;
         }

@@ -186,6 +186,7 @@ export class BrowserShellLifecycleCoordinator {
   private readonly shell: BrowserShellLifecycleShell;
   private themePreferencesListenerKey: string = '';
   private proxyRuntimeRefreshListenerKey: string = '';
+  private lastProxyRuntimeRefreshGeneration: number = 0;
   private adBlockRuntimeRefreshListenerKey: string = '';
   private handledReturnHomeRouteToken: string = '';
   private alwaysUsePrivateModeEnabled: boolean = false;
@@ -243,6 +244,7 @@ export class BrowserShellLifecycleCoordinator {
     this.consumeRouteLaunchUrl();
     this.consumeReturnHomeRouteRequest();
     this.bindProxyRuntimeRefreshUpdates();
+    this.consumePendingProxyRuntimeRefresh();
     this.bindAdBlockRuntimeRefreshUpdates();
     this.consumePendingAdBlockRuntimeRefresh();
     this.dependencies.elementInspectionSessionCoordinator.handleShellAppear();
@@ -539,7 +541,8 @@ export class BrowserShellLifecycleCoordinator {
   }
 
   private consumePendingProxyRuntimeRefresh(): void {
-    if (!sharedBrowserProxyRuntimeRefreshCoordinator.consumePendingRefresh()) {
+    const generation = sharedBrowserProxyRuntimeRefreshCoordinator.getGeneration();
+    if (generation <= this.lastProxyRuntimeRefreshGeneration) {
       return;
     }
     const facts = this.shell.readFacts();
@@ -548,6 +551,7 @@ export class BrowserShellLifecycleCoordinator {
       activeTab: this.dependencies.tabManager.getActiveTab(facts.tabs, facts.activeTabId),
       showHomePage: facts.showHomePage
     }, this.dependencies.proxyRuntimeRefreshHost);
+    this.lastProxyRuntimeRefreshGeneration = generation;
   }
 
   private bindAdBlockRuntimeRefreshUpdates(): void {

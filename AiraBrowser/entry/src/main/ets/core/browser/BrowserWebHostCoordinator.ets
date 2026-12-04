@@ -1,5 +1,6 @@
 import { UIContext } from '@kit.ArkUI';
 import { webview } from '@kit.ArkWeb';
+import { sharedMihomoBrowserProxyRuntime } from '../../services/proxy/MihomoBrowserProxyRuntime';
 import { BrowserTabState } from '../tabs/TabManager';
 import {
   createHostedWebNodeController,
@@ -169,6 +170,8 @@ export class BrowserWebHostCoordinator {
       input.suspendActiveWebSurface === true ||
       activeTab === undefined ||
       activeTab.isHome ||
+      !sharedMihomoBrowserProxyRuntime.canStartWebNavigation(
+        activeTab.pendingUrl.length > 0 ? activeTab.pendingUrl : activeTab.url) ||
       runtime === undefined
     ) {
       this.detachActive();
@@ -244,6 +247,8 @@ export class BrowserWebHostCoordinator {
     if (
       previewTab === undefined ||
       previewTab.isHome ||
+      !sharedMihomoBrowserProxyRuntime.canStartWebNavigation(
+        previewTab.pendingUrl.length > 0 ? previewTab.pendingUrl : previewTab.url) ||
       runtime === undefined ||
       input.suspendActiveWebSurface === true
     ) {

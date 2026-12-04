@@ -894,6 +894,8 @@ export function initializeBrowserAppLaunchReadiness(abilityContext: common.UIAbi
       initializeBrowserAppFirstPaintReadiness(abilityContext)
       .then(() => {
         const repositoryTasks: Promise<void>[] = [
+          measureStartupStep('mihomo_closed_proxy_bootstrap', () =>
+            sharedMihomoBrowserProxyRuntime.initialize(abilityContext)),
           measureStartupStep('tablet_interface_mode_repository', () =>
             sharedBrowserTabletInterfaceModeRepository.initialize().then(() => undefined)),
           measureStartupStep('secure_dns_settings', () =>
@@ -972,12 +974,7 @@ export function initializeBrowserAppRuntime(abilityContext: common.UIAbilityCont
   if (runtimeInitializationPromise === undefined) {
     runtimeInitializationPromise = measureStartupStep('runtime_core_total', () =>
       initializeBrowserAppLaunchReadiness(abilityContext)
-      .then(async () => {
-        try {
-          await sharedMihomoBrowserProxyRuntime.initialize(abilityContext);
-        } catch (error) {
-          hilog.warn(DOMAIN, TAG, 'Mihomo proxy bootstrap skipped: %{public}s', JSON.stringify(error));
-        }
+      .then(() => {
         scheduleRuntimeIdleWarmup();
         hilog.info(
           DOMAIN,

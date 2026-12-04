@@ -11,6 +11,12 @@ export class BrowserProxyRuntimeRefreshCoordinator {
     this.notifyListeners();
   }
 
+  // Each shell tracks its own generation; one window must not consume another
+  // window's readiness event. Keep the legacy consumer for other callers.
+  getGeneration(): number {
+    return this.pendingGeneration;
+  }
+
   consumePendingRefresh(): boolean {
     if (this.pendingGeneration <= this.consumedGeneration) {
       return false;
@@ -34,7 +40,11 @@ export class BrowserProxyRuntimeRefreshCoordinator {
     Object.keys(this.listeners).forEach((key: string) => {
       const listener = this.listeners[key];
       if (listener !== undefined) {
-        listener();
+        try {
+          listener();
+        } catch (_error) {
+          // A detached or failing shell must not roll back the native proxy.
+        }
       }
     });
   }

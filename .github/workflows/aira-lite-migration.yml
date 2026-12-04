@@ -40,10 +40,14 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
       - name: Verify committed browser source without rewriting the branch
         run: |
           set -euo pipefail
           python3 ci/test-aira-lite-import.py
+          node --test scripts/check-aira-regular-session-cookie-restore.cjs scripts/check-clashbrowser-proxy-readiness.cjs
           python3 -c 'import json; assert json.load(open("ci/aira-lite-upstream.json"))["commit"] == "c72a559d6a8d90f437316565d630c31a87a33fa8"'
           bash -n ci/import-aira-lite.sh
           bash -n ci/install-loopback.sh
@@ -286,8 +290,8 @@ jobs:
               assert len(names) == len(set(names)), "duplicate archive entries"
               meta = json.loads(z.read("module.json"))
               assert meta["app"]["bundleName"] == "io.github.noregretl.clashbrowser"
-              assert meta["app"]["versionName"] == "0.1.2"
-              assert meta["app"]["versionCode"] == 8
+              assert meta["app"]["versionName"] == "0.1.3"
+              assert meta["app"]["versionCode"] == 9
               api = int(meta["app"]["minAPIVersion"])
               assert api in (26, 260000026), f"unexpected min API: {api}"
               permissions = {p["name"] for p in meta["module"]["requestPermissions"]}
@@ -397,8 +401,8 @@ jobs:
               assert z.testzip() is None
               meta = json.loads(z.read("module.json"))
               assert meta["app"]["bundleName"] == "io.github.noregretl.clashbrowser"
-              assert meta["app"]["versionName"] == "0.1.2"
-              assert meta["app"]["versionCode"] == 8
+              assert meta["app"]["versionName"] == "0.1.3"
+              assert meta["app"]["versionCode"] == 9
               assert int(meta["app"]["minAPIVersion"]) in (26, 260000026)
               assert {"ohos.permission.INTERNET", "ohos.permission.GET_NETWORK_INFO"} <= {v["name"] for v in meta["module"]["requestPermissions"]}
               paths = [n for n in z.namelist() if n.startswith("libs/") and n.endswith(".so")]
@@ -415,21 +419,21 @@ jobs:
           PY
           current="$(gh api "repos/$GH_REPO/git/ref/heads/feat/aira-lite-mihomo-migration" --jq .object.sha)"
           test "$current" = "$GITHUB_SHA"
-          if gh release view v0.1.2 >/dev/null 2>&1; then
-            echo "Existing v0.1.2 release preserved; this build is a candidate only."
+          if gh release view v0.1.3 >/dev/null 2>&1; then
+            echo "Existing v0.1.3 release preserved; this build is a candidate only."
             exit 0
           fi
-          tag_ref="$(git ls-remote --tags "https://github.com/$GH_REPO.git" refs/tags/v0.1.2)"
+          tag_ref="$(git ls-remote --tags "https://github.com/$GH_REPO.git" refs/tags/v0.1.3)"
           test -z "$tag_ref"
           mkdir release
           cp candidate/clashbrowser-unsigned.hap candidate/size-report.json release/
           tar --exclude='./clashbrowser-unsigned.hap' -C candidate -czf release/source-and-provenance.tar.gz .
           (cd release && sha256sum clashbrowser-unsigned.hap size-report.json source-and-provenance.tar.gz > SHA256SUMS)
-          printf '%s\n' 'Unifies proxy ownership, scopes authentication to the native session, fixes update source, defaults new profiles to global proxy routing, and removes nonessential onboarding and desktop-extension resources. Unsigned HarmonyOS API 26 ARM64 testing prerelease. CI package checks and host routing regressions passed. Physical device installation, live network behavior and proxy isolation have not been verified. Not a stable or signed release.' "Source commit: $GITHUB_SHA" > release-notes.md
-          gh release create v0.1.2 release/clashbrowser-unsigned.hap release/size-report.json release/source-and-provenance.tar.gz release/SHA256SUMS --target "$GITHUB_SHA" --draft --prerelease --latest=false --title 'ClashBrowser v0.1.2 — unsigned ARM64 test' --notes-file release-notes.md
+          printf '%s\n' 'Gates remote WebView creation on acknowledged Mihomo readiness, prevents lost startup refresh events and preserves original Aira regular-session cookie handling. Unsigned HarmonyOS API 26 ARM64 testing prerelease. CI package checks and host routing regressions passed. Physical device installation, live network behavior and proxy isolation have not been verified. Not a stable or signed release.' "Source commit: $GITHUB_SHA" > release-notes.md
+          gh release create v0.1.3 release/clashbrowser-unsigned.hap release/size-report.json release/source-and-provenance.tar.gz release/SHA256SUMS --target "$GITHUB_SHA" --draft --prerelease --latest=false --title 'ClashBrowser v0.1.3 — unsigned ARM64 test' --notes-file release-notes.md
           mkdir roundtrip
-          gh release download v0.1.2 --dir roundtrip
+          gh release download v0.1.3 --dir roundtrip
           cmp release/SHA256SUMS roundtrip/SHA256SUMS
           (cd roundtrip && sha256sum -c SHA256SUMS)
-          gh release edit v0.1.2 --draft=false --prerelease --latest=false
-          gh release view v0.1.2 --json url,isDraft,isPrerelease,assets
+          gh release edit v0.1.3 --draft=false --prerelease --latest=false
+          gh release view v0.1.3 --json url,isDraft,isPrerelease,assets

@@ -13,6 +13,7 @@ const DEAD_PROXY_PORT: number = 1;
 
 export class MihomoBrowserProxyRuntime {
   private context?: common.UIAbilityContext;
+  private initializationPromise?: Promise<void>;
   private nativeService: MihomoNativeService = new MihomoNativeService();
   private secureStorage: MihomoSecureStorageService = new MihomoSecureStorageService();
   private configBuilder: MihomoProxyConfigBuilder = new MihomoProxyConfigBuilder();
@@ -26,13 +27,20 @@ export class MihomoBrowserProxyRuntime {
   private currentNodeName: string = '';
   private cachedNodes: MihomoSubscriptionNode[] = [];
 
-  async initialize(context: common.UIAbilityContext): Promise<void> {
+  initialize(context: common.UIAbilityContext): Promise<void> {
+    if (this.initializationPromise === undefined) {
+      this.initializationPromise = this.initializeOnce(context);
+    }
+    return this.initializationPromise;
+  }
+
+  private async initializeOnce(context: common.UIAbilityContext): Promise<void> {
     this.context = context;
-    await sharedMihomoSettingsRepository.initialize(context);
-    // Install a closed loopback proxy before the first Web component is created.
-    // If the platform cannot acknowledge it, the navigation gate still blocks HTTP(S).
+    // Acknowledge the closed route before any Web surface is built. The saved
+    // profile starts independently; its readiness event unlocks remote tabs.
     try {
       await this.applyProxy(DEAD_PROXY_PORT);
+      await sharedMihomoSettingsRepository.initialize(context);
       this.state = 'proxy-not-configured';
       void this.autoStartFromSavedProfile();
     } catch (_error) {
@@ -51,6 +59,12 @@ export class MihomoBrowserProxyRuntime {
 
   isReady(): boolean {
     return this.proxyReady && this.session !== undefined && !this.proxyApplyUncertain;
+  }
+
+  // Only network navigation needs to wait; local documents keep Aira's URL policy.
+  canStartWebNavigation(url: string): boolean {
+    const normalized = url.trim().toLowerCase();
+    return (!normalized.startsWith('http://') && !normalized.startsWith('https://')) || this.isReady();
   }
 
   canLoadUrl(url: string): boolean {
@@ -219,10 +233,13 @@ export class MihomoBrowserProxyRuntime {
   }
 
   async restoreAfterForeground(): Promise<void> {
-    if (this.lifecycleBusy || this.proxyApplyUncertain || this.proxyApplyInFlight) {
+    // Cold launch is owned by initializeOnce. Do not race it by applying a
+    // second dead route on the first foreground notification.
+    if (this.lifecycleBusy || this.proxyApplyUncertain || this.proxyApplyInFlight ||
+      this.session === undefined || !this.proxyReady) {
       return;
     }
-    const port = this.session === undefined ? DEAD_PROXY_PORT : this.session.port;
+    const port = this.session.port;
     try {
       await this.applyProxy(port);
       this.proxyReady = this.session !== undefined;
@@ -232,6 +249,7 @@ export class MihomoBrowserProxyRuntime {
     } catch (_error) {
       this.proxyReady = false;
       this.state = 'proxy-restore-uncertain';
+      sharedBrowserProxyRuntimeRefreshCoordinator.requestRefresh();
     }
   }
 
