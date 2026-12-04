@@ -187,6 +187,15 @@ export struct SettingsNavigationScreen {
         scroller: this.directoryScroller
       }) {
         this.buildSearchHeader()
+        if (!this.searchState.isActive) {
+          SettingsGroupCard({ surfaceColor: this.resolveSurfaceBackground() }) {
+            SettingsNavigationRow({
+              title: 'Mihomo 代理',
+              description: '订阅、节点与分流设置',
+              onAction: () => { this.onOpenAppProxyQuickSheet?.(); }
+            })
+          }
+        }
         if (!this.searchState.isActive && this.state.showAccountCard) {
           this.buildAccountCard()
         }

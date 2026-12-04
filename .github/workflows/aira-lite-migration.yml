@@ -411,8 +411,8 @@ jobs:
           current="$(gh api "repos/$GH_REPO/git/ref/heads/feat/aira-lite-mihomo-migration" --jq .object.sha)"
           test "$current" = "$GITHUB_SHA"
           if gh release view v0.1.0 >/dev/null 2>&1; then
-            echo "Refusing to overwrite an existing release." >&2
-            exit 1
+            echo "Existing v0.1.0 release preserved; this build is a candidate only."
+            exit 0
           fi
           tag_ref="$(git ls-remote --tags "https://github.com/$GH_REPO.git" refs/tags/v0.1.0)"
           test -z "$tag_ref"

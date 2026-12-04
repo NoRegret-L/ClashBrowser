@@ -373,7 +373,7 @@ export struct SettingsCenterScreen {
       }
       this.handleAccountCardAction();
     } else if (intent.kind === 'open_app_proxy_quick') {
-      this.appProxyQuickSheetCoordinator.open(this.buildDataBoundaryInput());
+      this.openAppProxySettings();
     } else if (intent.kind === 'open_app_proxy_settings') {
       this.openAppProxySettings();
     } else if (intent.kind === 'open_embedded_subpage') {

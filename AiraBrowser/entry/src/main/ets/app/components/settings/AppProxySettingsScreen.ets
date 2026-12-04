@@ -1,52 +1,13 @@
-import { DEFAULT_THEME_PALETTE } from '../../../features/theme/palettes/DefaultThemePalette';
-import promptAction from '@ohos.promptAction';
-import {
-  BrowserDataBoundaryInput,
-  BrowserExperimentSettings
-} from '../../../common/models/BrowserModels';
-import { BrowserBoundaryRouteState, readBrowserBoundaryRouteState } from '../../../common/utils/RouteParamUtils';
-import {
-  AppProxyProfileListItemState,
-  AppProxySettingsPageState,
-  AppProxySettingsViewModel
-} from '../../../core/settings/AppProxySettingsViewModel';
-import {
-  AppProxySettingsCoordinator,
-  AppProxySettingsCoordinatorState,
-  AppProxySettingsMutationResult
-} from '../../../core/settings/AppProxySettingsCoordinator';
-import {
-  sharedArkWebAppProxyService,
-  sharedBrowserProxyRuntimeRefreshCoordinator,
-  sharedPreferencesRepository
-} from '../../bootstrap/BrowserAppRuntime';
+import { sharedMihomoBrowserProxyRuntime } from '../../../services/proxy/MihomoBrowserProxyRuntime';
+import { MihomoSubscriptionNode } from '../../../services/proxy/MihomoNativeService';
+import { MihomoSavedSettings, MihomoRoutingMode } from '../../../data/proxy/MihomoSettingsRepository';
 import { SettingsHdsScaffold } from './SettingsHdsScaffold';
+import { SettingsNavigationCoordinator } from '../../router/SettingsNavigationCoordinator';
 import {
-  SettingsFooterText,
-  SettingsGroupCard,
-  SettingsGroupDivider,
-  SettingsPresentationScrollBody,
-  SettingsSection
-} from './SettingsLayout';
-import {
-  SettingsActionButton,
-  SettingsNavigationRow,
-  SettingsOptionRow,
-  SettingsStaticValueRow,
-  SettingsSwitchRow
-} from './SettingsRows';
-import {
-  BROWSER_THEME_STORAGE_ACCENT_KEY,
-  BROWSER_THEME_STORAGE_DIVIDER_KEY,
   BROWSER_THEME_STORAGE_PAGE_BACKGROUND_KEY,
-  BROWSER_THEME_STORAGE_PRESSED_BACKGROUND_KEY,
-  BROWSER_THEME_STORAGE_SURFACE_BACKGROUND_KEY,
   BROWSER_THEME_STORAGE_TEXT_PRIMARY_KEY,
   BROWSER_THEME_STORAGE_TEXT_SECONDARY_KEY
 } from '../../../core/theme/BrowserThemeStorageKeys';
-import { SettingsNavigationCoordinator } from '../../router/SettingsNavigationCoordinator';
-import { AppProxyProfileEditHost } from './AppProxyProfileEditHost';
-import { SettingsDesktopWorkspaceHeader } from './SettingsDesktopWorkspaceHeader';
 
 export type AppProxySettingsPresentationMode = 'page' | 'native_tab';
 
@@ -58,318 +19,193 @@ export struct AppProxySettingsScreen {
   @Prop embeddedPrivacyMode: string = '';
   @Prop embeddedBoundarySource: string = '';
   @Prop @Watch('refreshState') refreshRevision: number = 0;
-  private navigationCoordinator: SettingsNavigationCoordinator = new SettingsNavigationCoordinator();
-  private viewModel: AppProxySettingsViewModel = new AppProxySettingsViewModel();
-  private coordinator: AppProxySettingsCoordinator = new AppProxySettingsCoordinator(
-    sharedPreferencesRepository,
-    sharedArkWebAppProxyService,
-    this.viewModel,
-    (): void => {
-      sharedBrowserProxyRuntimeRefreshCoordinator.requestRefresh();
-    }
-  );
-  @StorageProp(BROWSER_THEME_STORAGE_ACCENT_KEY) private storedAccentColor: string = '#0A59F7';
-  @StorageProp(BROWSER_THEME_STORAGE_DIVIDER_KEY) private storedDividerColor: string = '#E3E8EF';
-  @StorageProp(BROWSER_THEME_STORAGE_PAGE_BACKGROUND_KEY) private storedPageBackgroundColor: string = DEFAULT_THEME_PALETTE.light.pageBackground;
-  @StorageProp(BROWSER_THEME_STORAGE_PRESSED_BACKGROUND_KEY) private storedPressedBackgroundColor: string = '#DDE4EC';
-  @StorageProp(BROWSER_THEME_STORAGE_SURFACE_BACKGROUND_KEY) private storedSurfaceBackgroundColor: string = '#FFFFFF';
-  @StorageProp(BROWSER_THEME_STORAGE_TEXT_PRIMARY_KEY) private storedPrimaryTextColor: string = '#111318';
-  @StorageProp(BROWSER_THEME_STORAGE_TEXT_SECONDARY_KEY) private storedSecondaryTextColor: string = '#5F6875';
-  @State private dataScope: string = '';
-  @State private privacyMode: string = '';
-  @State private boundarySource: string = '';
-  @State private experiments: BrowserExperimentSettings = sharedPreferencesRepository.getPreferences().experiments;
-  @State private pageState: AppProxySettingsPageState =
-    new AppProxySettingsViewModel().buildPageState(sharedPreferencesRepository.getPreferences().experiments);
-  @State private switchingProfileId: string = '';
-  @State private appProxyDeepView: string = 'main';
-  @State private editingProfileId: string = '';
   onWorkspaceBack?: () => void;
+  private navigationCoordinator: SettingsNavigationCoordinator = new SettingsNavigationCoordinator();
+  @StorageProp(BROWSER_THEME_STORAGE_PAGE_BACKGROUND_KEY) private pageBackground: string = '#FFFFFF';
+  @StorageProp(BROWSER_THEME_STORAGE_TEXT_PRIMARY_KEY) private primaryText: string = '#111318';
+  @StorageProp(BROWSER_THEME_STORAGE_TEXT_SECONDARY_KEY) private secondaryText: string = '#5F6875';
+  @State private subscription: string = '';
+  @State private nodes: MihomoSubscriptionNode[] = [];
+  @State private selectedIndex: number = -1;
+  @State private mode: MihomoRoutingMode = 'strict';
+  @State private adBlock: boolean = true;
+  @State private customRules: string = '';
+  @State private localTargets: string = '';
+  @State private busy: boolean = false;
+  @State private ready: boolean = false;
+  @State private activeNode: string = '';
+  @State private message: string = '';
+  @State private statusText: string = '';
 
   aboutToAppear(): void {
     this.refreshState();
   }
 
-  build() {
-    if (this.presentationMode === 'native_tab' && this.appProxyDeepView === 'profile_edit') {
-      AppProxyProfileEditHost({
-        profileId: this.editingProfileId,
-        embedded: true,
-        desktopPresentation: this.settingsWorkspacePresentation,
-        dataScope: this.dataScope,
-        privacyMode: this.privacyMode,
-        boundarySource: this.boundarySource,
-        onBack: () => {
-          this.appProxyDeepView = 'main';
-          this.refreshState();
-        }
-      })
-        .width('100%')
-        .height('100%')
-    } else {
-      this.buildMainContent()
+  private refreshState(): void {
+    void this.loadSaved();
+  }
+
+  private syncRuntime(): void {
+    this.ready = sharedMihomoBrowserProxyRuntime.isReady();
+    this.activeNode = sharedMihomoBrowserProxyRuntime.activeNodeName();
+    this.statusText = sharedMihomoBrowserProxyRuntime.status();
+  }
+
+  private async loadSaved(): Promise<void> {
+    if (this.busy) { return; }
+    this.busy = true;
+    try {
+      this.subscription = await sharedMihomoBrowserProxyRuntime.readSavedSubscriptionUrl();
+      const settings = await sharedMihomoBrowserProxyRuntime.readSavedSettings();
+      this.mode = settings.routingMode;
+      this.adBlock = settings.adBlockEnabled;
+      this.customRules = settings.customRules;
+      this.localTargets = settings.localTargets;
+    } catch (_error) {
+      this.message = '读取代理设置失败，请返回后重试。';
+    } finally {
+      this.syncRuntime();
+      this.busy = false;
+    }
+  }
+
+  private settings(): MihomoSavedSettings {
+    return {
+      routingMode: this.mode,
+      adBlockEnabled: this.adBlock,
+      customRules: this.customRules,
+      localTargets: this.localTargets,
+      autoStart: false
+    };
+  }
+
+  private async importSubscription(): Promise<void> {
+    if (this.busy || this.ready) { return; }
+    this.busy = true;
+    this.message = '';
+    this.nodes = [];
+    this.selectedIndex = -1;
+    try {
+      this.nodes = await sharedMihomoBrowserProxyRuntime.fetchNodes(this.subscription);
+      this.message = '已保存订阅，共 ' + String(this.nodes.length) + ' 个节点。请选择节点。';
+    } catch (_error) {
+      this.message = '订阅导入失败，请检查 HTTPS 地址、网络和安全存储。';
+    } finally {
+      this.syncRuntime();
+      this.busy = false;
+    }
+  }
+
+  private async connect(): Promise<void> {
+    if (this.busy || this.ready || this.selectedIndex < 0 || this.selectedIndex >= this.nodes.length) { return; }
+    this.busy = true;
+    this.message = '';
+    try {
+      await sharedMihomoBrowserProxyRuntime.startSelectedNode(this.nodes[this.selectedIndex], this.settings());
+      this.message = '代理已连接，返回浏览器即可使用。下次启动自动恢复。';
+    } catch (_error) {
+      this.message = '连接失败，网页访问仍被阻止。请检查节点和分流设置。';
+    } finally {
+      this.syncRuntime();
+      this.busy = false;
+    }
+  }
+
+  private async disconnect(): Promise<void> {
+    if (this.busy) { return; }
+    this.busy = true;
+    try {
+      await sharedMihomoBrowserProxyRuntime.stop();
+      this.message = '代理已停止，网页访问保持阻止。';
+    } catch (_error) {
+      this.message = '停止失败，请重启应用。';
+    } finally {
+      this.syncRuntime();
+      this.busy = false;
     }
   }
 
   @Builder
-  private buildMainContent() {
-    Column() {
-      if (this.settingsWorkspacePresentation) {
-        SettingsDesktopWorkspaceHeader({
-          title: $r('app.string.settings_app_proxy'),
-          showBackButton: true,
-          primaryTextColor: this.storedPrimaryTextColor,
-          iconColor: this.storedSecondaryTextColor,
-          buttonBackgroundColor: this.storedPressedBackgroundColor,
-          onBack: () => {
-            this.onWorkspaceBack?.();
-          }
-        })
-      }
+  private modeButton(label: string, value: MihomoRoutingMode) {
+    Button(label)
+      .type(ButtonType.Normal)
+      .layoutWeight(1)
+      .backgroundColor(this.mode === value ? '#0A59F7' : '#68717F')
+      .fontColor(Color.White)
+      .enabled(!this.busy && !this.ready)
+      .onClick(() => { this.mode = value; })
+  }
 
-      SettingsHdsScaffold({
-        title: $r('app.string.settings_app_proxy'),
-        backIconKind: 'back',
-        showBackButton: this.presentationMode !== 'native_tab',
-        showTitleBar: !this.settingsWorkspacePresentation,
-        useTopSafeInset: this.presentationMode !== 'native_tab',
-        desktopPresentation: this.settingsWorkspacePresentation,
-        pageBackground: this.storedPageBackgroundColor,
-        headerButtonBackground: this.storedPressedBackgroundColor,
-        primaryTextColor: this.storedPrimaryTextColor,
-        dividerColor: this.storedDividerColor,
-        onBack: () => {
+  build() {
+    SettingsHdsScaffold({
+      title: 'Mihomo 代理',
+      pageBackground: this.pageBackground,
+      primaryTextColor: this.primaryText,
+      showBackButton: true,
+      useTopSafeInset: this.presentationMode !== 'native_tab',
+      onBack: () => {
+        if (this.settingsWorkspacePresentation) {
+          this.onWorkspaceBack?.();
+        } else {
           this.navigationCoordinator.back();
         }
-      }) {
-        SettingsPresentationScrollBody({
-          desktopPresentation: this.settingsWorkspacePresentation,
-          topPadding: 16,
-          bottomPadding: 22
-        }) {
-          Column({ space: 16 }) {
-            this.buildGlobalSwitchSection()
-            this.buildCurrentProfileSection()
-            this.buildAddProxyButton()
-            this.buildProfilesSection()
-            SettingsFooterText({
-              text: this.viewModel.buildCapabilityNote(this.experiments),
-              secondaryTextColor: this.storedSecondaryTextColor
-            })
-          }
-          .width('100%')
-        }
       }
-    }
-    .width('100%')
-    .height('100%')
-    .clip(true)
-    .backgroundColor(this.storedPageBackgroundColor)
-  }
-
-  @Builder
-  private buildGlobalSwitchSection() {
-    SettingsSection({
-      title: $r('app.string.settings_app_proxy_master'),
-      secondaryTextColor: this.storedSecondaryTextColor
     }) {
-      SettingsGroupCard({
-        surfaceColor: this.storedSurfaceBackgroundColor,
-        desktopPresentation: this.settingsWorkspacePresentation
-      }) {
-        SettingsSwitchRow({
-          title: $r('app.string.settings_app_proxy_enable'),
-          desktopPresentation: this.settingsWorkspacePresentation,
-          checked: this.pageState.globalEnabled,
-          rowPosition: 'single',
-          onChange: (value: boolean) => {
-            void this.toggleGlobalEnabled(value);
-          }
-        })
-      }
-      SettingsFooterText({
-        text: $r('app.string.settings_app_proxy_off_note'),
-        secondaryTextColor: this.storedSecondaryTextColor
-      })
-    }
-  }
-
-  @Builder
-  private buildCurrentProfileSection() {
-    SettingsSection({
-      title: $r('app.string.settings_app_proxy_current'),
-      secondaryTextColor: this.storedSecondaryTextColor
-    }) {
-      SettingsGroupCard({
-        surfaceColor: this.storedSurfaceBackgroundColor,
-        desktopPresentation: this.settingsWorkspacePresentation
-      }) {
-        SettingsStaticValueRow({
-          title: $r('app.string.settings_app_proxy_profile'),
-          desktopPresentation: this.settingsWorkspacePresentation,
-          value: this.pageState.activeProfileName,
-          rowPosition: 'first'
-        })
-        SettingsGroupDivider({ dividerColor: this.storedDividerColor })
-        SettingsStaticValueRow({
-          title: $r('app.string.settings_app_proxy_address'),
-          desktopPresentation: this.settingsWorkspacePresentation,
-          value: this.pageState.activeSummary,
-          rowPosition: 'last'
-        })
-      }
-    }
-  }
-
-  @Builder
-  private buildAddProxyButton() {
-    SettingsActionButton({
-      title: $r('app.string.settings_app_proxy_add'),
-      variant: 'filled',
-      accentColor: this.storedAccentColor,
-      pressedBackgroundColor: this.storedPressedBackgroundColor,
-      onAction: () => {
-        this.openProfileEdit('');
-      }
-    })
-  }
-
-  @Builder
-  private buildProfilesSection() {
-    SettingsSection({
-      title: $r('app.string.settings_app_proxy_saved'),
-      secondaryTextColor: this.storedSecondaryTextColor
-    }) {
-      if (this.pageState.profileItems.length <= 0) {
-        SettingsGroupCard({
-          surfaceColor: this.storedSurfaceBackgroundColor,
-          desktopPresentation: this.settingsWorkspacePresentation
-        }) {
-          SettingsNavigationRow({
-            title: $r('app.string.settings_app_proxy_empty'),
-            desktopPresentation: this.settingsWorkspacePresentation,
-            value: $r('app.string.settings_app_proxy_add_action'),
-            rowPosition: 'single',
-            onAction: () => {
-              this.openProfileEdit('');
-            }
-          })
-        }
-      } else {
+      Scroll() {
         Column({ space: 12 }) {
-          ForEach(this.pageState.profileItems, (item: AppProxyProfileListItemState) => {
-            this.buildProfileCard(item)
-          })
+          Text(this.ready ? '已连接：' + this.activeNode : '未连接 · 网页访问受保护')
+            .fontSize(19).fontWeight(FontWeight.Medium).fontColor(this.primaryText)
+          Text(this.statusText).fontSize(12).fontColor(this.secondaryText)
+          Button('刷新连接状态').enabled(!this.busy).onClick(() => { this.syncRuntime(); })
+          Text('订阅地址').fontColor(this.primaryText)
+          TextInput({ text: this.subscription, placeholder: 'HTTPS 订阅链接' })
+            .type(InputType.Password)
+            .enabled(!this.busy && !this.ready)
+            .onChange((value: string) => { this.subscription = value; })
+          Button('导入 / 刷新订阅')
+            .width('100%').enabled(!this.busy && !this.ready && this.subscription.trim().length > 0)
+            .onClick(() => { void this.importSubscription(); })
+          Text('分流模式').fontColor(this.primaryText)
+          Row({ space: 6 }) {
+            this.modeButton('严格', 'strict')
+            this.modeButton('智能', 'smart')
+            this.modeButton('全局', 'global')
+          }.width('100%')
+          Row() {
+            Text('规则广告拦截').fontColor(this.primaryText).layoutWeight(1)
+            Toggle({ type: ToggleType.Switch, isOn: this.adBlock })
+              .enabled(!this.busy && !this.ready)
+              .onChange((value: boolean) => { this.adBlock = value; })
+          }.width('100%')
+          TextArea({ text: this.customRules, placeholder: '自定义规则（每行一条，可留空）' })
+            .enabled(!this.busy && !this.ready)
+            .onChange((value: string) => { this.customRules = value; })
+          if (this.mode === 'strict') {
+            TextArea({ text: this.localTargets, placeholder: '局域网白名单 IP:端口（每行一条）' })
+              .enabled(!this.busy && !this.ready)
+              .onChange((value: string) => { this.localTargets = value; })
+          }
+          Text('选择节点').fontColor(this.primaryText)
+          ForEach(this.nodes, (node: MihomoSubscriptionNode, index: number) => {
+            Button((this.selectedIndex === index ? '已选 · ' : '') + node.name + ' · ' + node.type)
+              .type(ButtonType.Normal)
+              .width('100%')
+              .backgroundColor(this.selectedIndex === index ? '#0A59F7' : '#68717F')
+              .fontColor(Color.White)
+              .enabled(!this.busy && !this.ready)
+              .onClick(() => { this.selectedIndex = index; })
+          }, (node: MihomoSubscriptionNode, index: number) => String(index) + ':' + node.name)
+          Button('连接所选节点')
+            .width('100%').enabled(!this.busy && !this.ready && this.selectedIndex >= 0)
+            .onClick(() => { void this.connect(); })
+          Button('停止代理')
+            .width('100%').enabled(!this.busy)
+            .onClick(() => { void this.disconnect(); })
+          if (this.busy) { LoadingProgress().width(28).height(28) }
+          Text(this.message).fontSize(14).fontColor(this.secondaryText)
         }
-        .width('100%')
-      }
+        .width('100%').padding(16).alignItems(HorizontalAlign.Start)
+      }.width('100%').height('100%')
     }
-  }
-
-  private refreshState(): void {
-    const boundaryState: BrowserBoundaryRouteState = this.presentationMode === 'native_tab'
-      ? {
-        dataScope: this.embeddedDataScope,
-        privacyMode: this.embeddedPrivacyMode,
-        boundarySource: this.embeddedBoundarySource
-      }
-      : readBrowserBoundaryRouteState({
-        dataScope: this.dataScope,
-        privacyMode: this.privacyMode,
-        boundarySource: this.boundarySource
-      });
-    this.dataScope = boundaryState.dataScope;
-    this.privacyMode = boundaryState.privacyMode;
-    this.boundarySource = boundaryState.boundarySource;
-    this.applyCoordinatorState(this.coordinator.buildState());
-    this.switchingProfileId = '';
-  }
-
-  private buildBoundaryState(): BrowserBoundaryRouteState {
-    return {
-      dataScope: this.dataScope,
-      privacyMode: this.privacyMode,
-      boundarySource: this.boundarySource
-    };
-  }
-
-  private buildDataBoundaryInput(): BrowserDataBoundaryInput {
-    return {
-      dataScope: this.dataScope,
-      privacyMode: this.privacyMode
-    };
-  }
-
-  private openProfileEdit(profileId: string): void {
-    if (this.presentationMode === 'native_tab') {
-      this.editingProfileId = profileId;
-      this.appProxyDeepView = 'profile_edit';
-      return;
-    }
-    this.navigationCoordinator.openAppProxyProfileEdit(
-      this.buildBoundaryState(),
-      profileId.length > 0 ? profileId : undefined
-    );
-  }
-
-  private async selectProfile(profileId: string): Promise<void> {
-    if (this.switchingProfileId.length > 0 || this.experiments.appProxyActiveProfileId === profileId) {
-      return;
-    }
-    this.switchingProfileId = profileId;
-    const result = await this.coordinator.selectProfile(profileId, this.buildDataBoundaryInput());
-    this.applyMutationResult(result);
-    this.switchingProfileId = '';
-  }
-
-  private async toggleGlobalEnabled(enabled: boolean): Promise<void> {
-    this.applyMutationResult(await this.coordinator.setGlobalEnabled(enabled, this.buildDataBoundaryInput()));
-  }
-
-  @Builder
-  private buildProfileCard(item: AppProxyProfileListItemState) {
-    SettingsGroupCard({
-      surfaceColor: this.storedSurfaceBackgroundColor,
-      desktopPresentation: this.settingsWorkspacePresentation
-    }) {
-      SettingsOptionRow({
-        title: item.title,
-        desktopPresentation: this.settingsWorkspacePresentation,
-        helperText: '',
-        rowPosition: 'single',
-        isSelected: item.isActive,
-        isEnabled: item.canSelect && (this.switchingProfileId.length <= 0 || this.switchingProfileId === item.id),
-        radioGroup: 'app-proxy-profiles',
-        radioValue: item.id,
-        selectedIndicatorColor: this.storedAccentColor,
-        trailingActionIcon: $r('sys.symbol.chevron_right'),
-        isTrailingActionEnabled: true,
-        onAction: () => {
-          void this.selectProfile(item.id);
-        },
-        onTrailingAction: () => {
-          this.openProfileEdit(item.id);
-        }
-      })
-    }
-  }
-
-  private applyMutationResult(result: AppProxySettingsMutationResult): void {
-    this.applyCoordinatorState(result.state);
-    if (typeof result.message !== 'string' || result.message.length > 0) {
-      this.showToast(result.message);
-    }
-  }
-
-  private applyCoordinatorState(state: AppProxySettingsCoordinatorState): void {
-    this.experiments = state.experiments;
-    this.pageState = state.pageState;
-  }
-
-  private showToast(message: ResourceStr): void {
-    promptAction.showToast({
-      message: message,
-      duration: 1800
-    });
   }
 }

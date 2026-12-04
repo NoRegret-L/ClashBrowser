@@ -34,3 +34,13 @@ for package in runtime:
 module=json.loads((entry/"src/main/module.json5").read_text())["module"]
 assert module["compressNativeLibs"] is True and module["extractNativeLibs"] is True
 print("Aira Lite source contract checks passed")
+
+# Guard the first-level settings entry and actual runtime binding, not just native compilation.
+settings_dir=root/"AiraBrowser/entry/src/main/ets/app/components/settings"
+assert "Mihomo 代理" in (settings_dir/"SettingsNavigationScreen.ets").read_text()
+center=(settings_dir/"SettingsCenterScreen.ets").read_text()
+assert "intent.kind === 'open_app_proxy_quick') {\n      this.openAppProxySettings();" in center
+screen=(settings_dir/"AppProxySettingsScreen.ets").read_text()
+for command in ("fetchNodes", "startSelectedNode", "stop", "readSavedSubscriptionUrl"):
+    assert "sharedMihomoBrowserProxyRuntime."+command+"(" in screen, command
+print("Mihomo settings entry and runtime wiring verified")
