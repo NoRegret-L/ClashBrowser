@@ -40,7 +40,7 @@ realm_target = root / "listener/http/clashbrowser_auth_realm.go"
 if realm_target.exists():
     raise SystemExit("Proxy auth realm hook already installed")
 realm_target.write_text(
-    """package http
+    r"""package http
 
 import "sync/atomic"
 

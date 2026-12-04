@@ -49,6 +49,7 @@ jobs:
           python3 -m py_compile ci/configure-aira-lite.py ci/test-aira-lite-import.py
           git diff --check HEAD^ HEAD
           python3 ci/sdk-cache-key.py --self-test
+          python3 ci/test-routehook.py
 
   host-routing:
     needs: source-contracts
@@ -244,6 +245,24 @@ jobs:
           grep -w ClashBrowserFree "$RUNNER_TEMP/packed-exports"
           sha256sum dist/harmonyos/libclash.so "$RUNNER_TEMP/packed-libclash.so"
           cp "$hap" dist/aira/clashbrowser-unsigned.hap
+          python3 - "$hap" <<'PY'
+          import collections, json, os, sys, zipfile
+          with zipfile.ZipFile(sys.argv[1]) as z:
+              groups = collections.defaultdict(lambda: {"compressedBytes": 0, "uncompressedBytes": 0})
+              files = []
+              for item in z.infolist():
+                  if item.is_dir():
+                      continue
+                  group = item.filename.split("/", 1)[0] if "/" in item.filename else "root"
+                  groups[group]["compressedBytes"] += item.compress_size
+                  groups[group]["uncompressedBytes"] += item.file_size
+                  files.append({"path": item.filename, "compressedBytes": item.compress_size, "uncompressedBytes": item.file_size})
+              report = {"hapBytes": os.stat(sys.argv[1]).st_size, "groups": dict(groups),
+                        "largestEntries": sorted(files, key=lambda f: f["compressedBytes"], reverse=True)[:30]}
+          with open("dist/aira/size-report.json", "w") as output:
+              json.dump(report, output, indent=2)
+          print(json.dumps(report, indent=2))
+          PY
           git archive --format=tar.gz -o dist/aira/build-source.tar.gz HEAD
           cp LICENSE NOTICE ci/aira-lite-upstream.json dist/aira/
           cp -R licenses dist/aira/licenses
