@@ -12,8 +12,7 @@
         "packages": [
           "libaira_adblock.so",
           "libaira_download.so",
-          "libaira_mihomo.so",
-          "libclash.so"
+          "libaira_mihomo.so"
         ]
       }
     }

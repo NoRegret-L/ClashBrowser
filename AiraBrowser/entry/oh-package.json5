@@ -8,6 +8,7 @@
   "dependencies": {
     "libaira_adblock.so": "file:./src/main/cpp/types/libaira_adblock",
     "libaira_download.so": "file:./src/main/cpp/types/libaira_download",
+    "libaira_mihomo.so": "file:./src/main/cpp/types/libaira_mihomo",
     "design": "file:../design",
     "kitapp-membership": "file:../membership"
   },

@@ -2,6 +2,8 @@
   "module": {
     "name": "entry",
     "type": "entry",
+    "compressNativeLibs": true,
+    "extractNativeLibs": true,
     "metadata": [
       {
         "name": "ohos.fileshare.supportPreservePersistentPermission"

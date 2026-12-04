@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 from pathlib import Path
 import json
+import re
 root=Path(__file__).resolve().parents[1]
 app=json.loads((root/"AiraBrowser/AppScope/app.json5").read_text())
 assert app["app"]["bundleName"]=="io.github.noregretl.clashbrowser"
@@ -12,4 +13,24 @@ assert "APP_ICP_FILING_NUMBER: string = ''" in v
 assert (root/"licenses/AIRA-LICENSE").is_file()
 assert (root/"licenses/AIRA-THIRD-PARTY-NOTICES.md").is_file()
 assert (root/"ci/aira-lite-upstream.json").is_file()
+entry=root/"AiraBrowser/entry"
+dependencies=json.loads((entry/"oh-package.json5").read_text())["dependencies"]
+profile=(entry/"build-profile.json5").read_text()
+runtime_match=re.search(r'"runtimeOnly"\s*:\s*\{\s*"packages"\s*:\s*(\[[^\]]*\])', profile)
+assert runtime_match, "missing runtimeOnly package configuration"
+runtime=json.loads(runtime_match.group(1))
+assert len(runtime)==len(set(runtime))
+assert set(runtime)<=dependencies.keys(), "runtimeOnly package missing from OHPM dependencies"
+assert "libaira_mihomo.so" in runtime
+assert "libclash.so" not in runtime, "Go ELF is a CMake dependency, not an ArkTS package"
+for package in runtime:
+    if package.startswith("lib") and package.endswith(".so"):
+        spec=dependencies[package]
+        assert spec.startswith("file:"), package
+        local=entry/spec.removeprefix("file:")
+        manifest=json.loads((local/"oh-package.json5").read_text())
+        assert manifest["name"]==package
+        assert (local/manifest["types"]).is_file(), package
+module=json.loads((entry/"src/main/module.json5").read_text())["module"]
+assert module["compressNativeLibs"] is True and module["extractNativeLibs"] is True
 print("Aira Lite source contract checks passed")
