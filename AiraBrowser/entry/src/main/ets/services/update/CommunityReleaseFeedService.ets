@@ -107,7 +107,8 @@ export class CommunityReleaseFeedService {
     const publishedAt = this.extractTagText(entry, 'updated').substring(0, 10);
     const html = this.decodeHtml(this.extractTagText(entry, 'content'));
     const identity = this.resolveVersionIdentity(title, tagName, html);
-    if (identity === undefined) {
+    if (identity === undefined || tagName !== 'v' + identity.versionName ||
+      releaseUrl !== AIRA_COMMUNITY_REPOSITORY_URL + '/releases/tag/' + tagName) {
       return undefined;
     }
     const section = this.parseChangelogSection(html);
@@ -116,7 +117,7 @@ export class CommunityReleaseFeedService {
       versionCode: identity.versionCode,
       tagName: tagName,
       releaseUrl: releaseUrl.length > 0 ? releaseUrl : `${AIRA_COMMUNITY_REPOSITORY_URL}/releases`,
-      title: title.length > 0 ? title : `Aira Community ${identity.versionName}`,
+      title: title.length > 0 ? title : `ClashBrowser ${identity.versionName}`,
       publishedAt: publishedAt,
       summary: section.summary,
       items: section.items.slice(0, COMMUNITY_RELEASE_MAX_ITEMS)

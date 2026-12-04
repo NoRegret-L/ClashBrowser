@@ -45,50 +45,18 @@ export class HttpAuthCredentialPolicyService {
     requestRealm: string,
     settings: BrowserExperimentSettings
   ): HttpAuthCredentialDecision {
-    const mihomoCredentials = sharedMihomoProxySessionStore.resolveCredentials(requestHostValue);
-    if (mihomoCredentials !== undefined) {
-      return {
-        shouldAutoConfirm: true,
-        username: mihomoCredentials.username,
-        password: mihomoCredentials.password,
-        isProxyAuthentication: true
-      };
-    }
-
-    if (!settings.appProxyEnabled || settings.appProxy.port <= 0) {
+    const mihomoCredentials = sharedMihomoProxySessionStore.resolveCredentials(requestHostValue, requestRealm);
+    if (mihomoCredentials === undefined) {
       return this.buildManualDecision();
     }
-
-    if (!this.hostResolutionService.matchesConfiguredProxyHost(requestHostValue, settings.appProxy.host)) {
-      return this.buildManualDecision();
+    if (this.attemptedProxyAuthSignatures.includes(requestRealm)) {
+      return { shouldAutoConfirm: false, username: '', password: '', isProxyAuthentication: true };
     }
-
-    const username = this.sanitizeCredentialText(settings.appProxy.username);
-    const password = settings.appProxy.password;
-    if (username.length === 0 || password.length === 0) {
-      return {
-        shouldAutoConfirm: false,
-        username: username,
-        password: '',
-        isProxyAuthentication: true
-      };
-    }
-
-    const signature = this.buildProxyAuthSignature(requestHostValue, requestRealm, settings);
-    if (this.attemptedProxyAuthSignatures.includes(signature)) {
-      return {
-        shouldAutoConfirm: false,
-        username: username,
-        password: '',
-        isProxyAuthentication: true
-      };
-    }
-
-    this.rememberProxyAuthSignature(signature);
+    this.rememberProxyAuthSignature(requestRealm);
     return {
       shouldAutoConfirm: true,
-      username: username,
-      password: password,
+      username: mihomoCredentials.username,
+      password: mihomoCredentials.password,
       isProxyAuthentication: true
     };
   }

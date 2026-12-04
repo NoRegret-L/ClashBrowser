@@ -1,5 +1,5 @@
 export const AIRA_COMMUNITY_REPOSITORY_URL: string =
-  'https://github.com/mason173/aira-browser';
+  'https://github.com/NoRegret-L/ClashBrowser';
 export const AIRA_COMMUNITY_LICENSE_URL: string =
   'https://github.com/mason173/aira-browser/blob/main/LICENSE';
 export const AIRA_COMMUNITY_THIRD_PARTY_NOTICES_URL: string =

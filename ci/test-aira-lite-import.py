@@ -44,3 +44,13 @@ screen=(settings_dir/"AppProxySettingsScreen.ets").read_text()
 for command in ("fetchNodes", "startSelectedNode", "stop", "readSavedSubscriptionUrl"):
     assert "sharedMihomoBrowserProxyRuntime."+command+"(" in screen, command
 print("Mihomo settings entry and runtime wiring verified")
+
+# One owner for the process-wide ArkWeb proxy; legacy callbacks cannot reset it.
+ets=entry/"src/main/ets"
+owner=(ets/"services/proxy/MihomoBrowserProxyRuntime.ets").read_text()
+legacy=(ets/"services/web/ArkWebAppProxyService.ets").read_text()
+assert "webview.ProxyController.applyProxyOverride(" in owner
+assert "ProxyController.removeProxyOverride(" not in legacy and "ProxyController.applyProxyOverride(" not in legacy
+assert "requestRealm !== active.realm" in (ets/"services/proxy/MihomoProxySessionStore.ets").read_text()
+assert "https://github.com/NoRegret-L/ClashBrowser" in (ets/"common/constants/AiraCommunityProjectLinks.ets").read_text()
+assert "feature_intro_ad_block.mp4" not in (ets/"app/components/onboarding/FeatureIntroSlideVideo.ets").read_text()

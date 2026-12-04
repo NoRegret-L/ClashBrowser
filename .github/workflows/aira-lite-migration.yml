@@ -194,6 +194,10 @@ jobs:
           dockerfile="$RUNNER_TEMP/ohos-builder/Dockerfile"
           grep -Fq 'COPY entrypoint.sh /entrypoint.sh' "$dockerfile"
           sed -i '/^COPY entrypoint.sh \/entrypoint.sh$/i RUN apt-get update \&\& apt-get install -y --no-install-recommends python3 \&\& rm -rf /var/lib/apt/lists/* \&\& python3 --version' "$dockerfile"
+          cat >> "$dockerfile" <<'DOCKER'
+          RUN apt-get update && apt-get install -y --no-install-recommends build-essential && rm -rf /var/lib/apt/lists/*
+          RUN export CARGO_HOME=/opt/aira-rustup RUSTUP_HOME=/opt/aira-rustup/toolchains; curl --proto "=https" --tlsv1.2 -fsSL https://sh.rustup.rs | sh -s -- -y --profile minimal --default-toolchain 1.97.1 && /opt/aira-rustup/bin/rustup target add --toolchain 1.97.1 aarch64-unknown-linux-ohos
+          DOCKER
       - uses: docker/setup-buildx-action@v4
       - uses: docker/build-push-action@v7
         with:
@@ -203,7 +207,8 @@ jobs:
           cache-from: |
             type=gha,scope=ohos-sdk-5479a5b
             type=gha,scope=aira-sdk-5479a5b
-          cache-to: type=gha,mode=min,scope=aira-sdk-5479a5b,ignore-error=true
+            type=gha,scope=aira-sdk-rust1971-v2
+          cache-to: type=gha,mode=min,scope=aira-sdk-rust1971-v2,ignore-error=true
       - name: Restore Rust and OHPM download caches
         id: aira-deps-cache
         uses: actions/cache/restore@v4
@@ -224,14 +229,14 @@ jobs:
             clashbrowser-aira-ci -lc '
               set -euo pipefail
               test "$(jq -r .data.apiVersion "$DEVECO_SDK_HOME/default/sdk-pkg.json")" = 26
-              apt-get update && apt-get install -y --no-install-recommends build-essential
-              curl --proto "=https" --tlsv1.2 -fsSL https://sh.rustup.rs | sh -s -- -y --profile minimal --default-toolchain 1.97.1
-              export PATH="/root/.cargo/bin:$PATH"
+              test -x /opt/aira-rustup/bin/rustup
+              export RUSTUP_HOME=/opt/aira-rustup/toolchains CARGO_HOME=/root/.cargo
+              export PATH="/opt/aira-rustup/bin:$PATH"
               export DEVECO_APP=/tmp/aira-deveco
               mkdir -p "$DEVECO_APP/Contents"
               ln -s "$DEVECO_SDK_HOME" "$DEVECO_APP/Contents/sdk"
               test -d "$DEVECO_APP/Contents/sdk/default/openharmony/ets/build-tools/ets-loader/node_modules/typescript"
-              rustup target add --toolchain 1.97.1 aarch64-unknown-linux-ohos
+              rustup target list --installed --toolchain 1.97.1 | grep -Fx aarch64-unknown-linux-ohos
               npm ci --no-audit --no-fund
               grep -Fq "AIRA_DISTRIBUTION: AiraDistribution = '\''community'\''" AiraBrowser/entry/src/main/ets/common/config/AiraDistributionCapabilityOwner.ets
               test ! -e AiraBrowser/AppScope/resources/rawfile/agconnect-services.json

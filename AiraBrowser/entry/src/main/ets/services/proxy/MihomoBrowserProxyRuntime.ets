@@ -1,7 +1,7 @@
 import { common } from '@kit.AbilityKit';
 import { webview } from '@kit.ArkWeb';
 import { MihomoSavedSettings, sharedMihomoSettingsRepository } from '../../data/proxy/MihomoSettingsRepository';
-import { MihomoNativeService, MihomoSubscriptionNode, MihomoRouteMatch } from './MihomoNativeService';
+import { MihomoNativeService, MihomoSubscriptionNode, MihomoRouteMatch, MihomoNativeResponse } from './MihomoNativeService';
 import { MihomoSecureStorageService } from './MihomoSecureStorageService';
 import { MihomoProxyConfigBuilder } from './MihomoProxyConfigBuilder';
 import { MihomoProxySession, sharedMihomoProxySessionStore } from './MihomoProxySessionStore';
@@ -62,7 +62,7 @@ export class MihomoBrowserProxyRuntime {
 
   async fetchNodes(subscriptionUrl: string): Promise<MihomoSubscriptionNode[]> {
     const normalizedUrl = subscriptionUrl.trim();
-    if (normalizedUrl.length <= 0 || normalizedUrl.length > 2048) {
+    if (!normalizedUrl.startsWith('https://') || normalizedUrl.length > 1024) {
       throw new Error('请输入有效的 HTTPS 订阅地址。');
     }
     const source = await this.nativeService.fetchSubscription(normalizedUrl);
@@ -109,12 +109,19 @@ export class MihomoBrowserProxyRuntime {
     }
     const built = this.configBuilder.build(node, settings);
     this.state = 'starting';
-    const native = await this.nativeService.start(built.configJson, homeDir, built.localTargets);
+    let native: MihomoNativeResponse;
+    try {
+      native = await this.nativeService.start(built.configJson, homeDir, built.localTargets);
+    } catch (_error) {
+      this.state = 'native-start-failed';
+      throw new Error('Mihomo 原生启动失败。');
+    }
     const session: MihomoProxySession = {
       host: '127.0.0.1',
       port: native.port as number,
       username: native.username as string,
-      password: native.password as string
+      password: native.password as string,
+      realm: native.realm as string
     };
     this.session = session;
     sharedMihomoProxySessionStore.set(session);
@@ -152,8 +159,8 @@ export class MihomoBrowserProxyRuntime {
       this.state = 'proxy-stopped';
       return;
     }
-    await this.nativeService.stop();
     this.proxyReady = false;
+    await this.nativeService.stop();
     this.session = undefined;
     this.currentNodeName = '';
     sharedMihomoProxySessionStore.clear();

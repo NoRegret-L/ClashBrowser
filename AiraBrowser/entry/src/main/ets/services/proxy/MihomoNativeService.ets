@@ -24,6 +24,7 @@ export interface MihomoNativeResponse {
   port?: number;
   username?: string;
   password?: string;
+  realm?: string;
   tunEnabled?: boolean;
   localOnly?: boolean;
   observed?: boolean;
@@ -84,7 +85,8 @@ export class MihomoNativeService {
     if (response.ready !== true || response.tunEnabled === true ||
       response.host !== '127.0.0.1' || response.port === undefined ||
       response.port < 1 || response.port > 65535 ||
-      response.username === undefined || response.password === undefined) {
+      response.username === undefined || response.password === undefined ||
+      response.realm === undefined || !response.realm.startsWith('ClashBrowser-')) {
       throw new Error(response.error ?? 'Mihomo 启动失败。');
     }
     return response;

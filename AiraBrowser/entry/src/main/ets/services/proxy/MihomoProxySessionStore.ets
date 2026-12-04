@@ -3,6 +3,7 @@ export interface MihomoProxySession {
   port: number;
   username: string;
   password: string;
+  realm: string;
 }
 
 export interface MihomoProxyCredentials {
@@ -18,7 +19,8 @@ export class MihomoProxySessionStore {
       host: session.host,
       port: session.port,
       username: session.username,
-      password: session.password
+      password: session.password,
+      realm: session.realm
     };
   }
 
@@ -34,18 +36,19 @@ export class MihomoProxySessionStore {
       host: this.session.host,
       port: this.session.port,
       username: this.session.username,
-      password: this.session.password
+      password: this.session.password,
+      realm: this.session.realm
     };
   }
 
-  resolveCredentials(requestHostValue: string): MihomoProxyCredentials | undefined {
+  resolveCredentials(requestHostValue: string, requestRealm: string): MihomoProxyCredentials | undefined {
     const active = this.session;
-    if (active === undefined) {
+    if (active === undefined || requestRealm !== active.realm) {
       return undefined;
     }
     const requestHost = requestHostValue.trim().toLowerCase();
     const expected = active.host.toLowerCase() + ':' + String(active.port);
-    if (requestHost !== expected && requestHost !== 'http://' + expected &&
+    if (requestHost !== active.host && requestHost !== expected && requestHost !== 'http://' + expected &&
       requestHost !== 'https://' + expected) {
       return undefined;
     }
