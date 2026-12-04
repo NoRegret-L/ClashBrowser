@@ -443,7 +443,15 @@ export class BrowserWebCapabilityPromptApplicationCoordinator {
       credentialDecision.shouldAutoConfirm ? '1' : '0'
     );
     if (credentialDecision.shouldAutoConfirm) {
-      event.handler.confirm(credentialDecision.username, credentialDecision.password);
+      // Confirm this native challenge only. A false return is an API call
+      // failure, not an authentication result; cancel rather than leave it pending.
+      try {
+        if (!event.handler.confirm(credentialDecision.username, credentialDecision.password)) {
+          event.handler.cancel();
+        }
+      } catch (_error) {
+        event.handler.cancel();
+      }
       return;
     }
     this.pendingHttpAuthState = {

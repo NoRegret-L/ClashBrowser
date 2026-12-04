@@ -22,7 +22,6 @@ export interface HttpAuthCredentialDecision {
 }
 
 export class HttpAuthCredentialPolicyService {
-  private attemptedProxyAuthSignatures: string[] = [];
   private hostResolutionService: AppProxyHostResolutionService;
 
   constructor(hostResolutionService: AppProxyHostResolutionService = sharedAppProxyHostResolutionService) {
@@ -30,7 +29,8 @@ export class HttpAuthCredentialPolicyService {
   }
 
   resetProxyCredentialAttempts(): void {
-    this.attemptedProxyAuthSignatures = [];
+    // Kept for Aira's lifecycle callers. Credentials are resolved independently
+    // for each native challenge; no realm-wide attempt cache remains.
   }
 
   resolvePolicy(): HttpAuthCredentialPolicy {
@@ -49,10 +49,10 @@ export class HttpAuthCredentialPolicyService {
     if (mihomoCredentials === undefined) {
       return this.buildManualDecision();
     }
-    if (this.attemptedProxyAuthSignatures.includes(requestRealm)) {
-      return { shouldAutoConfirm: false, username: '', password: '', isProxyAuthentication: true };
-    }
-    this.rememberProxyAuthSignature(requestRealm);
+    // A realm identifies the proxy protection space, not a single request.
+    // Parallel and subsequent CONNECT challenges use the same random realm.
+    // The native session owns the immutable credentials; ArkWeb owns each
+    // challenge/retry lifecycle. Never reuse credentials for a different realm.
     return {
       shouldAutoConfirm: true,
       username: mihomoCredentials.username,
@@ -173,25 +173,4 @@ export class HttpAuthCredentialPolicyService {
     };
   }
 
-  private buildProxyAuthSignature(
-    requestHostValue: string,
-    requestRealm: string,
-    settings: BrowserExperimentSettings
-  ): string {
-    return [
-      this.hostResolutionService.normalizeComparableHost(requestHostValue),
-      requestRealm.trim(),
-      this.hostResolutionService.normalizeComparableHost(settings.appProxy.host),
-      String(settings.appProxy.port),
-      settings.appProxy.username.trim(),
-      String(settings.appProxy.updatedAt)
-    ].join('|');
-  }
-
-  private rememberProxyAuthSignature(signature: string): void {
-    this.attemptedProxyAuthSignatures.push(signature);
-    if (this.attemptedProxyAuthSignatures.length > 12) {
-      this.attemptedProxyAuthSignatures.shift();
-    }
-  }
 }

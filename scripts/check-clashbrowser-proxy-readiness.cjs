@@ -12,18 +12,21 @@ const host = read('core/browser/BrowserWebHostCoordinator.ets');
 const node = read('core/web/HostedWebNode.ets');
 const shell = read('core/browser/BrowserShellLifecycleCoordinator.ets');
 const refresh = read('core/browser/BrowserProxyRuntimeRefreshCoordinator.ets');
+const policy = read('services/password/HttpAuthCredentialPolicyService.ets');
+const store = read('services/proxy/MihomoProxySessionStore.ets');
+const prompt = read('core/browser/BrowserWebCapabilityPromptApplicationCoordinator.ets');
 
 // Run the actual small state-machine classes with the ArkWeb/native boundary mocked.
 function loadClass(source, name, globals = {}) {
-  const code = source.replace(/^import [^\n]+;\n/gm, '').replace(/^export /gm, '');
+  const code = source.replace(/^import [\s\S]*?;\r?\n/gm, '').replace(/^export /gm, '');
   return vm.runInNewContext(stripTypeScriptTypes(code) + '\n' + name, globals);
 }
-function newRuntime() {
+function newRuntime(requestRefresh = () => {}) {
   class Stub {}
   const Runtime = loadClass(runtime, 'MihomoBrowserProxyRuntime', {
     MihomoNativeService: Stub, MihomoSecureStorageService: Stub, MihomoProxyConfigBuilder: Stub,
     sharedMihomoSettingsRepository: { initialize: async () => {} },
-    sharedBrowserProxyRuntimeRefreshCoordinator: { requestRefresh: () => {} }
+    sharedBrowserProxyRuntimeRefreshCoordinator: { requestRefresh }
   });
   return new Runtime();
 }
@@ -99,4 +102,57 @@ test('real lifecycle hooks enforce the gate before building active and preview W
   assert.match(shell, /this\.bindProxyRuntimeRefreshUpdates\(\);\s*this\.consumePendingProxyRuntimeRefresh\(\);/);
   assert.match(shell, /generation <= this\.lastProxyRuntimeRefreshGeneration/);
   assert.ok(runtime.indexOf('this.proxyReady = true;') < runtime.indexOf('sharedBrowserProxyRuntimeRefreshCoordinator.requestRefresh();'));
+});
+
+test('each independent matching Mihomo challenge gets credentials, never a realm-wide quota', () => {
+  const Store = loadClass(store, 'MihomoProxySessionStore');
+  const session = new Store();
+  session.set({ host: '127.0.0.1', port: 12345, username: 'test-user', password: 'test-secret', realm: 'test-realm' });
+  const Policy = loadClass(policy, 'HttpAuthCredentialPolicyService', {
+    sharedMihomoProxySessionStore: session, sharedAppProxyHostResolutionService: {}
+  });
+  const p = new Policy();
+  for (const host of ['127.0.0.1', '127.0.0.1:12345', 'http://127.0.0.1:12345', '127.0.0.1']) {
+    const d = p.resolveProxyCredentialDecision(host, 'test-realm', {});
+    assert.equal(d.shouldAutoConfirm, true);
+    assert.equal(d.username, 'test-user');
+    assert.equal(d.password, 'test-secret');
+  }
+  for (const [host, realm] of [['example.com', 'test-realm'], ['127.0.0.1:9999', 'test-realm'], ['127.0.0.1', 'wrong-realm']]) {
+    const d = p.resolveProxyCredentialDecision(host, realm, {});
+    assert.equal(d.shouldAutoConfirm, false);
+    assert.equal(d.password, '');
+  }
+  session.clear();
+  assert.equal(p.resolveProxyCredentialDecision('127.0.0.1', 'test-realm', {}).shouldAutoConfirm, false);
+  session.set({host: '127.0.0.1', port: 12346, username: 'new-user', password: 'new-secret', realm: 'new-realm'});
+  assert.equal(p.resolveProxyCredentialDecision('127.0.0.1', 'test-realm', {}).shouldAutoConfirm, false);
+  assert.equal(p.resolveProxyCredentialDecision('127.0.0.1', 'new-realm', {}).password, 'new-secret');
+  assert.match(prompt, /if \(!event\.handler\.confirm\(credentialDecision\.username, credentialDecision\.password\)\) \{\s*event\.handler\.cancel\(\)/);
+});
+test('foreground reapply blocks early requests, joins lifecycle exclusion, and refreshes only on demand', async () => {
+  let refreshes = 0;
+  const r = newRuntime(() => refreshes++);
+  r.session = { port: 12345 };
+  r.proxyReady = true;
+  let acknowledge;
+  r.applyProxy = port => {
+    assert.equal(port, 12345);
+    r.proxyApplyInFlight = true;
+    return new Promise(resolve => { acknowledge = () => { r.proxyApplyInFlight = false; resolve(); }; });
+  };
+  let pending = r.restoreAfterForeground();
+  assert.equal(r.isReady(), false);
+  assert.equal(r.canStartWebNavigation('https://example.com'), false);
+  assert.equal(r.canLoadUrl('https://example.com'), false);
+  assert.equal(r.canStartWebNavigation('file:///local'), true);
+  await assert.rejects(r.stop(), /代理操作正在进行/);
+  acknowledge();
+  await pending;
+  assert.equal(r.isReady(), true);
+  assert.equal(refreshes, 1);
+  pending = r.restoreAfterForeground();
+  acknowledge();
+  await pending;
+  assert.equal(refreshes, 1);
 });

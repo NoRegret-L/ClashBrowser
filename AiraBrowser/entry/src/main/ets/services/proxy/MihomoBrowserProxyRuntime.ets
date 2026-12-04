@@ -23,6 +23,7 @@ export class MihomoBrowserProxyRuntime {
   private intentGeneration: number = 0;
   private proxyApplyInFlight: boolean = false;
   private proxyApplyUncertain: boolean = false;
+  private navigationDeferredDuringReapply: boolean = false;
   private state: string = 'initializing';
   private currentNodeName: string = '';
   private cachedNodes: MihomoSubscriptionNode[] = [];
@@ -58,19 +59,27 @@ export class MihomoBrowserProxyRuntime {
   }
 
   isReady(): boolean {
-    return this.proxyReady && this.session !== undefined && !this.proxyApplyUncertain;
+    return this.proxyReady && this.session !== undefined && !this.proxyApplyUncertain && !this.proxyApplyInFlight;
   }
 
   // Only network navigation needs to wait; local documents keep Aira's URL policy.
   canStartWebNavigation(url: string): boolean {
     const normalized = url.trim().toLowerCase();
-    return (!normalized.startsWith('http://') && !normalized.startsWith('https://')) || this.isReady();
+    return (!normalized.startsWith('http://') && !normalized.startsWith('https://')) || this.allowNetworkNavigation();
+  }
+
+  private allowNetworkNavigation(): boolean {
+    const ready = this.isReady();
+    if (!ready && this.proxyReady && this.proxyApplyInFlight && !this.proxyApplyUncertain) {
+      this.navigationDeferredDuringReapply = true;
+    }
+    return ready;
   }
 
   canLoadUrl(url: string): boolean {
     const normalized = url.trim().toLowerCase();
     if (normalized.startsWith('http://') || normalized.startsWith('https://')) {
-      return this.isReady();
+      return this.allowNetworkNavigation();
     }
     return normalized.startsWith('about:') || normalized.startsWith('data:') ||
       normalized.startsWith('file:') || normalized.startsWith('resource:') ||
@@ -240,16 +249,26 @@ export class MihomoBrowserProxyRuntime {
       return;
     }
     const port = this.session.port;
+    this.lifecycleBusy = true;
+    this.navigationDeferredDuringReapply = false;
     try {
       await this.applyProxy(port);
       this.proxyReady = this.session !== undefined;
       if (this.session !== undefined) {
         this.state = 'ready';
       }
+      // Do not rebuild healthy tabs on every foreground notification. Recover
+      // only if a navigation/resource actually encountered the closed gate.
+      if (this.navigationDeferredDuringReapply) {
+        sharedBrowserProxyRuntimeRefreshCoordinator.requestRefresh();
+      }
     } catch (_error) {
       this.proxyReady = false;
       this.state = 'proxy-restore-uncertain';
       sharedBrowserProxyRuntimeRefreshCoordinator.requestRefresh();
+    } finally {
+      this.navigationDeferredDuringReapply = false;
+      this.lifecycleBusy = false;
     }
   }
 
