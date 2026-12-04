@@ -206,5 +206,5 @@ test('rule reuse is package-manifest bound and native repair is bounded', () => 
   assert.match(rules,/getRawFileContent\('clashbrowser\/rules\/manifest.json'\)/);
   assert.match(rules,/fileIo\.readText\(directory \+ '\/manifest.json'\) !== expected/);
   assert.match(rules,/orderedFiles\.push\('manifest.json'\)/);
-  assert.match(runtime,/if \(!reusedRules\) \{ throw error; \}[\s\S]*stage\(context, homeDir, true\)/);
+  assert.match(runtime,/if \(!reusedRules\) \{ throw new Error\('Mihomo 原生启动失败。'\); \}[\s\S]*stage\(context, homeDir, true\)/);
 });
