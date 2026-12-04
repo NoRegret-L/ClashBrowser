@@ -22,6 +22,7 @@ on:
 
 permissions:
   contents: read
+  actions: read
 
 concurrency:
   group: aira-lite-${{ github.ref }}
@@ -177,7 +178,8 @@ jobs:
             type=gha,scope=aira-sdk-5479a5b
           cache-to: type=gha,mode=min,scope=aira-sdk-5479a5b,ignore-error=true
       - name: Restore Rust and OHPM download caches
-        uses: actions/cache@v4
+        id: aira-deps-cache
+        uses: actions/cache/restore@v4
         with:
           path: |
             ${{ runner.temp }}/aira-cargo/registry
@@ -197,12 +199,18 @@ jobs:
               test "$(jq -r .data.apiVersion "$DEVECO_SDK_HOME/default/sdk-pkg.json")" = 26
               curl --proto "=https" --tlsv1.2 -fsSL https://sh.rustup.rs | sh -s -- -y --profile minimal --default-toolchain 1.97.1
               export PATH="/root/.cargo/bin:$PATH"
+              apt-get update && apt-get install -y --no-install-recommends build-essential
+              export DEVECO_APP=/tmp/aira-deveco
+              mkdir -p "$DEVECO_APP/Contents"
+              ln -s "$DEVECO_SDK_HOME" "$DEVECO_APP/Contents/sdk"
+              test -d "$DEVECO_APP/Contents/sdk/default/openharmony/ets/build-tools/ets-loader/node_modules/typescript"
               rustup target add --toolchain 1.97.1 aarch64-unknown-linux-ohos
               npm ci --no-audit --no-fund
               grep -Fq "AIRA_DISTRIBUTION: AiraDistribution = '\''community'\''" AiraBrowser/entry/src/main/ets/common/config/AiraDistributionCapabilityOwner.ets
               test ! -e AiraBrowser/AppScope/resources/rawfile/agconnect-services.json
               cd AiraBrowser
               ohpm install --all
+              node ../scripts/check-aira-shared-components.cjs
               hvigorw assembleHap --mode module -p product=default -p buildMode=release --no-daemon
             ' 2>&1 | tee aira-build.log
       - name: Restore runner ownership
@@ -211,6 +219,16 @@ jobs:
           for path in "$GITHUB_WORKSPACE" "$RUNNER_TEMP/aira-cargo" "$RUNNER_TEMP/aira-ohpm"; do
             if [[ -e "$path" ]]; then sudo chown -R "$(id -u):$(id -g)" "$path"; fi
           done
+      - name: Save dependency downloads even if compilation fails
+        if: always() && steps.aira-deps-cache.outcome == 'success' && steps.aira-deps-cache.outputs.cache-hit != 'true'
+        continue-on-error: true
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            ${{ runner.temp }}/aira-cargo/registry
+            ${{ runner.temp }}/aira-cargo/git
+            ${{ runner.temp }}/aira-ohpm
+          key: ${{ steps.aira-deps-cache.outputs.cache-primary-key }}
       - name: Verify unsigned candidate and attach provenance
         run: |
           set -euo pipefail
