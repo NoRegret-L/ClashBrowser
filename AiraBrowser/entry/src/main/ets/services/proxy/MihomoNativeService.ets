@@ -30,6 +30,16 @@ export interface MihomoNativeResponse {
   matches?: MihomoRouteMatch[];
 }
 
+interface MihomoNativeRequest {
+  action: string;
+  url?: string;
+  source?: string;
+  configJson?: string;
+  homeDir?: string;
+  localTargets?: string[];
+  host?: string;
+}
+
 interface MihomoNativeModule {
   command(requestJson: string): Promise<string>;
 }
@@ -98,7 +108,7 @@ export class MihomoNativeService {
     return response.matches;
   }
 
-  private async command(request: Object): Promise<MihomoNativeResponse> {
+  private async command(request: MihomoNativeRequest): Promise<MihomoNativeResponse> {
     const nativeModule = await this.loadNativeModule();
     let encoded: string;
     try {

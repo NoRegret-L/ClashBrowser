@@ -142,7 +142,7 @@ export class MihomoBrowserProxyRuntime {
       }
       this.session = undefined;
       sharedMihomoProxySessionStore.clear();
-      throw error;
+      throw new Error('Mihomo 代理应用或配置保存失败。');
     }
   }
 

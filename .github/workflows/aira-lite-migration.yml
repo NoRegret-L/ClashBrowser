@@ -78,6 +78,12 @@ jobs:
           bash ci/install-loopback.sh host
           (cd vendor/apple && CLASHBROWSER_RULE_BUNDLE="$GITHUB_WORKSPACE/dist/rule-bundle/assets/rules" go test -tags no_tailscale,no_easytier ./browserloop -count=1 -v)
           python3 ci/core-smoke.py "$RUNNER_TEMP/mihomo-host"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: aira-verified-rule-bundle
+          path: dist/rule-bundle/
+          if-no-files-found: error
+          compression-level: 0
 
   native-arm64:
     needs: source-contracts
@@ -154,6 +160,27 @@ jobs:
         with:
           name: aira-native-arm64
           path: dist/harmonyos
+      - uses: actions/download-artifact@v4
+        with:
+          name: aira-verified-rule-bundle
+          path: dist/rule-bundle
+      - name: Stage verified built-in rule assets
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import hashlib, json, pathlib, shutil
+          src = pathlib.Path("dist/rule-bundle/assets/rules")
+          pin = json.loads(pathlib.Path("rules/snapshot.json").read_text())
+          manifest = json.loads((src / "manifest.json").read_text())
+          assert manifest["revision"] == pin["revision"]
+          assert manifest["converterRevision"] == pin["converterRevision"]
+          assert set(manifest["files"]) == {name + ".mrs" for name in pin["providers"]}
+          for name, digest in manifest["files"].items():
+              assert hashlib.sha256((src / name).read_bytes()).hexdigest() == digest, name
+          assert (src / "LICENSE-Loyalsoldier.txt").stat().st_size > 0
+          dst = pathlib.Path("AiraBrowser/entry/src/main/resources/rawfile/clashbrowser/rules")
+          shutil.copytree(src, dst, dirs_exist_ok=True)
+          PY
       - name: Stage verified native library
         run: |
           set -euo pipefail
@@ -236,7 +263,7 @@ jobs:
           test -s "$hap"
           mkdir -p dist/aira
           python3 - "$hap" <<'PY'
-          import json, struct, sys, zipfile
+          import hashlib, json, pathlib, struct, sys, zipfile
           with zipfile.ZipFile(sys.argv[1]) as z:
               assert z.testzip() is None
               names = z.namelist()
@@ -257,7 +284,12 @@ jobs:
                   assert data[:6] == b"\x7fELF\x02\x01"
                   assert struct.unpack_from("<H", data, 18)[0] == 183, library
               assert not any(n.startswith("libs/") and not n.startswith("libs/arm64-v8a/") and n.endswith(".so") for n in names)
-              print("Verified package identity, permissions, ZIP and AArch64 ELF headers")
+              rules = pathlib.Path("dist/rule-bundle/assets/rules")
+              manifest = json.loads((rules / "manifest.json").read_text())
+              for name in list(manifest["files"]) + ["manifest.json", "LICENSE-Loyalsoldier.txt"]:
+                  path = "resources/rawfile/clashbrowser/rules/" + name
+                  assert z.read(path) == (rules / name).read_bytes(), path
+              print("Verified package identity, permissions, ZIP, AArch64 ELF headers and built-in rules")
           PY
           unzip -p "$hap" libs/arm64-v8a/libclash.so > "$RUNNER_TEMP/packed-libclash.so"
           readelf --dyn-syms --wide "$RUNNER_TEMP/packed-libclash.so" > "$RUNNER_TEMP/packed-exports"
@@ -288,6 +320,7 @@ jobs:
           find AiraBrowser -name oh-package-lock.json5 -not -path "*/oh_modules/*" -not -path "*/build/*" -print0 | tar --null -T - -czf dist/aira/ohos-lockfiles.tar.gz
           cp -R licenses dist/aira/licenses
           cp -R dist/harmonyos dist/aira/native-provenance
+          cp -R dist/rule-bundle dist/aira/rule-provenance
           printf '%s\n' "$GITHUB_SHA" > dist/aira/COMMIT
           (cd dist/aira && find . -type f ! -path './SHA256SUMS' -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS)
       - uses: actions/upload-artifact@v4

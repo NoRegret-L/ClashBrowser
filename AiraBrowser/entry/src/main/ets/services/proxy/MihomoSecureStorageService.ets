@@ -4,10 +4,10 @@ import { BusinessError } from '@kit.BasicServicesKit';
 
 export type MihomoSecretName = 'subscription_url' | 'selected_node';
 
-const ASSET_ALIASES: Record<MihomoSecretName, string> = {
-  subscription_url: 'clashbrowser.mihomo.subscription.v1',
-  selected_node: 'clashbrowser.mihomo.selected-node.v1'
-};
+function assetAlias(name: MihomoSecretName): string {
+  return name === 'subscription_url' ?
+    'clashbrowser.mihomo.subscription.v1' : 'clashbrowser.mihomo.selected-node.v1';
+}
 
 const MAX_ASSET_SECRET_BYTES: number = 1024;
 
@@ -16,7 +16,7 @@ export class MihomoSecureStorageService {
 
   async read(name: MihomoSecretName): Promise<string | undefined> {
     const query: asset.AssetMap = new Map();
-    query.set(asset.Tag.ALIAS, this.encoder.encodeInto(ASSET_ALIASES[name]));
+    query.set(asset.Tag.ALIAS, this.encoder.encodeInto(assetAlias(name)));
     query.set(asset.Tag.RETURN_TYPE, asset.ReturnType.ALL);
     try {
       const rows = await asset.query(query);
@@ -42,7 +42,7 @@ export class MihomoSecureStorageService {
       throw new Error('Value exceeds the HarmonyOS secure-storage limit of 1024 bytes.');
     }
     const record: asset.AssetMap = new Map();
-    record.set(asset.Tag.ALIAS, this.encoder.encodeInto(ASSET_ALIASES[name]));
+    record.set(asset.Tag.ALIAS, this.encoder.encodeInto(assetAlias(name)));
     record.set(asset.Tag.SECRET, secret);
     record.set(asset.Tag.ACCESSIBILITY, asset.Accessibility.DEVICE_FIRST_UNLOCKED);
     record.set(asset.Tag.SYNC_TYPE, asset.SyncType.NEVER);
@@ -56,7 +56,7 @@ export class MihomoSecureStorageService {
 
   async remove(name: MihomoSecretName): Promise<void> {
     const query: asset.AssetMap = new Map();
-    query.set(asset.Tag.ALIAS, this.encoder.encodeInto(ASSET_ALIASES[name]));
+    query.set(asset.Tag.ALIAS, this.encoder.encodeInto(assetAlias(name)));
     try {
       await asset.remove(query);
     } catch (error) {

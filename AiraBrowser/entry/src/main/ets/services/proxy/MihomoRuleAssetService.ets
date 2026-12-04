@@ -24,7 +24,7 @@ export class MihomoRuleAssetService {
       // The directory may already exist from a previous app session.
     }
     for (const name of BUILTIN_RULE_FILES) {
-      let data: ArrayBuffer;
+      let data: Uint8Array;
       try {
         data = await context.resourceManager.getRawFileContent('clashbrowser/rules/' + name);
       } catch (_error) {
@@ -37,7 +37,12 @@ export class MihomoRuleAssetService {
           target,
           fileIo.OpenMode.CREATE | fileIo.OpenMode.WRITE_ONLY | fileIo.OpenMode.TRUNC
         );
-        await fileIo.write(file.fd, data);
+        const bytes = new ArrayBuffer(data.byteLength);
+        new Uint8Array(bytes).set(data);
+        const written = await fileIo.write(file.fd, bytes);
+        if (written !== data.byteLength) {
+          throw new Error('Incomplete builtin rule write.');
+        }
       } catch (_error) {
         throw new Error('无法准备内置分流规则：' + name);
       } finally {

@@ -155,6 +155,7 @@ import { DownloadV2SystemNotificationService } from
 import { SitePolicyService } from '../../services/web/SitePolicyService';
 import { ShortcutIconResolverService } from '../../services/shortcuts/ShortcutIconResolverService';
 import { ArkWebAppProxyService } from '../../services/web/ArkWebAppProxyService';
+import { sharedMihomoBrowserProxyRuntime } from '../../services/proxy/MihomoBrowserProxyRuntime';
 import { SecureDnsService } from '../../services/web/SecureDnsService';
 import { BrowserProxyRuntimeRefreshCoordinator } from '../../core/browser/BrowserProxyRuntimeRefreshCoordinator';
 import { AppCrashDiagnosticsService } from '../../services/diagnostics/AppCrashDiagnosticsService';
