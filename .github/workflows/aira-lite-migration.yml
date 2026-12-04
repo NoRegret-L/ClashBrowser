@@ -44,7 +44,8 @@ jobs:
           set -euo pipefail
           python3 ci/test-aira-lite-import.py
           python3 -c 'import json; assert json.load(open("ci/aira-lite-upstream.json"))["commit"] == "c72a559d6a8d90f437316565d630c31a87a33fa8"'
-          bash -n ci/import-aira-lite.sh ci/install-loopback.sh
+          bash -n ci/import-aira-lite.sh
+          bash -n ci/install-loopback.sh
           python3 -m py_compile ci/configure-aira-lite.py ci/test-aira-lite-import.py
           git diff --check HEAD^ HEAD
           python3 ci/sdk-cache-key.py --self-test
@@ -86,12 +87,15 @@ jobs:
           persist-credentials: false
       - name: Fingerprint native inputs
         id: fingerprint
-        run: python3 ci/sdk-cache-key.py harmonyos
+        run: |
+          python3 ci/sdk-cache-key.py harmonyos
+          digest="$(sed -n '/^  native-arm64:$/,/^  harmonyos-hap:$/p' .github/workflows/aira-lite-migration.yml | sha256sum | cut -d ' ' -f1)"
+          echo "job_digest=$digest" >> "$GITHUB_OUTPUT"
       - uses: actions/cache@v4
         id: native-cache
         with:
           path: dist/harmonyos
-          key: aira-native-v1-${{ runner.os }}-${{ runner.arch }}-${{ steps.fingerprint.outputs.digest }}-${{ hashFiles('.github/workflows/aira-lite-migration.yml') }}
+          key: aira-native-v1-${{ runner.os }}-${{ runner.arch }}-${{ steps.fingerprint.outputs.digest }}-${{ steps.fingerprint.outputs.job_digest }}
       - uses: actions/checkout@v4
         if: steps.native-cache.outputs.cache-hit != 'true'
         with:
@@ -202,7 +206,10 @@ jobs:
             ' 2>&1 | tee aira-build.log
       - name: Restore runner ownership
         if: always()
-        run: sudo chown -R "$(id -u):$(id -g)" "$GITHUB_WORKSPACE" "$RUNNER_TEMP/aira-cargo" "$RUNNER_TEMP/aira-ohpm"
+        run: |
+          for path in "$GITHUB_WORKSPACE" "$RUNNER_TEMP/aira-cargo" "$RUNNER_TEMP/aira-ohpm"; do
+            if [[ -e "$path" ]]; then sudo chown -R "$(id -u):$(id -g)" "$path"; fi
+          done
       - name: Verify unsigned candidate and attach provenance
         run: |
           set -euo pipefail
@@ -219,7 +226,8 @@ jobs:
               assert meta["app"]["bundleName"] == "io.github.noregretl.clashbrowser"
               assert meta["app"]["versionName"] == "0.1.0"
               assert meta["app"]["versionCode"] == 6
-              assert int(meta["app"]["minAPIVersion"]) >= 26
+              api = int(meta["app"]["minAPIVersion"])
+              assert api in (26, 260000026), f"unexpected min API: {api}"
               permissions = {p["name"] for p in meta["module"]["requestPermissions"]}
               assert {"ohos.permission.INTERNET", "ohos.permission.GET_NETWORK_INFO"} <= permissions
               assert not any("agconnect-services.json" in n for n in names)
@@ -230,14 +238,18 @@ jobs:
               assert not any(n.startswith("libs/") and not n.startswith("libs/arm64-v8a/") and n.endswith(".so") for n in names)
               print("Verified package identity, permissions, ZIP and AArch64 ELF headers")
           PY
+          unzip -p "$hap" libs/arm64-v8a/libclash.so > "$RUNNER_TEMP/packed-libclash.so"
+          readelf --dyn-syms --wide "$RUNNER_TEMP/packed-libclash.so" > "$RUNNER_TEMP/packed-exports"
+          grep -w ClashBrowserLoopback "$RUNNER_TEMP/packed-exports"
+          grep -w ClashBrowserFree "$RUNNER_TEMP/packed-exports"
+          sha256sum dist/harmonyos/libclash.so "$RUNNER_TEMP/packed-libclash.so"
           cp "$hap" dist/aira/clashbrowser-unsigned.hap
           git archive --format=tar.gz -o dist/aira/build-source.tar.gz HEAD
           cp LICENSE NOTICE ci/aira-lite-upstream.json dist/aira/
           cp -R licenses dist/aira/licenses
           cp -R dist/harmonyos dist/aira/native-provenance
-          rm dist/aira/native-provenance/libclash.so
           printf '%s\n' "$GITHUB_SHA" > dist/aira/COMMIT
-          (cd dist/aira && find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS)
+          (cd dist/aira && find . -type f ! -path './SHA256SUMS' -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS)
       - uses: actions/upload-artifact@v4
         with:
           name: clashbrowser-aira-unsigned-candidate
