@@ -1,4 +1,5 @@
 import { common } from '@kit.AbilityKit';
+import { hilog } from '@kit.PerformanceAnalysisKit';
 import { sharedBrowserProxyRuntimeRefreshCoordinator } from '../../core/browser/BrowserProxyRuntimeRefreshCoordinator';
 import { webview } from '@kit.ArkWeb';
 import { MihomoSavedSettings, sharedMihomoSettingsRepository } from '../../data/proxy/MihomoSettingsRepository';
@@ -11,7 +12,45 @@ import { sharedMihomoRuleAssetService } from './MihomoRuleAssetService';
 const PROXY_ACK_TIMEOUT_MS: number = 15000;
 const DEAD_PROXY_PORT: number = 1;
 
+interface MihomoSavedNodeSnapshot {
+  subscriptionUrl: string;
+  node: MihomoSubscriptionNode;
+}
+
 export class MihomoBrowserProxyRuntime {
+  private logStartupPhase(phase: string, startedAt: number): void {
+    hilog.info(0x0000, 'ClashBrowserStartup', '%{public}s elapsedMs=%{public}d', phase, Date.now() - startedAt);
+  }
+
+  private async readCachedNode(subscriptionUrl: string, selectedName: string): Promise<MihomoSubscriptionNode | undefined> {
+    try {
+      const raw = await this.secureStorage.read('selected_profile');
+      if (raw === undefined) { return undefined; }
+      const saved = JSON.parse(raw) as MihomoSavedNodeSnapshot;
+      if (saved.subscriptionUrl === subscriptionUrl && saved.node !== undefined &&
+        saved.node.name === selectedName && saved.node.config !== undefined) {
+        return saved.node;
+      }
+    } catch (_error) {
+      // Old/missing/unreadable assets are cache misses, not startup failures.
+    }
+    return undefined;
+  }
+
+  private async saveCachedNode(node: MihomoSubscriptionNode): Promise<void> {
+    // The snapshot is a single atomic encrypted asset. The platform's 1024-byte
+    // secret limit is enforced by the existing storage service. Oversized
+    // profiles retain the legacy subscription fallback rather than write plaintext.
+    await this.secureStorage.remove('selected_profile');
+    const subscriptionUrl = await this.secureStorage.read('subscription_url');
+    if (subscriptionUrl === undefined) { return; }
+    const snapshot: MihomoSavedNodeSnapshot = { subscriptionUrl: subscriptionUrl, node: node };
+    try {
+      await this.secureStorage.write('selected_profile', JSON.stringify(snapshot));
+    } catch (_error) {
+      hilog.info(0x0000, 'ClashBrowserStartup', 'selected profile cache unavailable; subscription fallback retained');
+    }
+  }
   private context?: common.UIAbilityContext;
   private initializationPromise?: Promise<void>;
   private nativeService: MihomoNativeService = new MihomoNativeService();
@@ -91,12 +130,26 @@ export class MihomoBrowserProxyRuntime {
     if (!normalizedUrl.startsWith('https://') || normalizedUrl.length > 1024) {
       throw new Error('请输入有效的 HTTPS 订阅地址。');
     }
-    const source = await this.nativeService.fetchSubscription(normalizedUrl);
-    const nodes = await this.nativeService.parseSubscription(source);
-    await this.secureStorage.write('subscription_url', normalizedUrl);
-    this.cachedNodes = nodes;
-    this.state = 'subscription-loaded';
-    return nodes;
+    if (this.lifecycleBusy || this.session !== undefined) { throw new Error('请先停止当前代理。'); }
+    this.intentGeneration += 1;
+    this.lifecycleBusy = true;
+    try {
+      const source = await this.nativeService.fetchSubscription(normalizedUrl);
+      const nodes = await this.nativeService.parseSubscription(source);
+      // Invalidate before replacing the subscription, including an explicit
+      // refresh of the same URL. No stale credentials survive a refresh.
+      await this.secureStorage.remove('selected_profile');
+      const previousUrl = await this.secureStorage.read('subscription_url');
+      if (previousUrl !== normalizedUrl) {
+        await this.secureStorage.remove('selected_node');
+      }
+      await this.secureStorage.write('subscription_url', normalizedUrl);
+      this.cachedNodes = nodes;
+      this.state = 'subscription-loaded';
+      return nodes;
+    } finally {
+      this.lifecycleBusy = false;
+    }
   }
 
   async readSavedSubscriptionUrl(): Promise<string> {
@@ -120,19 +173,21 @@ export class MihomoBrowserProxyRuntime {
 
   async startSelectedNode(
     node: MihomoSubscriptionNode,
-    settings: MihomoSavedSettings
+    settings: MihomoSavedSettings,
+    persistSelection: boolean = true
   ): Promise<void> {
     if (this.lifecycleBusy) { throw new Error('代理操作正在进行。'); }
     this.intentGeneration += 1;
     this.lifecycleBusy = true;
     try {
-      await this.startSession(node, settings);
+      await this.startSession(node, settings, persistSelection);
     } finally {
       this.lifecycleBusy = false;
     }
   }
 
-  private async startSession(node: MihomoSubscriptionNode, settings: MihomoSavedSettings): Promise<void> {
+  private async startSession(node: MihomoSubscriptionNode, settings: MihomoSavedSettings,
+    persistSelection: boolean): Promise<void> {
     if (this.proxyApplyUncertain || this.proxyApplyInFlight) {
       throw new Error('ArkWeb 代理状态不确定，请重启应用后重试。');
     }
@@ -141,18 +196,31 @@ export class MihomoBrowserProxyRuntime {
     }
     const context = this.requireContext();
     const homeDir = context.filesDir + '/mihomo-browser';
+    const rulesStartedAt = Date.now();
+    let reusedRules = false;
     if (settings.routingMode === 'smart' || settings.routingMode === 'global') {
-      await sharedMihomoRuleAssetService.stage(context, homeDir);
+      reusedRules = await sharedMihomoRuleAssetService.stage(context, homeDir);
     }
+    this.logStartupPhase('rules', rulesStartedAt);
     const built = this.configBuilder.build(node, settings);
     this.state = 'starting';
+    const nativeStartedAt = Date.now();
     let native: MihomoNativeResponse;
     try {
-      native = await this.nativeService.start(built.configJson, homeDir, built.localTargets);
+      try {
+        native = await this.nativeService.start(built.configJson, homeDir, built.localTargets);
+      } catch (error) {
+        if (!reusedRules) { throw error; }
+        // Native SHA-256 validation is authoritative. Repair reused files once
+        // from the signed package assets; never bypass the native check.
+        await sharedMihomoRuleAssetService.stage(context, homeDir, true);
+        native = await this.nativeService.start(built.configJson, homeDir, built.localTargets);
+      }
     } catch (_error) {
       this.state = 'native-start-failed';
       throw new Error('Mihomo 原生启动失败。');
     }
+    this.logStartupPhase('native-start', nativeStartedAt);
     const session: MihomoProxySession = {
       host: '127.0.0.1',
       port: native.port as number,
@@ -164,15 +232,20 @@ export class MihomoBrowserProxyRuntime {
     sharedMihomoProxySessionStore.set(session);
     this.proxyReady = false;
     try {
+      const applyStartedAt = Date.now();
       await this.applyProxy(session.port);
-      await this.secureStorage.write('selected_node', node.name);
-      await sharedMihomoSettingsRepository.write(context, {
-        routingMode: settings.routingMode,
-        adBlockEnabled: settings.adBlockEnabled,
-        customRules: settings.customRules,
-        localTargets: settings.localTargets,
-        autoStart: true
-      });
+      this.logStartupPhase('arkweb-proxy-ack', applyStartedAt);
+      if (persistSelection) {
+        await this.saveCachedNode(node);
+        await this.secureStorage.write('selected_node', node.name);
+        await sharedMihomoSettingsRepository.write(context, {
+          routingMode: settings.routingMode,
+          adBlockEnabled: settings.adBlockEnabled,
+          customRules: settings.customRules,
+          localTargets: settings.localTargets,
+          autoStart: true
+        });
+      }
       this.proxyReady = true;
       this.currentNodeName = node.name;
       this.state = 'ready';
@@ -221,17 +294,19 @@ export class MihomoBrowserProxyRuntime {
   }
 
   async deleteSubscription(): Promise<void> {
-    if (this.session !== undefined) {
-      await this.stop();
+    if (this.lifecycleBusy) { throw new Error('代理操作正在进行。'); }
+    this.intentGeneration += 1;
+    this.lifecycleBusy = true;
+    try {
+      await this.stopSession();
+      await this.secureStorage.remove('selected_profile');
+      await this.secureStorage.remove('subscription_url');
+      await this.secureStorage.remove('selected_node');
+      this.cachedNodes = [];
+      this.state = 'proxy-not-configured';
+    } finally {
+      this.lifecycleBusy = false;
     }
-    await this.secureStorage.remove('subscription_url');
-    await this.secureStorage.remove('selected_node');
-    const context = this.requireContext();
-    const settings = await sharedMihomoSettingsRepository.read(context);
-    settings.autoStart = false;
-    await sharedMihomoSettingsRepository.write(context, settings);
-    this.cachedNodes = [];
-    this.state = 'proxy-not-configured';
   }
 
   async observedRoute(host: string): Promise<MihomoRouteMatch[]> {
@@ -283,14 +358,23 @@ export class MihomoBrowserProxyRuntime {
       if (!settings.autoStart) {
         return;
       }
+      const profileStartedAt = Date.now();
       const subscriptionUrl = await this.secureStorage.read('subscription_url');
       const selectedNodeName = await this.secureStorage.read('selected_node');
       if (subscriptionUrl === undefined || selectedNodeName === undefined) {
         this.state = 'proxy-profile-incomplete';
         return;
       }
+      const cached = await this.readCachedNode(subscriptionUrl, selectedNodeName);
+      if (generation !== this.intentGeneration || this.lifecycleBusy || this.session !== undefined) { return; }
+      if (cached !== undefined) {
+        this.logStartupPhase('profile-cache-hit', profileStartedAt);
+        await this.startSelectedNode(cached, settings, false);
+        return;
+      }
       const source = await this.nativeService.fetchSubscription(subscriptionUrl);
       const nodes = await this.nativeService.parseSubscription(source);
+      this.logStartupPhase('profile-cache-miss', profileStartedAt);
       const selected = nodes.find((node: MihomoSubscriptionNode) => node.name === selectedNodeName);
       if (selected === undefined) {
         this.state = 'proxy-saved-node-missing';
@@ -301,7 +385,9 @@ export class MihomoBrowserProxyRuntime {
     } catch (_error) {
       if (this.session !== undefined || this.lifecycleBusy) { return; }
       this.proxyReady = false;
-      this.state = 'proxy-autostart-failed';
+      if (generation === this.intentGeneration) {
+        this.state = 'proxy-autostart-failed';
+      }
     }
   }
 

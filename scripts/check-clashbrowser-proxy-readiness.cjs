@@ -21,11 +21,12 @@ function loadClass(source, name, globals = {}) {
   const code = source.replace(/^import [\s\S]*?;\r?\n/gm, '').replace(/^export /gm, '');
   return vm.runInNewContext(stripTypeScriptTypes(code) + '\n' + name, globals);
 }
-function newRuntime(requestRefresh = () => {}) {
+function newRuntime(requestRefresh = () => {}, settingsRepository = { initialize: async () => {} }) {
   class Stub {}
   const Runtime = loadClass(runtime, 'MihomoBrowserProxyRuntime', {
     MihomoNativeService: Stub, MihomoSecureStorageService: Stub, MihomoProxyConfigBuilder: Stub,
-    sharedMihomoSettingsRepository: { initialize: async () => {} },
+    hilog: { info: () => {} },
+    sharedMihomoSettingsRepository: settingsRepository,
     sharedBrowserProxyRuntimeRefreshCoordinator: { requestRefresh }
   });
   return new Runtime();
@@ -155,4 +156,55 @@ test('foreground reapply blocks early requests, joins lifecycle exclusion, and r
   acknowledge();
   await pending;
   assert.equal(refreshes, 1);
+});
+
+test('warm profile cold start uses one encrypted node with zero subscription requests and zero selection writes', async () => {
+  const settings = { autoStart: true, routingMode: 'strict' };
+  const r = newRuntime(() => {}, { read: async () => settings });
+  r.context = {};
+  const node = { name: 'node', type: 'http', server: 'proxy.example', port: 443, config: {name:'node'} };
+  const values = new Map([['subscription_url','https://example.com/sub'],['selected_node','node'],
+    ['selected_profile', JSON.stringify({subscriptionUrl:'https://example.com/sub', node})]]);
+  r.secureStorage = { read: async key => values.get(key), write: async () => assert.fail('cache-hit write') };
+  r.nativeService = { fetchSubscription: async () => assert.fail('cache-hit fetch'), parseSubscription: async () => assert.fail('cache-hit parse') };
+  let calls = 0;
+  r.startSession = async (n,s,persist) => { calls++; assert.equal(n.name,'node'); assert.equal(s,settings); assert.equal(persist,false); };
+  await r.autoStartFromSavedProfile();
+  assert.equal(calls,1);
+});
+test('legacy, corrupt and mismatched profiles fetch once and persist a validated selected node', async () => {
+  for (const snapshot of [undefined, '{', JSON.stringify({subscriptionUrl:'https://old.example/sub',node:{name:'node',config:{}}})]) {
+    const settings = {autoStart:true,routingMode:'strict'};
+    const r = newRuntime(() => {}, {read:async()=>settings});
+    r.context = {};
+    const values = new Map([['subscription_url','https://example.com/sub'],['selected_node','node'],['selected_profile',snapshot]]);
+    r.secureStorage = {read:async key=>values.get(key)};
+    let fetches=0, parses=0, starts=0;
+    r.nativeService={fetchSubscription:async()=>{fetches++;return 'source'},parseSubscription:async()=>{parses++;return [{name:'node',config:{}}]}};
+    r.startSession=async (node,s,persist)=>{starts++;assert.equal(node.name,'node');assert.equal(persist,true)};
+    await r.autoStartFromSavedProfile();
+    assert.equal(fetches,1);assert.equal(parses,1);assert.equal(starts,1);
+  }
+});
+test('subscription refresh invalidates encrypted snapshot before updating URL', async () => {
+  const r = newRuntime();
+  const changes=[];
+  r.secureStorage={read:async()=> 'https://old.example/sub',remove:async key=>changes.push('remove:'+key),write:async key=>changes.push('write:'+key)};
+  r.nativeService={fetchSubscription:async()=> 'source',parseSubscription:async()=>[{name:'node',config:{}}]};
+  await r.fetchNodes('https://example.com/sub');
+  assert.deepEqual(changes,['remove:selected_profile','remove:selected_node','write:subscription_url']);
+});
+test('oversized profile never falls back to a plaintext file', async () => {
+  const r = newRuntime();
+  const operations=[];
+  r.secureStorage={read:async()=> 'https://example.com/sub',remove:async key=>operations.push('remove:'+key),write:async key=>{operations.push('write:'+key);throw Error('asset size')}};
+  await r.saveCachedNode({name:'node',config:{password:'secret'}});
+  assert.deepEqual(operations,['remove:selected_profile','write:selected_profile']);
+});
+test('rule reuse is package-manifest bound and native repair is bounded', () => {
+  const rules=read('services/proxy/MihomoRuleAssetService.ets');
+  assert.match(rules,/getRawFileContent\('clashbrowser\/rules\/manifest.json'\)/);
+  assert.match(rules,/fileIo\.readText\(directory \+ '\/manifest.json'\) !== expected/);
+  assert.match(rules,/orderedFiles\.push\('manifest.json'\)/);
+  assert.match(runtime,/if \(!reusedRules\) \{ throw error; \}[\s\S]*stage\(context, homeDir, true\)/);
 });

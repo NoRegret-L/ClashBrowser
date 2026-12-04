@@ -1,5 +1,6 @@
 import { common } from '@kit.AbilityKit';
 import { fileIo } from '@kit.CoreFileKit';
+import { util } from '@kit.ArkTS';
 
 const BUILTIN_RULE_FILES: string[] = [
   'manifest.json',
@@ -16,14 +17,21 @@ const BUILTIN_RULE_FILES: string[] = [
 ];
 
 export class MihomoRuleAssetService {
-  async stage(context: common.UIAbilityContext, homeDir: string): Promise<void> {
+  // True means disk assets were reused. The native core must still verify
+  // every rule's SHA-256 against the manifest before opening its listener.
+  async stage(context: common.UIAbilityContext, homeDir: string, force: boolean = false): Promise<boolean> {
     const rulesDirectory = homeDir + '/rules';
+    if (!force && await this.matchesPackagedManifest(context, rulesDirectory)) { return true; }
     try {
       fileIo.mkdirSync(rulesDirectory, true);
     } catch (_error) {
       // The directory may already exist from a previous app session.
     }
-    for (const name of BUILTIN_RULE_FILES) {
+    // Publish the manifest last; interrupted staging cannot advertise the new
+    // package's complete rule set before all rule files have been written.
+    const orderedFiles = BUILTIN_RULE_FILES.filter((name: string) => name !== 'manifest.json');
+    orderedFiles.push('manifest.json');
+    for (const name of orderedFiles) {
       let data: Uint8Array;
       try {
         data = await context.resourceManager.getRawFileContent('clashbrowser/rules/' + name);
@@ -50,6 +58,21 @@ export class MihomoRuleAssetService {
           await fileIo.close(file);
         }
       }
+    }
+    return false;
+  }
+
+  private async matchesPackagedManifest(context: common.UIAbilityContext, directory: string): Promise<boolean> {
+    try {
+      const packaged = await context.resourceManager.getRawFileContent('clashbrowser/rules/manifest.json');
+      const expected = util.TextDecoder.create('utf-8').decodeToString(packaged, { stream: false });
+      if (await fileIo.readText(directory + '/manifest.json') !== expected) { return false; }
+      for (const name of BUILTIN_RULE_FILES) {
+        if (!await fileIo.access(directory + '/' + name)) { return false; }
+      }
+      return true;
+    } catch (_error) {
+      return false;
     }
   }
 }

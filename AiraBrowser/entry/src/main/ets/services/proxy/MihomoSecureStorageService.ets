@@ -2,9 +2,12 @@ import { asset } from '@kit.AssetStoreKit';
 import { util } from '@kit.ArkTS';
 import { BusinessError } from '@kit.BasicServicesKit';
 
-export type MihomoSecretName = 'subscription_url' | 'selected_node';
+export type MihomoSecretName = 'subscription_url' | 'selected_node' | 'selected_profile';
 
 function assetAlias(name: MihomoSecretName): string {
+  if (name === 'selected_profile') {
+    return 'clashbrowser.mihomo.selected-profile.v1';
+  }
   return name === 'subscription_url' ?
     'clashbrowser.mihomo.subscription.v1' : 'clashbrowser.mihomo.selected-node.v1';
 }

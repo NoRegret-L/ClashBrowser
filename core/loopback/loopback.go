@@ -142,6 +142,9 @@ func project(text,home string) ([]byte,error) {
   "allow-lan":false,"bind-address":"127.0.0.1","mode":"rule",
   "log-level":"silent","find-process-mode":"off","tun":map[string]any{"enable":false,"auto-route":false,"auto-redirect":false},
   "dns":map[string]any{"enable":false},"geo-auto-update":false,
+  // Use the pinned core's existing address race, not a second DNS service
+  // or application-level speculative connections. Routing is unchanged.
+  "tcp-concurrent":true,
   "profile":map[string]any{"store-selected":false,"store-fake-ip":false},
   "proxies":[]any{n},"proxy-groups":[]any{map[string]any{"name":"BROWSER-PROXY","type":"select","proxies":[]string{name}}},
   "rules":rules,"rule-providers":providers,
