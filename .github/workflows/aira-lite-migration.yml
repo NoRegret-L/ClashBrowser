@@ -2,7 +2,7 @@ name: Aira Lite migration
 
 on:
   push:
-    branches: [feat/aira-lite-mihomo-migration]
+    branches: [main]
     paths:
       - 'ci/**'
       - 'core/**'
@@ -17,7 +17,7 @@ on:
       - 'LICENSE'
       - 'NOTICE'
   pull_request:
-    branches: [feat/aira-lite-mihomo-migration]
+    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -366,7 +366,7 @@ jobs:
           if-no-files-found: ignore
 
   publish-unsigned-prerelease:
-    if: github.event_name == 'push' && github.repository == 'NoRegret-L/ClashBrowser' && github.ref == 'refs/heads/feat/aira-lite-mihomo-migration'
+    if: github.event_name == 'push' && github.repository == 'NoRegret-L/ClashBrowser' && github.ref == 'refs/heads/main'
     needs: [source-contracts, host-routing, native-arm64, harmonyos-hap]
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -417,7 +417,7 @@ jobs:
               for n, digest in manifest["files"].items():
                   assert hashlib.sha256(z.read("resources/rawfile/clashbrowser/rules/" + n)).hexdigest() == digest
           PY
-          current="$(gh api "repos/$GH_REPO/git/ref/heads/feat/aira-lite-mihomo-migration" --jq .object.sha)"
+          current="$(gh api "repos/$GH_REPO/git/ref/heads/main" --jq .object.sha)"
           test "$current" = "$GITHUB_SHA"
           if gh release view v0.1.6 >/dev/null 2>&1; then
             echo "Existing v0.1.6 release preserved; this build is a candidate only."

@@ -34,4 +34,7 @@
 - Aira's ArkWeb ProxyController is process-global; serialize apply/remove operations.
 - Proxy credentials must not enter logs or persistent storage.
 - The Aira base is GPL-3.0; preserve its license, third-party notices and attribution.
-- Existing ClashBrowser branches remain unchanged. All migration work stays on feat/aira-lite-mihomo-migration.
+
+## Maintenance
+
+- The Aira Lite workflow builds and publishes HarmonyOS prereleases from `main`. Existing release tags stay on their original commits.
