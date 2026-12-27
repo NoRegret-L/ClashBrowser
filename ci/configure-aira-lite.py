@@ -6,8 +6,8 @@ ROOT=Path(__file__).resolve().parents[1]
 APP=ROOT/"AiraBrowser"
 BUNDLE="io.github.noregretl.clashbrowser"
 NAME="ClashBrowser"
-VERSION="0.1.5"
-CODE=11
+VERSION="0.1.6"
+CODE=12
 def replace_once(path, pattern, replacement, label):
     source=path.read_text(encoding="utf-8")
     updated,count=re.subn(pattern,replacement,source,count=1,flags=re.MULTILINE)

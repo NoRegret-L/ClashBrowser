@@ -1,5 +1,5 @@
 import { sharedMihomoBrowserProxyRuntime } from '../../../services/proxy/MihomoBrowserProxyRuntime';
-import { MihomoSubscriptionNode } from '../../../services/proxy/MihomoNativeService';
+import { MihomoSubscriptionImportError, MihomoSubscriptionNode } from '../../../services/proxy/MihomoNativeService';
 import { MihomoSavedSettings, MihomoRoutingMode } from '../../../data/proxy/MihomoSettingsRepository';
 import { SettingsHdsScaffold } from './SettingsHdsScaffold';
 import { SettingsNavigationCoordinator } from '../../router/SettingsNavigationCoordinator';
@@ -88,8 +88,9 @@ export struct AppProxySettingsScreen {
     try {
       this.nodes = await sharedMihomoBrowserProxyRuntime.fetchNodes(this.subscription);
       this.message = '已保存订阅，共 ' + String(this.nodes.length) + ' 个节点。请选择节点。';
-    } catch (_error) {
-      this.message = '订阅导入失败，请检查 HTTPS 地址、网络和安全存储。';
+    } catch (error) {
+      this.message = error instanceof MihomoSubscriptionImportError ? error.message :
+        '订阅导入失败，请检查 HTTPS 地址、网络和安全存储。';
     } finally {
       this.syncRuntime();
       this.busy = false;

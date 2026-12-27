@@ -49,6 +49,12 @@ interface MihomoNativeModuleNamespace {
   default: MihomoNativeModule;
 }
 
+export class MihomoSubscriptionImportError extends Error {
+  constructor(message: string) {
+    super(message);
+  }
+}
+
 export class MihomoNativeService {
   private nativeModule?: MihomoNativeModule;
   private nativeModuleTask?: Promise<MihomoNativeModule>;
@@ -59,7 +65,7 @@ export class MihomoNativeService {
       url: url
     });
     if (response.ok !== true || typeof response.source !== 'string' || response.source.length === 0) {
-      throw new Error(response.error ?? '订阅下载失败。');
+      throw new MihomoSubscriptionImportError(response.error ?? '订阅下载失败。');
     }
     return response.source;
   }
@@ -70,7 +76,7 @@ export class MihomoNativeService {
       source: source
     });
     if (response.ok !== true || response.nodes === undefined || response.nodes.length === 0) {
-      throw new Error(response.error ?? '订阅格式无效或包含不支持的节点。');
+      throw new MihomoSubscriptionImportError('订阅缺少可用节点，请使用服务商提供的 Clash Meta YAML 订阅。');
     }
     return response.nodes;
   }
